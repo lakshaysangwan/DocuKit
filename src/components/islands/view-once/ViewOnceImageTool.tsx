@@ -17,10 +17,12 @@ import {
   VIEW_ONCE_API,
   VIEW_ONCE_TTLS,
   VIEW_ONCE_TYPES,
+  PASSWORD_ROUNDS,
   sealImage,
   shareLink,
   ttlLabel,
 } from '@/lib/view-once';
+import { passwordStrength } from '@/lib/lock-image';
 import { formatBytes, cn } from '@/lib/utils';
 
 /**
@@ -29,7 +31,8 @@ import { formatBytes, cn } from '@/lib/utils';
  * The image is shown large; the controls choose when the link expires and say
  * exactly what is sent. "Create view-once link" encrypts the image in this
  * browser under a new random key, uploads only the ciphertext, and builds the
- * link with the key after the `#` (src/lib/view-once.ts). The action slot then
+ * link with the key after the `#` (src/lib/view-once.ts). An optional password
+ * is mixed into the key and never sent anywhere. The action slot then
  * holds "Copy link", and the result pane shows the link and what it does.
  */
 
@@ -47,6 +50,7 @@ interface Loaded {
 
 interface Result {
   link: string;
+  withPassword: boolean;
   expiresAt: number;
   ttl: number;
   uploaded: number;
@@ -88,11 +92,23 @@ function useOnline() {
   return online;
 }
 
-export default function ViewOnceImageTool() {
+/** Task pages open the same tool with a preset: an expiry, or the password step first. */
+interface Props {
+  initialTtl?: number;
+  /** Open the options and lead with the password step. */
+  askPassword?: boolean;
+}
+
+const ROUNDS = PASSWORD_ROUNDS.toLocaleString('en-US');
+const STRENGTH_COLOUR = ['#dc2626', '#ea580c', '#ca8a04', '#16a34a', '#15803d'];
+
+export default function ViewOnceImageTool({ initialTtl = DEFAULT_TTL, askPassword = false }: Props = {}) {
   const online = useOnline();
   const [item, setItem] = useState<Loaded | null>(null);
-  const [ttl, setTtl] = useState<number>(DEFAULT_TTL);
-  const [optionsOpen, setOptionsOpen] = useState(false);
+  const [ttl, setTtl] = useState<number>(initialTtl);
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [optionsOpen, setOptionsOpen] = useState(askPassword);
   const [progress, setProgress] = useState(0);
   const [step, setStep] = useState<'encrypting' | 'uploading'>('encrypting');
   const [copyFailed, setCopyFailed] = useState(false);
@@ -170,12 +186,13 @@ export default function ViewOnceImageTool() {
     if (!item || loading || unusable || !item.mime) return;
     const { file, mime } = item;
     const seconds = ttl;
+    const secret = password;
     setCopyFailed(false);
     void run.start(async () => {
       setStep('encrypting');
       setProgress(10);
       await new Promise((resolve) => setTimeout(resolve, 0));
-      const sealed = await sealImage(new Uint8Array(await file.arrayBuffer()), mime);
+      const sealed = await sealImage(new Uint8Array(await file.arrayBuffer()), mime, secret || undefined);
       setStep('uploading');
       setProgress(50);
       let res: Response;
@@ -202,12 +219,13 @@ export default function ViewOnceImageTool() {
       setProgress(100);
       return {
         link: shareLink(window.location.origin, id, sealed.fragment),
+        withPassword: !!secret,
         expiresAt: Date.now() + expiresIn * 1000,
         ttl: expiresIn,
         uploaded: sealed.cipher.length,
       };
     });
-  }, [item, loading, unusable, ttl, run]);
+  }, [item, loading, unusable, ttl, password, run]);
 
   const copy = useCallback(async () => {
     if (!result) return;
@@ -260,6 +278,7 @@ export default function ViewOnceImageTool() {
   const heading = 'text-sm font-semibold text-[var(--color-text-primary)]';
   const note = 'text-xs leading-5 text-[var(--color-text-secondary)]';
   const size = item ? formatBytes(item.file.size) : '';
+  const strength = passwordStrength(password);
 
   const controls = (
     <div className="flex flex-col gap-5 p-3 sm:p-4" inert={running}>
@@ -287,6 +306,64 @@ export default function ViewOnceImageTool() {
         <p className={note}>If nobody opens the link by then, the encrypted image is deleted from the server.</p>
       </section>
 
+      <section className="flex flex-col gap-2" aria-labelledby="vo-password-heading">
+        <h3 id="vo-password-heading" className={heading}>
+          Password (optional)
+        </h3>
+        <label htmlFor="view-once-password" className="sr-only">
+          Password for the link
+        </label>
+        <input
+          id="view-once-password"
+          type={showPassword ? 'text' : 'password'}
+          value={password}
+          onChange={(e) => {
+            invalidate();
+            setPassword(e.target.value);
+          }}
+          autoComplete="new-password"
+          placeholder="Leave empty for a link anyone can open"
+          data-testid="password"
+          className="h-11 w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-background)] px-3 text-sm text-[var(--color-text-primary)] outline-none focus:border-[var(--color-primary)]"
+        />
+        {password && (
+          <div className="flex items-center gap-2" data-testid="password-strength" data-score={strength.score}>
+            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[var(--color-border)]" aria-hidden="true">
+              <div
+                className="h-full rounded-full"
+                style={{ width: `${((strength.score + 1) / 5) * 100}%`, backgroundColor: STRENGTH_COLOUR[strength.score] }}
+              />
+            </div>
+            <span className="shrink-0 text-xs font-medium text-[var(--color-text-secondary)]">{strength.label}</span>
+          </div>
+        )}
+        <label className="flex items-center gap-2 text-sm text-[var(--color-text-primary)]">
+          <input
+            type="checkbox"
+            checked={showPassword}
+            onChange={(e) => setShowPassword(e.target.checked)}
+            data-testid="show-password"
+            className="size-4 accent-[var(--color-primary)]"
+          />
+          Show password
+        </label>
+        <ul data-testid="password-explainer" className="flex list-disc flex-col gap-1.5 pl-4 text-xs leading-5 text-[var(--color-text-secondary)]">
+          <li>
+            With a password, the link alone cannot open the image: the key is made from the link and the password
+            together (PBKDF2-SHA-256, {ROUNDS} rounds). The password is never sent to the server and is not in the link.
+          </li>
+          <li>
+            Send the password a different way from the link, such as a call or another app. If it is lost, nobody can
+            open the image.
+          </li>
+          <li>
+            The recipient&apos;s page checks the password before it asks the server for anything, so a typo does not use
+            up the view. That check is stored in the link, so whoever has the link can try passwords against it without
+            using the view: choose a long password.
+          </li>
+        </ul>
+      </section>
+
       <section className="flex flex-col gap-2" aria-labelledby="vo-sent-heading">
         <h3 id="vo-sent-heading" className={heading}>
           What leaves your browser
@@ -298,8 +375,8 @@ export default function ViewOnceImageTool() {
             server also sees your connection&apos;s IP address.
           </li>
           <li>
-            Not sent: the key, the image itself, its file name. The key is put in the link after the #, a part browsers
-            never send to a server.
+            Not sent: the key, the image itself, its file name{password ? ', the password' : ''}. The key is put in the
+            link after the #, a part browsers never send to a server.
           </li>
           <li>The first time the link is opened, the encrypted image is handed over and deleted from the server.</li>
         </ul>
@@ -343,10 +420,17 @@ export default function ViewOnceImageTool() {
               The key is the part after the #: anyone who has the whole link can open the image, so send it only to the
               person it is for. They can still save or screenshot the image.
             </li>
+            {result.withPassword && (
+              <li data-testid="fact-password">
+                Password-protected: the recipient needs the password as well as the link, and you must send it
+                separately. It is not stored anywhere, so if it is lost the image cannot be opened. A wrong password
+                does not use up the view: it is checked in the recipient&apos;s browser before anything is fetched.
+              </li>
+            )}
             <li>This is the only time the link is shown. Copy it before you leave this page.</li>
             <li data-testid="fact-uploaded">
               Uploaded: {formatBytes(result.uploaded)} of encrypted data and the expiry. Not uploaded: the key, the image
-              or its name.
+              {result.withPassword ? ', the password' : ''} or its name.
             </li>
           </ul>
         </section>
@@ -372,8 +456,11 @@ export default function ViewOnceImageTool() {
   } else if (done) {
     prompt = 'Copy the link and send it to one person. It opens once.';
     promptTone = 'success';
-  } else if (phone && !optionsOpen) prompt = 'Open Options to choose when the link expires, then press Create view-once link.';
-  else prompt = `Choose when the link expires ${beside}, then press Create view-once link.`;
+  } else if (phone && !optionsOpen)
+    prompt = 'Open Options to choose when the link expires and, if you like, a password, then press Create view-once link.';
+  else if (askPassword)
+    prompt = `Choose a password ${beside}, and when the link expires, then press Create view-once link.`;
+  else prompt = `Choose when the link expires ${beside}, optionally add a password, then press Create view-once link.`;
 
   const disabledReason = !online
     ? 'You are offline: View-Once needs a connection'

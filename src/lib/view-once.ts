@@ -15,11 +15,35 @@
  * deletes it (functions/api/view-once).
  *
  * Links made before base64url (standard base64 with + / =) still open.
+ *
+ * Optional password. With one, the link is
+ *
+ *   https://docukit.uk/view/<id>#<key>.<iv>.<salt>.<check>.<rounds>
+ *
+ * and the AES key is not the link key but HKDF-SHA-256 over the link key joined
+ * with PBKDF2-SHA-256(password, salt, rounds). The link alone cannot decrypt,
+ * and the password alone cannot either. `check` is 16 bytes from a second HKDF
+ * output (a different `info`, so it reveals nothing of the AES key): the
+ * recipient's page recomputes it from the typed password BEFORE asking the
+ * server for anything, so a wrong password never uses up the one view. The
+ * check lives in the link, not on the server, so the server code is unchanged
+ * and still sees only ciphertext. The cost: whoever holds the link can test
+ * passwords against `check` without using the view (each try costs `rounds` of
+ * PBKDF2), so the password should be long. Links without a password keep the
+ * two-part form above and open as before.
  */
 
-import { bytesToBase64, base64ToBytes } from './lock-image';
+import { bytesToBase64, base64ToBytes, LOCK_ITERATIONS } from './lock-image';
 
 export const VIEW_ONCE_API = '/api/view-once';
+
+/** PBKDF2 rounds for the password part (the same figure Lock Image uses). */
+export const PASSWORD_ROUNDS = LOCK_ITERATIONS;
+const SALT_BYTES = 16;
+const CHECK_BYTES = 16;
+/** A link can be made by anyone; refuse round counts that would hang or weaken the page. */
+const MIN_ROUNDS = 100_000;
+const MAX_ROUNDS = 2_000_000;
 
 /** Expiry choices; the server accepts exactly these and falls back to 24 hours. */
 export const VIEW_ONCE_TTLS = [
@@ -89,19 +113,76 @@ export function unpackPayload(plain: Uint8Array): { type: string; image: Uint8Ar
 export interface Sealed {
   /** What is uploaded. */
   cipher: Uint8Array;
-  /** What goes in the link, after the `#`: `<key>.<iv>`. */
+  /** What goes in the link, after the `#`: `<key>.<iv>`, plus `.<salt>.<check>.<rounds>` with a password. */
   fragment: string;
 }
 
-/** Encrypt an image under a new random key. */
-export async function sealImage(image: Uint8Array, type: string): Promise<Sealed> {
-  const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt']);
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const cipher = new Uint8Array(
-    await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, packPayload(type, image) as BufferSource),
+const enc = new TextEncoder();
+
+/** What a password link carries besides the link key. */
+export interface PasswordPart {
+  salt: Uint8Array;
+  check: Uint8Array;
+  rounds: number;
+}
+
+/**
+ * The AES key (and, for a password link, the check value) for a link key and an
+ * optional password. Without a password the AES key is the link key itself.
+ */
+async function deriveKeys(
+  linkKey: Uint8Array,
+  usage: KeyUsage,
+  password?: { text: string; salt: Uint8Array; rounds: number },
+): Promise<{ key: CryptoKey; check: Uint8Array | null }> {
+  if (!password) {
+    return {
+      key: await crypto.subtle.importKey('raw', linkKey as BufferSource, { name: 'AES-GCM' }, false, [usage]),
+      check: null,
+    };
+  }
+  const material = await crypto.subtle.importKey('raw', enc.encode(password.text.normalize('NFC')), { name: 'PBKDF2' }, false, [
+    'deriveBits',
+  ]);
+  const fromPassword = new Uint8Array(
+    await crypto.subtle.deriveBits(
+      { name: 'PBKDF2', salt: password.salt as BufferSource, iterations: password.rounds, hash: 'SHA-256' },
+      material,
+      256,
+    ),
   );
-  const raw = new Uint8Array(await crypto.subtle.exportKey('raw', key));
-  return { cipher, fragment: `${toBase64Url(raw)}.${toBase64Url(iv)}` };
+  const joined = new Uint8Array(linkKey.length + fromPassword.length);
+  joined.set(linkKey);
+  joined.set(fromPassword, linkKey.length);
+  const hkdf = await crypto.subtle.importKey('raw', joined, { name: 'HKDF' }, false, ['deriveBits']);
+  const bits = (info: string, length: number) =>
+    crypto.subtle.deriveBits(
+      { name: 'HKDF', hash: 'SHA-256', salt: password.salt as BufferSource, info: enc.encode(info) },
+      hkdf,
+      length,
+    );
+  const aes = new Uint8Array(await bits('docukit view-once v2 key', 256));
+  const check = new Uint8Array(await bits('docukit view-once v2 password check', CHECK_BYTES * 8));
+  return { key: await crypto.subtle.importKey('raw', aes as BufferSource, { name: 'AES-GCM' }, false, [usage]), check };
+}
+
+/** Encrypt an image under a new random key, and under the password too when one is given. */
+export async function sealImage(image: Uint8Array, type: string, password?: string): Promise<Sealed> {
+  const linkKey = crypto.getRandomValues(new Uint8Array(32));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  let fragment = `${toBase64Url(linkKey)}.${toBase64Url(iv)}`;
+  let keys: Awaited<ReturnType<typeof deriveKeys>>;
+  if (password) {
+    const salt = crypto.getRandomValues(new Uint8Array(SALT_BYTES));
+    keys = await deriveKeys(linkKey, 'encrypt', { text: password, salt, rounds: PASSWORD_ROUNDS });
+    fragment += `.${toBase64Url(salt)}.${toBase64Url(keys.check!)}.${PASSWORD_ROUNDS}`;
+  } else {
+    keys = await deriveKeys(linkKey, 'encrypt');
+  }
+  const cipher = new Uint8Array(
+    await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, keys.key, packPayload(type, image) as BufferSource),
+  );
+  return { cipher, fragment };
 }
 
 export function shareLink(origin: string, id: string, fragment: string): string {
@@ -112,34 +193,75 @@ export interface ParsedLink {
   id: string;
   key: Uint8Array;
   iv: Uint8Array;
+  /** Present when the link was made with a password. */
+  password?: PasswordPart;
 }
 
-/** Read `/view/<id>` and `#<key>.<iv>`. Returns a reason when the link is not whole. */
+/** Read `/view/<id>` and `#<key>.<iv>[.<salt>.<check>.<rounds>]`. Returns a reason when the link is not whole. */
 export function parseLink(pathname: string, hash: string): ParsedLink | { error: string } {
   const id = pathname.replace(/\/+$/, '').split('/').pop() ?? '';
   const fragment = hash.replace(/^#/, '');
   if (!UUID.test(id)) return { error: 'This link is not complete: the part after /view/ is missing or changed.' };
-  const dot = fragment.lastIndexOf('.');
-  if (!fragment || dot < 1) return { error: 'This link is not complete: the key after the # is missing. Ask for the whole link.' };
+  const parts = fragment.split('.');
+  if (!fragment || !parts[0] || (parts.length !== 2 && parts.length !== 5)) {
+    return { error: 'This link is not complete: the key after the # is missing. Ask for the whole link.' };
+  }
   try {
-    const key = fromBase64Any(fragment.slice(0, dot));
-    const iv = fromBase64Any(fragment.slice(dot + 1));
+    const key = fromBase64Any(parts[0]);
+    const iv = fromBase64Any(parts[1]);
     if (key.length !== 32 || iv.length !== 12) throw new Error('size');
-    return { id, key, iv };
+    if (parts.length === 2) return { id, key, iv };
+    const salt = fromBase64Any(parts[2]);
+    const check = fromBase64Any(parts[3]);
+    const rounds = Number(parts[4]);
+    if (salt.length !== SALT_BYTES || check.length !== CHECK_BYTES) throw new Error('size');
+    if (!/^\d+$/.test(parts[4]) || rounds < MIN_ROUNDS || rounds > MAX_ROUNDS) throw new Error('rounds');
+    return { id, key, iv, password: { salt, check, rounds } };
   } catch {
     return { error: 'This link is not complete: the key after the # is damaged. Ask for the whole link.' };
   }
 }
 
-/** Decrypt what the server returned. Throws when the key does not fit. */
-export async function openSealed(cipher: Uint8Array, link: ParsedLink): Promise<{ type: string; image: Uint8Array }> {
-  const key = await crypto.subtle.importKey('raw', link.key as BufferSource, { name: 'AES-GCM', length: 256 }, false, [
-    'decrypt',
-  ]);
+/**
+ * The key that opens a link's image. For a password link this runs PBKDF2 and
+ * compares the result with the check stored in the link; it returns null when
+ * the password is wrong. No network is involved, so a wrong password costs
+ * nothing: the image stays on the server.
+ */
+export async function unlockLink(link: ParsedLink, password = ''): Promise<CryptoKey | null> {
+  if (!link.password) return (await deriveKeys(link.key, 'decrypt')).key;
+  const { key, check } = await deriveKeys(link.key, 'decrypt', {
+    text: password,
+    salt: link.password.salt,
+    rounds: link.password.rounds,
+  });
+  const want = link.password.check;
+  let diff = want.length ^ check!.length;
+  for (let i = 0; i < want.length; i++) diff |= want[i] ^ (check![i] ?? 0);
+  return diff === 0 ? key : null;
+}
+
+/** Decrypt what the server returned with an unlocked key. Throws when it does not fit. */
+export async function decryptSealed(
+  cipher: Uint8Array,
+  link: ParsedLink,
+  key: CryptoKey,
+): Promise<{ type: string; image: Uint8Array }> {
   const plain = new Uint8Array(
     await crypto.subtle.decrypt({ name: 'AES-GCM', iv: link.iv as BufferSource }, key, cipher as BufferSource),
   );
   return unpackPayload(plain);
+}
+
+/** Unlock and decrypt in one step. Throws when the link or password does not fit. */
+export async function openSealed(
+  cipher: Uint8Array,
+  link: ParsedLink,
+  password = '',
+): Promise<{ type: string; image: Uint8Array }> {
+  const key = await unlockLink(link, password);
+  if (!key) throw new Error('Wrong password.');
+  return decryptSealed(cipher, link, key);
 }
 
 /** "24 hours" for 86400. */

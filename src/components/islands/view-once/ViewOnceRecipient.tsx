@@ -1,5 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { VIEW_ONCE_API, VIEW_ONCE_TYPES, openSealed, parseLink, safeImageType, type ParsedLink } from '@/lib/view-once';
+import {
+  VIEW_ONCE_API,
+  VIEW_ONCE_TYPES,
+  decryptSealed,
+  parseLink,
+  safeImageType,
+  unlockLink,
+  type ParsedLink,
+} from '@/lib/view-once';
 
 /**
  * The page a view-once link opens (/view/<id>#<key>.<iv>).
@@ -9,18 +17,22 @@ import { VIEW_ONCE_API, VIEW_ONCE_TYPES, openSealed, parseLink, safeImageType, t
  * accidental reload must not use it up. The image is then decrypted here with
  * the key from the link (which never leaves this page) and shown.
  *
+ * A link made with a password also asks for it here. The password is checked
+ * on this page, against a value held in the link, before anything is fetched,
+ * so a wrong password never uses up the view (src/lib/view-once.ts).
+ *
  * A link can be made by anyone with any bytes in it, so the decrypted type is
  * trusted only if it is one of the plain image types; anything else is
  * refused rather than handed to the browser.
  *
  * Test ids: `view-once-ready`, `view-once-open`, `view-once-image`,
- * `view-once-save`, `view-once-error`.
+ * `view-once-save`, `view-once-error`, `view-once-password`.
  */
 
 type State =
   | { kind: 'start' }
   | { kind: 'ready'; link: ParsedLink; problem?: string }
-  | { kind: 'opening' }
+  | { kind: 'opening'; withPassword: boolean }
   | { kind: 'shown'; url: string; name: string }
   | { kind: 'error'; title: string; message: string };
 
@@ -30,7 +42,13 @@ const GONE = {
   message: 'It has already been opened, or its link expired before anyone opened it. Ask the sender for a new link.',
 } as const;
 
-async function fetchAndOpen(link: ParsedLink): Promise<{ url: string; name: string }> {
+/** Thrown for a wrong password: nothing has been fetched, so the view is intact. */
+class WrongPassword extends Error {}
+
+async function fetchAndOpen(link: ParsedLink, password: string): Promise<{ url: string; name: string }> {
+  // Before the server is asked for anything: a wrong password costs nothing.
+  const key = await unlockLink(link, password);
+  if (!key) throw new WrongPassword();
   let res: Response;
   try {
     res = await fetch(`${VIEW_ONCE_API}/${link.id}`, { cache: 'no-store' });
@@ -46,7 +64,7 @@ async function fetchAndOpen(link: ParsedLink): Promise<{ url: string; name: stri
 
   let opened: { type: string; image: Uint8Array };
   try {
-    opened = await openSealed(cipher, link);
+    opened = await decryptSealed(cipher, link, key);
   } catch {
     throw new Error(
       'The image could not be decrypted: the link may be incomplete or changed. It has now been deleted from the server, so ask the sender for a new link.',
@@ -61,6 +79,8 @@ async function fetchAndOpen(link: ParsedLink): Promise<{ url: string; name: stri
 export default function ViewOnceRecipient() {
   const [state, setState] = useState<State>({ kind: 'start' });
   const shownUrl = useRef<string | null>(null);
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
 
   useEffect(() => {
     const link = parseLink(window.location.pathname, window.location.hash);
@@ -72,14 +92,24 @@ export default function ViewOnceRecipient() {
   }, []);
 
   const open = async (link: ParsedLink) => {
-    setState({ kind: 'opening' });
+    if (link.password && !password) {
+      setState({ kind: 'ready', link, problem: 'Type the password the sender gave you, then press Open image.' });
+      return;
+    }
+    setState({ kind: 'opening', withPassword: !!link.password });
     try {
-      const shown = await fetchAndOpen(link);
+      const shown = await fetchAndOpen(link, password);
       shownUrl.current = shown.url;
       setState({ kind: 'shown', ...shown });
     } catch (err) {
       const e = err as Error & { gone?: boolean; retry?: boolean };
-      if (e.gone) setState(GONE);
+      if (e instanceof WrongPassword)
+        setState({
+          kind: 'ready',
+          link,
+          problem: 'That password is not right. The image has not been opened and is still waiting, so you can try again.',
+        });
+      else if (e.gone) setState(GONE);
       else if (e.retry) setState({ kind: 'ready', link, problem: e.message });
       else setState({ kind: 'error', title: 'The image could not be shown', message: e.message });
     }
@@ -93,7 +123,11 @@ export default function ViewOnceRecipient() {
           <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
         </svg>
         <p className="text-sm text-[var(--color-text-secondary)]">
-          {state.kind === 'opening' ? 'Fetching and decrypting the image…' : 'Reading the link…'}
+          {state.kind === 'opening'
+            ? state.withPassword
+              ? 'Checking the password, then fetching and decrypting the image…'
+              : 'Fetching and decrypting the image…'
+            : 'Reading the link…'}
         </p>
       </div>
     );
@@ -113,6 +147,41 @@ export default function ViewOnceRecipient() {
           <p role="alert" data-testid="view-once-problem" className="max-w-md text-sm font-medium text-[var(--color-error)]">
             {state.problem}
           </p>
+        )}
+        {state.link.password && (
+          <form
+            className="flex w-full max-w-xs flex-col gap-2 text-left"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void open(state.link);
+            }}
+          >
+            <label htmlFor="view-once-password" className="text-sm font-medium text-[var(--color-text-primary)]">
+              Password
+            </label>
+            <input
+              id="view-once-password"
+              type={showPassword ? 'text' : 'password'}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoComplete="off"
+              data-testid="view-once-password"
+              className="h-11 w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-background)] px-3 text-sm text-[var(--color-text-primary)] outline-none focus:border-[var(--color-primary)]"
+            />
+            <label className="flex items-center gap-2 text-sm text-[var(--color-text-primary)]">
+              <input
+                type="checkbox"
+                checked={showPassword}
+                onChange={(e) => setShowPassword(e.target.checked)}
+                className="size-4 accent-[var(--color-primary)]"
+              />
+              Show password
+            </label>
+            <p className="text-xs text-[var(--color-text-muted)]">
+              The sender chose a password for this image. It is checked here, before anything is fetched, so a wrong
+              one does not use up the view.
+            </p>
+          </form>
         )}
         <button
           type="button"

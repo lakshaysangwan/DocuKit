@@ -8,6 +8,7 @@ import {
   sealImage,
   shareLink,
   toBase64Url,
+  unlockLink,
   unpackPayload,
 } from './view-once';
 
@@ -81,5 +82,65 @@ describe('payload', () => {
   it('base64url round-trips', () => {
     const bytes = new Uint8Array([251, 255, 254, 0, 1]);
     expect(fromBase64Any(toBase64Url(bytes))).toEqual(bytes);
+  });
+});
+
+describe('password links', () => {
+  const PW = 'correct horse battery staple';
+
+  it('open with the right password and not with another, without needing the server', async () => {
+    const sealed = await sealImage(IMAGE, 'image/png', PW);
+    const url = new URL(shareLink('https://docukit.test', ID, sealed.fragment));
+    expect(url.hash).toMatch(/^#[A-Za-z0-9_-]{43}\.[A-Za-z0-9_-]{16}\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{22}\.600000$/);
+    // Neither the password nor the AES key is in the link or the upload.
+    expect(url.hash).not.toContain(PW);
+    expect(Buffer.from(sealed.cipher).includes(Buffer.from(IMAGE.subarray(0, 32)))).toBe(false);
+
+    const link = parseLink(url.pathname, url.hash);
+    if ('error' in link) throw new Error(link.error);
+    expect(link.password?.rounds).toBe(600_000);
+
+    // A wrong (or empty) password is caught before any decryption: no key comes back.
+    expect(await unlockLink(link, 'not the password')).toBeNull();
+    expect(await unlockLink(link, '')).toBeNull();
+
+    const opened = await openSealed(sealed.cipher, link, PW);
+    expect(opened.type).toBe('image/png');
+    expect(opened.image).toEqual(IMAGE);
+    await expect(openSealed(sealed.cipher, link, 'not the password')).rejects.toThrow();
+  });
+
+  it('the link key alone does not decrypt a password upload', async () => {
+    const sealed = await sealImage(IMAGE, 'image/png', PW);
+    const link = parseLink(`/view/${ID}`, `#${sealed.fragment}`);
+    if ('error' in link) throw new Error(link.error);
+    const bare = { id: link.id, key: link.key, iv: link.iv };
+    await expect(openSealed(sealed.cipher, bare)).rejects.toThrow();
+  });
+
+  it('two links with the same password get different salts and keys', async () => {
+    const a = await sealImage(IMAGE, 'image/png', PW);
+    const b = await sealImage(IMAGE, 'image/png', PW);
+    expect(a.fragment.split('.')[2]).not.toBe(b.fragment.split('.')[2]);
+    expect(a.fragment.split('.')[3]).not.toBe(b.fragment.split('.')[3]);
+  });
+
+  it('a link without a password still has two parts and opens', async () => {
+    const sealed = await sealImage(IMAGE, 'image/jpeg');
+    expect(sealed.fragment.split('.')).toHaveLength(2);
+    const link = parseLink(`/view/${ID}`, `#${sealed.fragment}`);
+    if ('error' in link) throw new Error(link.error);
+    expect(link.password).toBeUndefined();
+    expect((await openSealed(sealed.cipher, link)).image).toEqual(IMAGE);
+  });
+
+  it('refuses a link with a damaged password part or a silly round count', async () => {
+    const sealed = await sealImage(IMAGE, 'image/png', PW);
+    const [key, iv, salt, check] = sealed.fragment.split('.');
+    for (const rounds of ['1', '99999', '2000001', '1e6', 'x']) {
+      expect(parseLink(`/view/${ID}`, `#${key}.${iv}.${salt}.${check}.${rounds}`), rounds).toHaveProperty('error');
+    }
+    expect(parseLink(`/view/${ID}`, `#${key}.${iv}.${salt}`)).toHaveProperty('error');
+    expect(parseLink(`/view/${ID}`, `#${key}.${iv}.short.${check}.600000`)).toHaveProperty('error');
   });
 });
