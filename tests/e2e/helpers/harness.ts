@@ -90,7 +90,7 @@ export async function gotoTimed(page: Page, url: string) {
 }
 
 /** Upload files to the (hidden) file input inside a dropzone. */
-export async function uploadFiles(page: Page, files: string | string[]) {
+export async function uploadFiles(page: Page, files: Parameters<Locator['setInputFiles']>[0]) {
   // Wait for the DropZone island to hydrate. Its change handler is a React
   // listener; setting files before hydration fires a change event with no
   // listener attached, so the files are silently dropped.

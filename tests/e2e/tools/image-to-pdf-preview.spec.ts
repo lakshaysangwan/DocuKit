@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { basename } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { FIXTURE } from '../fixtures/generate';
-import { makeMarkerBmp, makeMarkerGif, makeSidewaysJpeg } from '../fixtures/image-fixtures';
+import { makeMarkerAvif, makeMarkerBmp, makeMarkerGif, makeSidewaysJpeg } from '../fixtures/image-fixtures';
 import { dropFile, uploadBuffer } from '../helpers/harness';
 import { expectHeicPhotoOnPage } from '../helpers/heic-photo';
 import {
@@ -560,6 +560,7 @@ test.describe('Image to PDF — images a PDF cannot hold as they are', () => {
     { name: 'BMP', file: () => ({ name: 'scan.bmp', mimeType: 'image/bmp', buffer: makeMarkerBmp() }), size: [240, 160], marker: true },
     { name: 'GIF', file: () => ({ name: 'drawing.gif', mimeType: 'image/gif', buffer: makeMarkerGif() }), size: [240, 160], marker: true },
     { name: 'HEIC', file: () => FIXTURE.heic, size: [600, 400], marker: false },
+    { name: 'AVIF', file: () => FIXTURE.avif, size: [240, 160], marker: true },
   ];
 
   for (const { name, file, size, marker } of CONVERTED) {
@@ -604,9 +605,11 @@ test.describe('Image to PDF — images a PDF cannot hold as they are', () => {
     await expectHeicPhotoOnPage(pdf, 0);
   });
 
-  test('an image with transparency becomes a PNG page and keeps its transparency', async ({ page }) => {
-    const gif = makeMarkerGif({ transparentQuadrant: 'bottomRight' });
-    await openImages(page, { name: 'logo.gif', mimeType: 'image/gif', buffer: gif });
+  for (const { kind, name, mimeType, make } of [
+    { kind: 'GIF', name: 'logo.gif', mimeType: 'image/gif', make: async () => makeMarkerGif({ transparentQuadrant: 'bottomRight' }) },
+    { kind: 'AVIF', name: 'logo.avif', mimeType: 'image/avif', make: () => makeMarkerAvif({ transparentQuadrant: 'bottomRight' }) },
+  ]) test(`${kind}: an image with transparency becomes a PNG page and keeps its transparency`, async ({ page }) => {
+    await openImages(page, { name, mimeType, buffer: await make() });
     await expect(page.getByTestId('file-card')).toContainText('saved as PNG');
 
     const pdf = await createAndDownload(page);

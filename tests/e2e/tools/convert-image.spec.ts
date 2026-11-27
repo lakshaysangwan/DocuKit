@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises';
 import { test, expect } from '@playwright/test';
 import { FIXTURE } from '../fixtures/generate';
+import { makeMarkerGif } from '../fixtures/image-fixtures';
+import { MARKER_COLOURS } from '../fixtures/sign-fixtures';
 import {
   PageDiagnostics,
   assertImage,
@@ -158,6 +160,21 @@ test.describe('Convert Image', () => {
     expect(isRed(img.at[0]), `left: ${img.at[0]}`).toBe(true);
     expect(isBlue(img.at[1]), `right: ${img.at[1]}`).toBe(true);
     await expect(page.getByTestId('fact-format')).toHaveText('Format: BMP → PNG');
+  });
+
+  test('a GIF is read and converted', async ({ page }) => {
+    await openConvertBuffer(page, { name: 'drawing.gif', mimeType: 'image/gif', buffer: makeMarkerGif() });
+    await pickFormat(page, 'png');
+    const { bytes, name } = await convertAndDownload(page);
+    assertImage(bytes, 'png');
+    expect(name).toBe('drawing.png');
+    await expect(page.getByTestId('fact-format')).toHaveText('Format: GIF → PNG');
+    const img = await decodeImage(page, bytes, [[60, 40], [180, 40], [60, 120], [180, 120]]);
+    expect([img.width, img.height]).toEqual([240, 160]);
+    const quads: (readonly number[])[] = [MARKER_COLOURS.topLeft, MARKER_COLOURS.topRight, MARKER_COLOURS.bottomLeft, MARKER_COLOURS.bottomRight];
+    img.at.forEach((px, i) => {
+      quads[i].forEach((v, c) => expect(Math.abs(px[c] - v), `quadrant ${i}: ${px}`).toBeLessThanOrEqual(4));
+    });
   });
 
   test('batch: a strip of images, then separate downloads or one ZIP', async ({ page }) => {

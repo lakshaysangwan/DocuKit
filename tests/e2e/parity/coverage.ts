@@ -33,6 +33,7 @@ export interface Coverage {
 
 const C = (specs: string[], note?: string): Coverage => ({ state: 'covered', specs, note });
 const P = (specs: string[], note: string): Coverage => ({ state: 'partial', specs, note });
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- kept for the next claim that cannot be proven yet
 const U = (note: string): Coverage => ({ state: 'unproven', note });
 /** Covered by unit tests rather than (or as well as) the browser suite. */
 const CU = (units: string[], note: string, specs: string[] = []): Coverage =>
@@ -60,7 +61,7 @@ export const COVERAGE: Record<string, Record<string, Coverage>> = {
     'Preserve bookmarks & internal links': C([CLOSED], 'opt-in MuPDF graft path; the merged outline keeps its nesting and both bookmarks and links are rebased onto the new page numbers'),
     'Optional blank page between documents': C([CLOSED], 'a blank lands between the two documents and not after the last one'),
     'Password-protected PDF support': C([CLOSED], 'an encrypted input is detected, decrypted with its password and merged; a wrong password names the file instead of merging garbage'),
-    'Up to 50 files at once': U('The 50-file cap is enforced (MAX_FILES in MergePdfTool and DropZone maxFiles) but no test adds 51 files.'),
+    'Up to 50 files at once': C([T('merge-pdf-limit')], '50 generated PDFs merge into one file of 50 pages, each carrying its own marker in order; a 51st added afterwards is refused with a message and the row count stays 50; 51 dropped together keep the first 50'),
   },
   'split-pdf': {
     '5 split modes': C([T('split-pdf')], 'extract, remove, by-range, extract-each and every-N all tested'),
@@ -79,7 +80,7 @@ export const COVERAGE: Record<string, Record<string, Coverage>> = {
     'An image the file repeats is stored once, at every level': CU(['src/lib/pdf-dedupe.test.ts'], 'a seeded file with the same logo, photo and masked stamp as separate objects on three pages: at Low the output has one object per distinct image, is smaller by about the copies, and MuPDF renders every page pixel-identical; at Medium they stay one object each; same bytes under another /Decode or mask are kept apart', [T('compress-pdf-dedupe')]),
     'Images with a soft mask are re-encoded with their transparency kept': CU(['src/lib/pdf-compress.test.ts'], 'a seeded page with two photo-like images (RGB and grey) and a full-page overlay, each under a plain soft mask with black hidden under its clear pixels, drawn over white and a coloured band: at Low, Medium, High, Custom 36 DPI / quality 25 and the harshest target, MuPDF renders of the download are no darker, clear corners and the band under clear parts match the original within 2, every 15 × 10 pt cell of each image within 10 and the page within 16; each image keeps the very same /SMask bytes, and the photo-like ones become smaller JPEGs. The unit suite pins the shape: a JPEG under a mask, a /Mask as well, a mask of another size, /Matte, an inverting /Decode, a predictor, 1-bit and non-grey masks are all left alone', [T('compress-pdf-alpha')]),
     'Custom image resolution (DPI) and JPEG quality controls': CU(['src/lib/pdf-image-placement.test.ts'], 'a real DPI: on the photo fixture (1200 × 800 px stretched over a 612 × 792 pt page, 141 DPI across and 73 down) High (96 DPI) writes images 816 px wide and keeps their 800 px height, Medium (150) keeps both, and the facts name the DPI; a lower Custom value reduces JPEGs even at high quality; the chosen quality is the one the preview reports. The unit suite works the resolution out through nested q/Q, rotation, forms and inline images, and gives no figure where an annotation can also draw the image', [T('compress-pdf'), T('compress-pdf-image-safety'), T('compress-preview')]),
-    'Grayscale conversion option': P([T('compress-pdf')], 'control is revealed; grayscale output is not verified'),
+    'Grayscale conversion option': C([T('compress-pdf-grayscale'), T('compress-pdf')], 'in Custom, MuPDF renders of the downloaded file have equal red, green and blue at every pixel with the option ticked, and plain colour without it (the images stay JPEGs in an RGB colour space, so the file is not smaller for this option alone)'),
     'Target size mode: fit under a KB or MB limit': C([T('compress-pdf'), T('compress-preview')], 'output lands under a reachable target, a looser target keeps more quality, and an unreachable one is reported rather than passed off as success; what it took is stated, with a warning at the harsh end'),
   },
   'rearrange-pdf-pages': {
@@ -116,7 +117,7 @@ export const COVERAGE: Record<string, Record<string, Coverage>> = {
     'AES-256 encryption (PDF 2.0)': C([T('protect-pdf-permissions')], 'the /Encrypt dictionary names AESV3 with handler V5 R6'),
     'User and owner passwords': C([T('protect-pdf-permissions')], 'MuPDF confirms the open password is the user password only and the permissions password (typed or generated) is the owner password; a file with no open password is covered too'),
     'Print, copy and edit permissions, for readers that respect them': C([T('protect-pdf-permissions')], 'every checkbox, allowed and withheld, is read back from /P and by pdf.js; whether a given reader obeys the flags is a property of the reader, not of the file'),
-    'Password strength meter': U("SOURCE CHECK — implemented at ProtectPdfTool getPasswordStrength() with a 0-4 bar; needs a test."),
+    'Password strength meter': C([T('protect-pdf-strength')], 'a ladder from "abc" to a long mixed password gives Very Weak, Weak, Fair, Good and Strong with the bar at 0, 25, 50, 75 and 100 percent, and it goes away with an empty field. It is a point-per-rule score (length 8 and 12, mixed case, digit, symbol), not a crack-time estimate'),
     'Random password generator': C([T('protect-unlock-pdf')]),
     '100% client-side — password never transmitted': C([GUARD]),
   },
@@ -137,7 +138,7 @@ export const COVERAGE: Record<string, Record<string, Coverage>> = {
     'Files named by source page number': CU(['src/lib/multi-download.test.ts'], 'pages 1, 3, 5 of a five-page PDF download as -page-1, -page-3, -page-5 (and under those names inside the ZIP); the unit test pins the zero-padding', [T('pdf-to-image-downloads')]),
   },
   'image-to-pdf': {
-    'JPEG, PNG, WebP, GIF, BMP and HEIC images': C([I2P_PREVIEW], 'each format goes in and the page is read back out of the downloaded PDF: an upright JPEG is found inside it byte for byte; WebP, BMP, GIF and HEIC arrive as a JPEG stream of the right pixel size (BMP and GIF are also rendered and the picture checked); a GIF with transparency arrives as a PNG with an alpha mask; a HEIC dropped with no MIME type is taken and the rendered page shows the photo'),
+    'JPEG, PNG, WebP, GIF, BMP and HEIC images': C([I2P_PREVIEW], 'each format goes in and the page is read back out of the downloaded PDF: an upright JPEG is found inside it byte for byte; WebP, BMP, GIF and HEIC arrive as a JPEG stream of the right pixel size (BMP and GIF are also rendered and the picture checked); a GIF with transparency arrives as a PNG with an alpha mask; a HEIC dropped with no MIME type is taken and the rendered page shows the photo. AVIF (a lossless marker) also goes in, arrives as a JPEG page with the marker upright, and with transparency arrives as a PNG with an alpha mask'),
     'Every page shown as it will be saved, before you create the PDF': CU(['src/lib/images-to-pdf-layout.test.ts'], 'for seven option combinations over four mixed images, each previewed page’s size and draw rectangle equal the MediaBox and the image’s cm matrix in the downloaded file to a hundredth of a point, and the page is drawn on screen where those numbers say; typing a margin moves the preview before anything is clicked. The unit test pins the shared layout function to the numbers the tool produced before it had a preview, except the 40 rows the owner’s October 2026 decisions changed (Auto orientation, no margin on Fit Image, Fit Image at 150 DPI or the stated DPI with an A3 cap), which carry their new numbers', [I2P_PREVIEW]),
     'Reorder pages by dragging or with the keyboard': C([I2P_PREVIEW, 'a11y/keyboard.spec.ts'], 'a mouse drag and the keyboard handle each change the order on screen and the order of the pages in the downloaded PDF; every keyboard move is announced by file name and position'),
     'Fit Image, A4, Letter and Legal page sizes': C([I2P_PREVIEW], 'each size is chosen and the MediaBox of every page in the downloaded PDF is read back: A4 595.28 × 841.89, Letter 612 × 792 and Legal 612 × 1008 (each way round), and for Fit Image the image’s own shape at 150 DPI (four mixed images), at the 300 DPI a 4000 × 3000 JPEG states (960 × 720 pt, “339 × 254 mm”), and capped at A3’s 420 mm long edge for a 4000 × 3000 photo stating none (1190.55 × 892.91 pt), each with the image filling the page edge to edge, its proportions exact and its 4000 × 3000 pixels embedded untouched'),
@@ -209,11 +210,11 @@ export const COVERAGE: Record<string, Record<string, Coverage>> = {
   },
   'convert-image': {
     'Save as JPG, PNG, WebP or AVIF': C([T('convert-image'), T('landing-pages')], 'each output is checked by its magic bytes, its .jpg/.png/.webp/.avif name and the pixel size it decodes to; every task page starts on its own format'),
-    'Opens JPEG, PNG, WebP, AVIF, GIF and BMP': P([T('convert-image')], 'JPEG, PNG, WebP and BMP (a hand-built 24-bit file, pixels checked) inputs convert; GIF and AVIF inputs go through the same decodeToBitmap path but no test feeds one in'),
+    'Opens JPEG, PNG, WebP, AVIF, GIF and BMP': C([T('convert-image'), T('convert-image-avif')], 'JPEG, PNG, WebP, BMP (a hand-built 24-bit file), GIF (a four-colour marker) and AVIF (a lossless marker encoded in Node with jSquash) inputs convert to PNG and the quadrant colours are read back from the download; an AVIF with a see-through corner keeps it'),
     'HEIC (iPhone) conversion': C([T('convert-image'), T('landing-pages')], 'a real HEVC-coded HEIC is shown on the stage and converts to JPEG and PNG at its 600 × 400 size through the libheif fallback, under the production CSP'),
     'See the result next to your original before you download': C([T('convert-image')], 'the compare view’s after image is byte-for-byte the downloaded file (JPG live preview); AVIF waits for Preview; after the run the stage compares the original with the output'),
     'Quality setting for JPG, WebP and AVIF': C([T('convert-image')], 'quality 30 and 95 previews differ in size and the download is the quality-95 file; the slider is not shown for PNG'),
-    'Transparency kept in PNG, WebP and AVIF': P([T('convert-image')], 'a half-transparent PNG keeps its clear pixels as PNG and WebP (read back from the file), and becomes white as JPG; AVIF keeps alpha through the same path but is not read back, as not every engine here decodes AVIF'),
+    'Transparency kept in PNG, WebP and AVIF': C([T('convert-image'), T('convert-image-avif')], 'a half-transparent PNG keeps its clear pixels as PNG and WebP (read back from the file), and becomes white as JPG; saved as AVIF, the download is decoded in Node (not by the browser under test) and its alpha is 0 on the clear half and 255 on the opaque half'),
     'Batch conversion: separate downloads or one ZIP': C([T('convert-image')], 'two images download as two separate files of the right format, names and pixel sizes, and as one ZIP with the same entries; clashing names get "(2)"'),
   },
   'lock-image': {

@@ -13,6 +13,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { makeMaskedImagesPdf, makeOnlyMaskedPdf, makeSoftMaskedPdf } from './masked-images';
 import { makeDuplicateImagesPdf } from './duplicate-images';
+import { makeMarkerAvif } from './image-fixtures';
 import { makeCropOffsetPdf, makeMarkerPng, makeMixedPagesPdf, makeRotatedPdf, makeUnbalancedPdf, signaturePhotoScript } from './sign-fixtures';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -90,6 +91,8 @@ export const FIXTURE = {
   // A phone photo of a blue-ink signature on yellowish, unevenly lit paper,
   // with specks: what Sign PDF's Upload tab has to pick the ink out of.
   signPhoto: path.join(FIXTURES_DIR, 'signature-photo.jpg'),
+  // The four-colour marker (240�160) as a lossless AVIF, encoded in Node with jSquash.
+  avif: path.join(FIXTURES_DIR, 'marker.avif'),
 } as const;
 
 async function makePdf(pages: number, landscape = false): Promise<Uint8Array> {
@@ -217,6 +220,7 @@ export async function generateFixtures(): Promise<void> {
   await writeFile(FIXTURE.pdfUnbalanced, await makeUnbalancedPdf());
   await writeFile(FIXTURE.pdfMixedPages, await makeMixedPagesPdf());
   await writeFile(FIXTURE.signMarker, makeMarkerPng());
+  await writeFile(FIXTURE.avif, await makeMarkerAvif());
 
   // ── P7 corpus ──────────────────────────────────────────────────────────────
   await writeFile(FIXTURE.pdfCmyk, await makeCmykPdf());

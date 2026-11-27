@@ -152,3 +152,53 @@ export async function makeSidewaysJpeg(page: Page): Promise<Buffer> {
   }, MARKER_COLOURS);
   return withExifOrientation(Buffer.from(dataUrl.split(',')[1], 'base64'), 6);
 }
+
+/**
+ * AVIF, encoded and decoded in Node with jSquash (the same libavif the app
+ * ships). The wasm is compiled from disk because jSquash's own loader fetches
+ * it by URL, which Node cannot do for a file.
+ */
+type AvifCodec = {
+  encode: (data: { data: Uint8ClampedArray; width: number; height: number; colorSpace: 'srgb' }, options?: object) => Promise<ArrayBuffer>;
+  decode: (buf: ArrayBuffer | Uint8Array) => Promise<{ data: Uint8ClampedArray; width: number; height: number } | null>;
+};
+let avifCodec: Promise<AvifCodec> | undefined;
+function loadAvifCodec(): Promise<AvifCodec> {
+  avifCodec ??= (async () => {
+    const { readFile } = await import('node:fs/promises');
+    const { createRequire } = await import('node:module');
+    const wasm = async (file: string) => WebAssembly.compile(await readFile(createRequire(import.meta.url).resolve(file)));
+    const enc = await import('@jsquash/avif/encode.js');
+    const dec = await import('@jsquash/avif/decode.js');
+    await enc.init(await wasm('@jsquash/avif/codec/enc/avif_enc.wasm'));
+    await dec.init(await wasm('@jsquash/avif/codec/dec/avif_dec.wasm'));
+    return { encode: enc.default as AvifCodec['encode'], decode: dec.default as AvifCodec['decode'] };
+  })();
+  return avifCodec;
+}
+
+/**
+ * A lossless AVIF of the marker (colours exact). With `transparentQuadrant`
+ * that quadrant has alpha 0 and the rest alpha 255. Deterministic: the same
+ * bytes in, the same colours out.
+ */
+export async function makeMarkerAvif(opts: { width?: number; height?: number; transparentQuadrant?: Quadrant } = {}): Promise<Buffer> {
+  const { width = 240, height = 160, transparentQuadrant } = opts;
+  const data = new Uint8ClampedArray(width * height * 4);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const q = quadrantAt(x, y, width, height);
+      data.set([...(MARKER_COLOURS[q] as Rgb), q === transparentQuadrant ? 0 : 255], (y * width + x) * 4);
+    }
+  }
+  const { encode } = await loadAvifCodec();
+  return Buffer.from(await encode({ data, width, height, colorSpace: 'srgb' }, { lossless: true }));
+}
+
+/** Decode an AVIF in Node and read RGBA at the given points. */
+export async function decodeAvifPixels(bytes: Buffer, points: [number, number][]): Promise<{ width: number; height: number; at: number[][] }> {
+  const { decode } = await loadAvifCodec();
+  const img = await decode(bytes);
+  if (!img) throw new Error('not a decodable AVIF');
+  return { width: img.width, height: img.height, at: points.map(([x, y]) => [...img.data.slice((y * img.width + x) * 4, (y * img.width + x) * 4 + 4)]) };
+}
