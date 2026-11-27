@@ -400,9 +400,9 @@ export default function ProtectPdfTool() {
             {userPassword && (
               <div className="mt-2 flex items-center gap-2">
                 <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[var(--color-border)]">
-                  <div className="h-full rounded-full transition-[width]" style={{ width: `${(strength.score / 4) * 100}%`, backgroundColor: strength.color }} />
+                  <div data-testid="strength-bar" className="h-full rounded-full transition-[width]" style={{ width: `${(strength.score / 4) * 100}%`, backgroundColor: strength.color }} />
                 </div>
-                <span className="text-xs" style={{ color: strength.color }}>{strength.label}</span>
+                <span data-testid="strength-label" className="text-xs" style={{ color: strength.color }}>{strength.label}</span>
               </div>
             )}
           </div>
