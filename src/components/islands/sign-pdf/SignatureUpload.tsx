@@ -92,7 +92,7 @@ const SignatureUpload = forwardRef<SignatureUploadHandle, SignatureUploadProps>(
       setWorking(!next.transparent);
       setPhoto(next);
     } catch {
-      setProblem('That picture could not be read. Try a JPEG, PNG, WebP or HEIC.');
+      setProblem('That picture could not be read. Try a JPEG, PNG, WebP, HEIC, GIF, BMP or AVIF.');
     } finally {
       setReading(false);
     }

@@ -270,4 +270,19 @@ test.describe('Sign PDF — signature from a photo', () => {
     const pdf = await signAndDownload(page);
     await expectHeicPhotoOnPage(pdf, 0);
   });
+
+  test('a file that is not a picture says which formats are taken, and the list is the real one', async ({ page }) => {
+    await openSign(page, FIXTURE.pdf1page);
+    await page.getByTestId('signature-mode-upload').click();
+    const zone = page.getByTestId('signature-upload');
+    await expect(zone.locator('[data-testid="dropzone"][data-hydrated="true"]')).toBeVisible();
+    await zone.locator('input[type="file"]').setInputFiles({ name: 'broken.png', mimeType: 'image/png', buffer: Buffer.from('this is not a picture') });
+    await expect(page.getByTestId('signature-upload-problem')).toHaveText(
+      'That picture could not be read. Try a JPEG, PNG, WebP, HEIC, GIF, BMP or AVIF.',
+    );
+    // Every format named in the message is one the file picker takes.
+    const accept = (await zone.locator('input[type="file"]').getAttribute('accept')) ?? '';
+    for (const type of ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/bmp', 'image/avif']) expect(accept).toContain(type);
+    expect(accept).toMatch(/.heic/);
+  });
 });
