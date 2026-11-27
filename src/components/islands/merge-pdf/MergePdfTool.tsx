@@ -15,6 +15,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { RotateCcw } from 'lucide-react';
+import { toast } from 'sonner';
 import DropZone from '@/components/islands/shared/DropZone';
 import NextStep from '@/components/islands/shared/NextStep';
 import ToolWorkspace from '@/components/islands/workspace/ToolWorkspace';
@@ -289,6 +290,10 @@ export default function MergePdfTool() {
     (incoming: File[]) => {
       const room = MAX_FILES - alive.current.size;
       const accepted = incoming.slice(0, Math.max(0, room));
+      const refused = incoming.length - accepted.length;
+      if (refused > 0) {
+        toast.warning(`Up to ${MAX_FILES} files can be merged at once. ${refused === 1 ? '1 file was' : `${refused} files were`} not added.`);
+      }
       if (accepted.length === 0) return;
       if (alive.current.size === 0) {
         lettersUsed.current = 0;
