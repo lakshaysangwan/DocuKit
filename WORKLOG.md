@@ -360,3 +360,16 @@ suggests "JPEG, PNG, WebP or HEIC". View-Once still takes no HEIC (its viewer sh
 types).
 
 Session stopped here on 2026-10-26 at Lakshay's request, after T3. HANDOFF.md brought up to date.
+
+---
+
+## 2026-11-27 — fourth coordinator session
+
+Up to two sub-agents in parallel now (Lakshay, 2026-11-27); build and verify agents run on Sonnet.
+Search Console snapshot (28 days): 820 clicks, 7.81k impressions, 756 of the clicks on /view-once-image/.
+Research R1 and R2 produced `docs/research/niche-catalogue.md` (`6ebd0ce`); Lakshay queued N1–N4 from it
+(HANDOFF.md section 2b).
+
+| Commit | What shipped | Verified |
+|---|---|---|
+| `3f5d466`…`dda8bfa` (F10, 5 commits) | Every advertised feature is now proven by a test reading the real output. Merge PDF now says so when a 51st file is refused (it was dropped silently) — 50 PDFs merge to 50 pages in order; Protect's strength meter (a point-per-rule score) checked through all five levels; Compress PDF grayscale proven on the downloaded file by MuPDF render (images stay RGB JPEGs with no colour, so it does not shrink the file by itself — noted); a seeded AVIF fixture (jSquash in Node) proves AVIF input in Convert Image and Image to PDF and AVIF transparency in Convert; Convert GIF input tested; Sign PDF's decode error lists every accepted format. `coverage.ts` has no unproven bullet left | Clean worktree (`691d641`, then rebased onto two doc-only commits — no code change): 871 Chromium (211 connection-refused failures were the test server dying mid-run; all passed on re-run), 1040 Firefox/WebKit (2 flaky, each 6/6 alone), 76 mobile, 17 visual, 1132 unit. Live: the five new specs against docukit.uk 14/14 on WebKit, 12 + 2 flaky on Chromium (both 6/6 alone) |
