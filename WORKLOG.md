@@ -388,3 +388,7 @@ JPEG q95 re-save); PNG/WebP orientation only unit-tested; WebP tested lossy only
 Firefox saw 503s on ~22 pages — most likely Cloudflare rate-limiting parallel test contexts from one
 IP (Astro prefetch adds page requests); queued: confirm on production that no page or asset
 download happens before the offline control is clicked.
+| `8d5519d` (T6c) | An "Install app" option in the footer's Links column (`InstallControl.astro`): on Chromium-family browsers a text link that opens the browser's real install prompt (`beforeinstallprompt` kept, hidden after use, on `appinstalled` and when standalone); on iPhone/iPad Safari "Add to Home Screen" opens the three steps (Share → Add to Home Screen → Add); nothing on Firefox, desktop Safari or when already installed. Never a filled button; the header is untouched | Light gate (footer-only change, clean worktree): ux + workspace + parity + a11y Chromium 373, ux Firefox / WebKit 42 + 42, mobile 79, visual 17 (no baseline changed), 1158 unit. Live: `install.spec.ts` against docukit.uk 9 passed, 5 skipped (Chromium-only cases on WebKit) |
+
+T6c notes: tested with a stub install event and an iPhone user agent only — check on a real phone
+and in Chrome.
