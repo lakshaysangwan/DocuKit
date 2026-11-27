@@ -1,0 +1,11 @@
+---
+import ToolPageLayout from '@/components/tool-page/ToolPageLayout.astro';
+import RemovePhotoLocationTool from '@/components/islands/remove-photo-location/RemovePhotoLocationTool';
+import { getToolBySlug } from '@/lib/tools-registry';
+
+const tool = getToolBySlug('remove-photo-location')!;
+---
+
+<ToolPageLayout {tool}>
+  <RemovePhotoLocationTool client:idle />
+</ToolPageLayout>

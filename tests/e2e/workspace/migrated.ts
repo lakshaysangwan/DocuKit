@@ -20,6 +20,7 @@ import { openResize, openOptions as openResizeOptions } from '../helpers/resize-
 import { openConvert } from '../helpers/convert-image';
 import { openLock, typePasswords } from '../helpers/lock-image';
 import { openViewOnce } from '../helpers/view-once';
+import { openRemoveLocation } from '../helpers/remove-photo-location';
 
 /**
  * The tools that live in the shared workspace.
@@ -284,6 +285,14 @@ export const MIGRATED: MigratedTool[] = [
       await expect(action).toBeEnabled();
       await expect.poll(() => action.evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
     },
+  },
+  {
+    // An image tool whose controls only describe the photo: what it holds, in
+    // plain words. The action is available as soon as the photo is read, so
+    // there is no `makeReady`.
+    slug: 'remove-photo-location',
+    name: 'Remove Photo Location',
+    enter: (page) => openRemoveLocation(page, FIXTURE.jpgGps),
   },
   {
     // An image tool whose result is a link, not a file: the done state's one

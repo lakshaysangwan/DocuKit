@@ -235,6 +235,16 @@ export const COVERAGE: Record<string, Record<string, Coverage>> = {
     'Password strength meter': CU(['src/lib/lock-image.test.ts'], 'the grading is unit-tested; the spec checks the bar appears and rises from a short to a long password', [T('lock-image')]),
     'Unlocking gives back the original image, byte for byte': C([T('lock-image')], 'the image saved from the unlocked file equals the uploaded fixture byte for byte'),
   },
+  'remove-photo-location': {
+    'Shows the location, date and camera details a photo holds': CU(['src/lib/strip-photo-metadata.test.ts'], 'the reader is unit-tested on crafted EXIF (position with N/S/E/W signs, dates, phone, settings, serial numbers, preview picture, XMP, IPTC, comment, trailing data); the spec checks the list on a seeded photo, with the location marked for removal', [T('remove-photo-location')]),
+    'Removes GPS location, date, camera, software and caption data': C([T('remove-photo-location')], 'the downloaded JPEG, PNG and WebP are parsed: no Exif, XMP, IPTC, comment, text or time segments, and none of the seeded GPS, phone, serial-number or caption strings appear anywhere in the bytes'),
+    'JPEG, PNG and WebP cleaned without re-saving the picture': C([T('remove-photo-location')], "the JPEG's compressed picture bytes and the PNG's IDAT data equal the original's byte for byte, and the decoded pixels of each output hash the same as the unmarked picture"),
+    'Reads the clean file again to confirm nothing is left': C([T('remove-photo-location')], 'the result says it read the new file again and finds nothing (data-left 0), with the same reader that listed the original; the spec parses the file itself to agree'),
+    'Keeps the colour profile and the way up': C([T('remove-photo-location')], 'the ICC profile segment of a JPEG and the iCCP chunk of a PNG survive byte for byte; a photo stored sideways (Orientation 6, with GPS) opens 800 × 1200 with pixels identical to the original, and its one remaining EXIF segment is the 26-byte orientation-only block'),
+    'HEIC photos saved as JPEG': C([T('remove-photo-location')], 'the checked-in iPhone HEIC comes out as a decodable JPEG named -clean.jpg, 600 × 400, with the page saying the picture is re-saved'),
+    'Batch cleaning: separate downloads or one ZIP': C([T('remove-photo-location')], 'three photos of different formats download as separate files and as clean-photos.zip, with the -clean names and no metadata in any; two photos with the same name are both kept'),
+    'Nothing uploaded: cleaned in your browser': C([T('remove-photo-location')], 'every request made while cleaning is recorded; none leaves the page origin and none carries a body'),
+  },
   'view-once-image': {
     'End-to-end encrypted before upload': C([T('view-once-image')], 'the upload is intercepted: its body is AES-GCM ciphertext (image size + type header + 16-byte tag) containing no run of the image bytes, and it decrypts with the key from the link to the exact image'),
     'Decryption key only in the URL fragment': C([T('view-once-image')], 'the key appears only after the #; no request (upload or fetch) carries it in its URL, headers or body'),

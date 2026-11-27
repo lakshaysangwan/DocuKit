@@ -185,6 +185,10 @@ describe('search keywords', () => {
       'encrypt image': 'lock-image',
       'self-destruct': 'view-once-image',
       disappearing: 'view-once-image',
+      exif: 'remove-photo-location',
+      gps: 'remove-photo-location',
+      metadata: 'remove-photo-location',
+      'remove location from photo': 'remove-photo-location',
     };
     for (const [query, slug] of Object.entries(first)) expect(slugs(query)[0], `"${query}"`).toBe(slug);
   });

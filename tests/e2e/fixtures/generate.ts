@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { makeMaskedImagesPdf, makeOnlyMaskedPdf, makeSoftMaskedPdf } from './masked-images';
 import { makeDuplicateImagesPdf } from './duplicate-images';
 import { makeMarkerAvif } from './image-fixtures';
+import { exifTiff, FIXTURE_XMP, jpegWith, pngWith, webpWith } from './photo-metadata';
 import { makeCropOffsetPdf, makeMarkerPng, makeMixedPagesPdf, makeRotatedPdf, makeUnbalancedPdf, signaturePhotoScript } from './sign-fixtures';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -46,6 +47,16 @@ export const FIXTURE = {
   // photo.jpg's pixels (1200×800) with EXIF Orientation 6: a phone photo held
   // upright, which every viewer shows turned a quarter clockwise, 800×1200.
   jpgRotated: path.join(FIXTURES_DIR, 'photo-rotated.jpg'),
+  // Remove Photo Location: photo.jpg's pixels carrying a phone's whole EXIF (GPS
+  // position, model, date, serial number, embedded preview), XMP naming a position,
+  // IPTC, a comment and 200 bytes after the picture. (-icc adds an ICC colour
+  // profile; -rotated is stored sideways with Orientation 6.)
+  jpgGps: path.join(FIXTURES_DIR, 'photo-gps.jpg'),
+  jpgGpsIcc: path.join(FIXTURES_DIR, 'photo-gps-icc.jpg'),
+  jpgGpsRotated: path.join(FIXTURES_DIR, 'photo-gps-rotated.jpg'),
+  // graphic.png and image.webp with the same kind of metadata spliced in.
+  pngGps: path.join(FIXTURES_DIR, 'graphic-gps.png'),
+  webpGps: path.join(FIXTURES_DIR, 'image-gps.webp'),
   // A 12-megapixel photo, 4000×3000, stating no density (a canvas JPEG's JFIF
   // is an aspect ratio only): "Fit Image" must not make it a 1.4 m page.
   jpgLarge: path.join(FIXTURES_DIR, 'photo-large.jpg'),
@@ -91,7 +102,7 @@ export const FIXTURE = {
   // A phone photo of a blue-ink signature on yellowish, unevenly lit paper,
   // with specks: what Sign PDF's Upload tab has to pick the ink out of.
   signPhoto: path.join(FIXTURES_DIR, 'signature-photo.jpg'),
-  // The four-colour marker (240�160) as a lossless AVIF, encoded in Node with jSquash.
+  // The four-colour marker (240�160) as a lossless AVIF, encoded in Node with jSquash.
   avif: path.join(FIXTURES_DIR, 'marker.avif'),
 } as const;
 
@@ -226,6 +237,14 @@ export async function generateFixtures(): Promise<void> {
   await writeFile(FIXTURE.pdfCmyk, await makeCmykPdf());
   await writeFile(FIXTURE.jpgExif, withExif(Buffer.from(encoded.jpg, 'base64')));
   await writeFile(FIXTURE.jpgRotated, withOrientation(Buffer.from(encoded.jpg, 'base64'), 6));
+  // ── Remove Photo Location ──────────────────────────────────────────────────
+  const photoJpg = Buffer.from(encoded.jpg, 'base64');
+  const phoneMeta = { xmp: FIXTURE_XMP, iptc: true, comment: 'taken at the Eiffel Tower', trailer: 200 };
+  await writeFile(FIXTURE.jpgGps, jpegWith(photoJpg, { ...phoneMeta, tiff: exifTiff({ gps: true, thumbnail: true }) }));
+  await writeFile(FIXTURE.jpgGpsIcc, jpegWith(photoJpg, { tiff: exifTiff({ gps: true }), icc: true }));
+  await writeFile(FIXTURE.jpgGpsRotated, jpegWith(photoJpg, { tiff: exifTiff({ gps: true, orientation: 6 }) }));
+  await writeFile(FIXTURE.pngGps, pngWith(Buffer.from(encoded.png, 'base64'), { tiff: exifTiff({ gps: true }), text: true, time: true, icc: true }));
+  await writeFile(FIXTURE.webpGps, webpWith(Buffer.from(encoded.webp, 'base64'), { tiff: exifTiff({ gps: true }), xmp: true }));
   // CJK/RTL need a font with those glyphs. Generated when one is present on the
   // host; the corpus tests skip themselves when the fixture is absent rather
   // than pretending to cover a script they never rendered.
