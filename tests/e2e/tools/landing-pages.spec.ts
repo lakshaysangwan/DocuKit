@@ -12,6 +12,7 @@ import {
 import { convertAndDownload, openConvert } from '../helpers/convert-image';
 import { openOrganize, saveAndDownload, filePageOrder, fileRotations } from '../helpers/organize-pages';
 import { openSplit } from '../helpers/split-pdf';
+import { createLink, openViewOnce } from '../helpers/view-once';
 
 /**
  * Task landing pages are existing tools opened with a preset. Two things can
@@ -166,5 +167,41 @@ test.describe('Landing pages — the preset is applied', () => {
     const bytes = await saveAndDownload(page);
     expect(await filePageOrder(bytes)).toEqual(['1', '2', '3']);
     expect(await fileRotations(bytes)).toEqual([90, 0, 90]);
+  });
+});
+
+test.describe('Landing pages — View-Once presets', () => {
+  // Each View-Once task page opens the same tool with an expiry chosen (or the password step first).
+  const VIEW_ONCE_PRESETS = [
+    { slug: 'self-destructing-photo-link', ttl: 3600, label: '1 hour' },
+    { slug: 'one-time-photo-link', ttl: 86400, label: '24 hours' },
+    { slug: 'disappearing-photo-link', ttl: 21600, label: '6 hours' },
+    { slug: 'send-photo-view-once', ttl: 86400, label: '24 hours' },
+  ] as const;
+  for (const preset of VIEW_ONCE_PRESETS) {
+    test(`${preset.slug} starts on ${preset.label} and sends that expiry without touching the picker`, async ({ page }) => {
+      const api = await openViewOnce(page, FIXTURE.jpg, `/${preset.slug}/`);
+      await expect(page.getByTestId(`ttl-${preset.ttl}`)).toHaveAttribute('aria-pressed', 'true');
+      const link = await createLink(page);
+      expect(api.seen.filter((r) => r.method === 'POST').at(-1)!.headers['x-ttl']).toBe(String(preset.ttl));
+      expect(link).toMatch(/\/view\/[0-9a-f-]{36}#/);
+    });
+  }
+
+  test('send-photo-view-once leads with the password and the others do not', async ({ page }) => {
+    await openViewOnce(page, FIXTURE.png, '/send-photo-view-once/');
+    await expect(page.getByTestId('step-prompt')).toContainText('Choose a password');
+    await expect(page.getByTestId('password')).toBeVisible();
+    await openViewOnce(page, FIXTURE.png, '/one-time-photo-link/');
+    await expect(page.getByTestId('step-prompt')).not.toContainText('Choose a password');
+  });
+
+  test('the View-Once task pages and the base tool link to each other', async ({ page }) => {
+    await page.goto('/view-once-image/');
+    const tasks = page.getByRole('region', { name: 'Popular tasks' });
+    await expect(tasks.getByRole('link', { name: 'One-Time Photo Link' })).toHaveAttribute('href', '/one-time-photo-link/');
+    await page.goto('/one-time-photo-link/');
+    await expect(page.getByRole('region', { name: 'Related tools' }).getByRole('link', { name: /View-Once Image/ }))
+      .toHaveAttribute('href', '/view-once-image/');
   });
 });

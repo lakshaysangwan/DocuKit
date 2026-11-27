@@ -34,11 +34,13 @@ const CATEGORY_COLORS: Record<string, string> = {
 };
 
 /**
- * The line beside the category badge. View-Once Image is the one tool that
- * uploads anything (the encrypted image), so it cannot claim "No Uploads".
+ * The line beside the category badge. View-Once Image and its task pages are
+ * the only pages that upload anything (the encrypted image), so they cannot
+ * claim "No Uploads".
  */
 function taglineFor(slug: string): string {
-  return slug === 'view-once-image'
+  const page = LANDING_PAGES.find((l) => l.slug === slug);
+  return slug === 'view-once-image' || page?.baseSlug === 'view-once-image'
     ? 'Encrypted in Your Browser · Link Opens Once'
     : 'No Uploads · 100% Browser-Based';
 }

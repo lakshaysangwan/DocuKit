@@ -77,9 +77,9 @@ export async function routeViewPages(context: BrowserContext, baseURL: string) {
 }
 
 /** Open View-Once with a file (API stubbed) and wait until the image is drawn. */
-export async function openViewOnce(page: Page, file: string): Promise<StubApi> {
+export async function openViewOnce(page: Page, file: string, path = '/view-once-image'): Promise<StubApi> {
   const api = await stubViewOnceApi(page.context());
-  await page.goto('/view-once-image');
+  await page.goto(path);
   await uploadFiles(page, file);
   await expect(page.getByTestId('workspace')).toBeVisible();
   await expectImageRendered(page.getByTestId('compare-before'), 45_000);

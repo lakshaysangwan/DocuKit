@@ -183,8 +183,9 @@ describe('search keywords', () => {
       annotate: 'edit-pdf',
       'add text': 'edit-pdf',
       'encrypt image': 'lock-image',
-      'self-destruct': 'view-once-image',
-      disappearing: 'view-once-image',
+      // The View-Once task pages are named for these words, so they lead.
+      'self-destruct': 'self-destructing-photo-link',
+      disappearing: 'disappearing-photo-link',
       exif: 'remove-photo-location',
       gps: 'remove-photo-location',
       metadata: 'remove-photo-location',

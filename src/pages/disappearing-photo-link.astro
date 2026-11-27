@@ -1,0 +1,11 @@
+---
+import ToolPageLayout from '@/components/tool-page/ToolPageLayout.astro';
+import ViewOnceImageTool from '@/components/islands/view-once/ViewOnceImageTool';
+import { getLandingBySlug } from '@/lib/landing-pages';
+
+const tool = getLandingBySlug('disappearing-photo-link')!;
+---
+
+<ToolPageLayout {tool}>
+  <ViewOnceImageTool client:idle initialTtl={21600} />
+</ToolPageLayout>
