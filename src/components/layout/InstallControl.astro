@@ -1,0 +1,133 @@
+---
+/**
+ * "Install app" (Chromium browsers) or "Add to Home Screen" (iPhone and iPad
+ * Safari). Nothing is shown anywhere else, or once the site runs as an app.
+ * It sits in the footer so that it appearing never moves the page above it.
+ * Always a quiet text control, never a filled primary button.
+ */
+---
+
+<li id="install-control" hidden>
+  <button
+    type="button"
+    id="install-app-btn"
+    hidden
+    class="text-sm text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+  >
+    Install app
+  </button>
+  <button
+    type="button"
+    id="install-ios-btn"
+    hidden
+    aria-expanded="false"
+    aria-controls="install-ios-steps"
+    class="text-sm text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+  >
+    Add to Home Screen
+  </button>
+  <div
+    id="install-ios-steps"
+    role="group"
+    aria-label="Add Docukit to your Home Screen"
+    hidden
+    class="mt-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-3 text-xs text-[var(--color-text-secondary)]"
+  >
+    <ol class="list-decimal space-y-1 pl-4">
+      <li>Tap the Share button in Safari's toolbar.</li>
+      <li>Scroll down and tap "Add to Home Screen".</li>
+      <li>Tap "Add".</li>
+    </ol>
+  </div>
+</li>
+
+<script>
+  interface InstallEvent extends Event {
+    prompt(): Promise<void>;
+    userChoice: Promise<{ outcome: string }>;
+  }
+  const w = window as unknown as { __docukitInstall?: { event: InstallEvent | null; done: boolean } };
+  const state = (w.__docukitInstall ??= { event: null, done: false });
+
+  const isStandalone = () =>
+    window.matchMedia('(display-mode: standalone)').matches ||
+    (navigator as unknown as { standalone?: boolean }).standalone === true;
+  const isIosSafari = () => {
+    const ua = navigator.userAgent;
+    const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    return ios && /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS|OPT\//.test(ua);
+  };
+
+  function render() {
+    const wrap = document.getElementById('install-control');
+    const app = document.getElementById('install-app-btn') as HTMLButtonElement | null;
+    const ios = document.getElementById('install-ios-btn') as HTMLButtonElement | null;
+    const steps = document.getElementById('install-ios-steps');
+    if (!wrap || !app || !ios || !steps) return;
+    const off = state.done || isStandalone();
+    const showApp = !off && !!state.event;
+    const showIos = !off && !state.event && isIosSafari();
+    app.hidden = !showApp;
+    ios.hidden = !showIos;
+    if (!showIos) {
+      steps.hidden = true;
+      ios.setAttribute('aria-expanded', 'false');
+    }
+    wrap.hidden = !(showApp || showIos);
+  }
+
+  if (!(window as unknown as { __docukitInstallBound?: boolean }).__docukitInstallBound) {
+    (window as unknown as { __docukitInstallBound?: boolean }).__docukitInstallBound = true;
+    window.addEventListener('beforeinstallprompt', e => {
+      e.preventDefault();
+      state.event = e as InstallEvent;
+      render();
+    });
+    window.addEventListener('appinstalled', () => {
+      state.done = true;
+      state.event = null;
+      render();
+    });
+    document.addEventListener('click', async e => {
+      const target = e.target as Element | null;
+      if (target?.closest('#install-app-btn')) {
+        const ev = state.event;
+        if (!ev) return;
+        state.event = null; // a deferred prompt can be used once
+        render();
+        try {
+          await ev.prompt();
+          const choice = await ev.userChoice;
+          if (choice.outcome === 'accepted') state.done = true;
+        } catch {
+          /* prompt refused: leave the control hidden */
+        }
+        render();
+      } else if (target?.closest('#install-ios-btn')) {
+        const steps = document.getElementById('install-ios-steps');
+        const btn = document.getElementById('install-ios-btn');
+        if (!steps || !btn) return;
+        steps.hidden = !steps.hidden;
+        btn.setAttribute('aria-expanded', String(!steps.hidden));
+      } else {
+        const steps = document.getElementById('install-ios-steps');
+        if (steps && !steps.hidden && !target?.closest('#install-ios-steps')) {
+          steps.hidden = true;
+          document.getElementById('install-ios-btn')?.setAttribute('aria-expanded', 'false');
+        }
+      }
+    });
+    document.addEventListener('keydown', e => {
+      const steps = document.getElementById('install-ios-steps');
+      if (e.key === 'Escape' && steps && !steps.hidden) {
+        steps.hidden = true;
+        const btn = document.getElementById('install-ios-btn');
+        btn?.setAttribute('aria-expanded', 'false');
+        btn?.focus();
+      }
+    });
+    window.matchMedia('(display-mode: standalone)').addEventListener('change', render);
+  }
+  render();
+  document.addEventListener('astro:page-load', render);
+</script>
