@@ -1,21 +1,27 @@
 /*
- * Docukit service worker — makes a tool keep working with the network off after
- * one visit. Written to be small and safe:
+ * Docukit service worker. Nothing is downloaded for offline use unless the
+ * visitor asks: each tool page has a "Make this tool work offline" control that
+ * sends 'warm' for that page. Written to be small and safe:
  *   - one cache per build (VERSION is a hash of the whole build), old ones are
  *     deleted on activate, so a deploy can never leave stale files behind;
- *   - pages: network first, the cached copy only when the network fails;
- *   - everything else on this origin (hashed bundles, WASM, pdf.js assets, fonts):
- *     cache first, which is safe because the cache itself is versioned per build;
+ *   - what the visitor loads anyway (hashed bundles, WASM, pdf.js assets) is kept
+ *     as it is fetched, cache first, which is safe because the cache is versioned;
+ *   - a page is kept only for a tool the visitor opted in to (the choice lives in
+ *     the separate PREF cache); pages are network first, the kept copy only when
+ *     the network fails;
  *   - never touches /api/, /view/<id> links, non-GET requests or other origins.
- * The three placeholders below are filled in by scripts/offline/offline-worker.mjs.
+ * The placeholders below are filled in by scripts/offline/offline-worker.mjs.
  */
 const VERSION = '__VERSION__';
 const CACHE = 'docukit-' + VERSION;
 const ASSETS = __ASSETS__; // every file a page needs, by index
 const PAGES = __PAGES__; // "/merge-pdf/" -> [asset indexes]
+const ALIASES = __ALIASES__; // same bytes, second name -> the name that is kept
+const SIZES = __SIZES__; // "/merge-pdf/" -> download size in bytes
+const PREF = 'docukit-pref'; // tools the visitor chose to keep offline; survives deploys
 
 const OFFLINE_HTML =
-  '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline - Docukit</title><style>body{font:16px system-ui,sans-serif;margin:0;display:grid;place-items:center;min-height:100vh;padding:24px;text-align:center;color:#111}main{max-width:28rem}a{color:#4f46e5}</style></head><body><main><h1>You are offline</h1><p>This page has not been opened on this device yet, so it is not saved for offline use. Reconnect and open it once; after that it works without a connection.</p><p><a href="/">Back to Docukit</a></p></main></body></html>';
+  '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline - Docukit</title><style>body{font:16px system-ui,sans-serif;margin:0;display:grid;place-items:center;min-height:100vh;padding:24px;text-align:center;color:#111}main{max-width:28rem}a{color:#4f46e5}</style></head><body><main><h1>You are offline</h1><p>This tool is not saved for offline use on this device. Reconnect, then use "Make this tool work offline" at the bottom of the tool page if you want it available without a connection.</p><p><a href="/">Back to Docukit</a></p></main></body></html>';
 
 self.addEventListener('install', () => self.skipWaiting());
 
@@ -23,12 +29,26 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
       for (const key of await caches.keys()) {
-        if (key.startsWith('docukit-') && key !== CACHE) await caches.delete(key);
+        if (key.startsWith('docukit-') && key !== CACHE && key !== PREF) await caches.delete(key);
       }
       await self.clients.claim();
+      // A new build starts with an empty cache: tools the visitor chose to keep
+      // are saved again, because that was their choice.
+      for (const route of await optedIn()) await warm(route).catch(() => {});
     })(),
   );
 });
+
+const prefKey = (route) => '/__offline__' + route;
+
+async function optedIn() {
+  const pref = await caches.open(PREF);
+  return (await pref.keys()).map((r) => new URL(r.url).pathname.slice('/__offline__'.length));
+}
+
+async function isOptedIn(route) {
+  return !!(await (await caches.open(PREF)).match(prefKey(route)));
+}
 
 function isPageRequest(request) {
   return (
@@ -54,7 +74,9 @@ async function handlePage(event, url) {
     const response = await fetch(event.request);
     if (storable(response) && Object.prototype.hasOwnProperty.call(PAGES, key)) {
       const copy = response.clone();
-      event.waitUntil(caches.open(CACHE).then((cache) => cache.put(key, copy)));
+      event.waitUntil(
+        isOptedIn(key).then((yes) => yes && caches.open(CACHE).then((cache) => cache.put(key, copy))),
+      );
     }
     return response;
   } catch (err) {
@@ -78,10 +100,12 @@ async function handlePage(event, url) {
 
 async function handleAsset(request) {
   const cache = await caches.open(CACHE);
-  const hit = await cache.match(request, { ignoreSearch: true });
+  const path = new URL(request.url).pathname;
+  const key = ALIASES[path] || path;
+  const hit = await cache.match(key);
   if (hit) return hit;
   const response = await fetch(request);
-  if (storable(response)) await cache.put(request.url.split('?')[0], response.clone());
+  if (storable(response)) await cache.put(key, response.clone());
   return response;
 }
 
@@ -101,42 +125,87 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(handleAsset(request));
 });
 
-/* Warming: once a page is open, keep everything its tool needs. */
+/* Opt-in: the page asks, the worker downloads, reports, and can remove. */
 
 const warming = new Map();
+const routeOf = (path) => (path.endsWith('/') ? path : path + '/');
 
-async function warm(path) {
-  const key = path.endsWith('/') ? path : path + '/';
-  const wanted = PAGES[key];
-  if (!wanted) return;
+/** The page plus every file its tool needs, as the keys they are kept under. */
+function filesOf(route) {
+  return [route, ...PAGES[route].map((i) => ASSETS[i])];
+}
+
+async function status(route) {
+  if (!PAGES[route]) return { supported: false };
   const cache = await caches.open(CACHE);
-  if (!(await cache.match(key))) {
-    const res = await fetch(key).catch(() => null);
-    if (storable(res)) await cache.put(key, res);
-  }
-  const queue = wanted.map((i) => ASSETS[i]);
+  const have = [];
+  for (const f of filesOf(route)) if (await cache.match(f)) have.push(f);
+  const total = filesOf(route).length;
+  return {
+    supported: true,
+    bytes: SIZES[route],
+    state: warming.has(route) ? 'working' : have.length === total && (await isOptedIn(route)) ? 'ready' : 'idle',
+    done: have.length,
+    total,
+  };
+}
+
+async function warm(route, port) {
+  if (!PAGES[route]) return false;
+  await (await caches.open(PREF)).put(prefKey(route), new Response('1'));
+  const cache = await caches.open(CACHE);
+  const queue = filesOf(route);
+  const total = queue.length;
+  let done = 0;
+  let failed = false;
+  const report = () => port && port.postMessage({ type: 'progress', done, total });
   const worker = async () => {
     for (let url = queue.shift(); url; url = queue.shift()) {
-      if (await cache.match(url)) continue;
       try {
-        const res = await fetch(url);
-        if (storable(res)) await cache.put(url, res);
+        if (!(await cache.match(url))) {
+          const res = await fetch(url, url === route ? { cache: 'reload' } : undefined);
+          if (storable(res)) await cache.put(url, res);
+          else failed = true;
+        }
       } catch {
-        // offline or a transient failure: the next visit tries again
+        failed = true;
       }
+      done++;
+      report();
     }
   };
   await Promise.all([worker(), worker(), worker(), worker()]);
+  return !failed;
+}
+
+async function remove(route) {
+  if (!PAGES[route]) return;
+  await (await caches.open(PREF)).delete(prefKey(route));
+  const cache = await caches.open(CACHE);
+  // Files another kept tool still needs stay.
+  const keep = new Set();
+  for (const other of await optedIn()) if (PAGES[other]) for (const f of filesOf(other)) keep.add(f);
+  for (const f of filesOf(route)) if (!keep.has(f)) await cache.delete(f);
 }
 
 self.addEventListener('message', (event) => {
   const data = event.data;
-  if (!data || data.type !== 'warm' || typeof data.path !== 'string') return;
-  if (!warming.has(data.path)) {
-    warming.set(
-      data.path,
-      warm(data.path).finally(() => warming.delete(data.path)),
+  const port = event.ports && event.ports[0];
+  if (!data || typeof data.path !== 'string') return;
+  const route = routeOf(data.path);
+  let job;
+  if (data.type === 'status') {
+    job = status(route).then((s) => port && port.postMessage({ type: 'status', ...s }));
+  } else if (data.type === 'warm') {
+    if (!warming.has(route)) {
+      warming.set(route, warm(route, port).finally(() => warming.delete(route)));
+    }
+    job = warming.get(route).then(
+      (ok) => port && port.postMessage({ type: 'done', ok }),
+      () => port && port.postMessage({ type: 'done', ok: false }),
     );
-  }
-  event.waitUntil(warming.get(data.path));
+  } else if (data.type === 'remove') {
+    job = remove(route).then(() => port && port.postMessage({ type: 'removed' }));
+  } else return;
+  event.waitUntil(job);
 });

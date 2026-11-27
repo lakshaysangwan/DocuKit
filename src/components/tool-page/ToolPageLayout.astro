@@ -2,6 +2,7 @@
 import BaseLayout from '@/components/layout/BaseLayout.astro';
 import Header from '@/components/layout/Header.astro';
 import TrustBanner from '@/components/layout/TrustBanner.astro';
+import OfflineControl from './OfflineControl.astro';
 import Footer from '@/components/layout/Footer.astro';
 import ToolHero from './ToolHero.astro';
 import HowToSteps from './HowToSteps.astro';
@@ -104,5 +105,6 @@ const howToSchema = JSON.stringify({
     <FaqSection faqs={tool.faqs} toolName={tool.name} />
   </main>
 
+  <OfflineControl />
   <Footer />
 </BaseLayout>

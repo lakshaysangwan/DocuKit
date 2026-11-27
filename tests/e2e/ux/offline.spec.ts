@@ -8,7 +8,9 @@ import { mergeAndDownload, openMerge } from '../helpers/merge-pdf';
 import { SITE_CLAIMS } from '../parity/coverage';
 
 /**
- * Offline: after one visit, a tool keeps working with the network gone.
+ * Offline is opt-in per tool: nothing is downloaded for it until the visitor
+ * clicks "Make this tool work offline"; after that the tool keeps working with the
+ * network gone.
  *
  * "Gone" is real here. Playwright's setOffline does not reliably stop a service
  * worker's own fetches, so the site is reached through a small proxy in this
@@ -20,7 +22,10 @@ import { SITE_CLAIMS } from '../parity/coverage';
 
 test.use({ serviceWorkers: 'allow' });
 
-const SITE = process.env.E2E_BASE_URL ?? 'http://localhost:4321';
+/** The PDF engine, its wasm and the pdf.js files: what a warm-up would pull. */
+const HEAVY = /-worker|\.wasm|\/pdfjs\//;
+
+const SITE =process.env.E2E_BASE_URL ?? 'http://localhost:4321';
 
 interface Proxy {
   url: string;
@@ -82,12 +87,13 @@ async function waitUntilSaved(page: Page, route: string) {
       () =>
         page.evaluate(async (path) => {
           const src = await (await fetch('/sw.js', { cache: 'no-store' })).text();
-          const pick = (name: string) => JSON.parse(new RegExp(`const ${name} = (.*?);(?: //.*)?\\n`).exec(src)![1]);
+          const pick = (name: string) => JSON.parse(new RegExp(`const ${name} = (.*?);(?: //[^\\r\\n]*)?\\r?\\n`).exec(src)![1]);
           const assets: string[] = pick('ASSETS');
           const wanted: number[] = pick('PAGES')[path];
           const keys = await caches.keys();
-          if (!keys.some((k) => k.startsWith('docukit-'))) return 'no cache';
-          const cache = await caches.open(keys.find((k) => k.startsWith('docukit-'))!);
+          const siteKey = keys.find((k) => k.startsWith('docukit-') && k !== 'docukit-pref');
+          if (!siteKey) return 'no cache';
+          const cache = await caches.open(siteKey);
           if (!(await cache.match(path))) return `page ${path} not kept`;
           for (const i of wanted) if (!(await cache.match(assets[i]))) return `missing ${assets[i]}`;
           return 'saved';
@@ -95,6 +101,17 @@ async function waitUntilSaved(page: Page, route: string) {
       { timeout: 90_000, intervals: [500, 1000, 2000] },
     )
     .toBe('saved');
+}
+
+const control = (page: Page) => page.getByTestId('offline-action');
+const status = (page: Page) => page.getByTestId('offline-status');
+
+/** Click "Make this tool work offline" and wait until it says so and the files are kept. */
+async function makeOffline(page: Page, route: string) {
+  await expect(control(page)).toContainText('Make this tool work offline', { timeout: 30_000 });
+  await control(page).click();
+  await expect(status(page)).toHaveText('Works offline.', { timeout: 120_000 });
+  await waitUntilSaved(page, route);
 }
 
 async function goOffline(context: BrowserContext, proxy: Proxy) {
@@ -105,12 +122,12 @@ async function goOffline(context: BrowserContext, proxy: Proxy) {
 }
 
 test.describe('Offline', () => {
-  test('Merge PDF opened once still merges, with the site unreachable', async ({ browser }) => {
+  test('Merge PDF made offline still merges, with the site unreachable', async ({ browser }) => {
     const proxy = await startProxy();
     const { context, page } = await visitor(browser, proxy.url);
     try {
       await page.goto('/merge-pdf/');
-      await waitUntilSaved(page, '/merge-pdf/');
+      await makeOffline(page, '/merge-pdf/');
       await goOffline(context, proxy);
 
       await page.reload();
@@ -124,12 +141,12 @@ test.describe('Offline', () => {
     }
   });
 
-  test('Convert Image opened once still converts to WebP, with the site unreachable', async ({ browser }) => {
+  test('Convert Image made offline still converts to WebP, with the site unreachable', async ({ browser }) => {
     const proxy = await startProxy();
     const { context, page } = await visitor(browser, proxy.url);
     try {
       await page.goto('/convert-image/');
-      await waitUntilSaved(page, '/convert-image/');
+      await makeOffline(page, '/convert-image/');
       await goOffline(context, proxy);
 
       await page.reload();
@@ -139,6 +156,73 @@ test.describe('Offline', () => {
       const { bytes, name } = await convertAndDownload(page);
       assertImage(bytes, 'webp');
       expect(name).toMatch(/\.webp$/);
+    } finally {
+      await context.close();
+      await proxy.close();
+    }
+  });
+
+  test('without clicking, a tool downloads nothing for offline use and does not work offline', async ({ browser }) => {
+    const proxy = await startProxy();
+    const { context, page } = await visitor(browser, proxy.url);
+    try {
+      await page.goto('/merge-pdf/');
+      await expect(control(page)).toContainText('Make this tool work offline', { timeout: 30_000 });
+      await page.waitForTimeout(4000);
+      // The size is on the control, and it is a quiet text button.
+      await expect(control(page)).toContainText(/≈\d+(\.\d)? MB/);
+      await expect(control(page)).not.toContainText(/\bfree\b/i);
+      // No warm-up: the PDF engine, its wasm and the pdf.js files are not fetched
+      // until the tool is used.
+      const heavy = proxy.seen.filter((p) => HEAVY.test(p));
+      expect(heavy, 'files fetched with no click').toEqual([]);
+      const kept = await page.evaluate(async () => {
+        const urls: string[] = [];
+        for (const key of await caches.keys()) for (const r of await (await caches.open(key)).keys()) urls.push(new URL(r.url).pathname);
+        return urls;
+      });
+      expect(kept.some((u) => HEAVY.test(u))).toBe(false);
+      expect(kept).not.toContain('/merge-pdf/');
+
+      await goOffline(context, proxy);
+      await page.goto('/merge-pdf/').catch(() => {});
+      await expect(page.getByRole('heading', { name: 'You are offline' })).toBeVisible();
+    } finally {
+      await context.close();
+      await proxy.close();
+    }
+  });
+
+  test('the control shows progress, survives a reload, and Remove deletes the files', async ({ browser }) => {
+    const proxy = await startProxy();
+    const { context, page } = await visitor(browser, proxy.url);
+    try {
+      await page.goto('/convert-image/');
+      await makeOffline(page, '/convert-image/');
+      const filesKept = () =>
+        page.evaluate(async () => {
+          let n = 0;
+          for (const key of await caches.keys()) if (key !== 'docukit-pref') n += (await (await caches.open(key)).keys()).length;
+          return n;
+        });
+      const before = await filesKept();
+      expect(before).toBeGreaterThan(50);
+
+      // Reload: still "Works offline", with Remove offered.
+      await page.reload();
+      await expect(status(page)).toHaveText('Works offline.', { timeout: 30_000 });
+      await expect(control(page)).toHaveText('Remove');
+
+      await control(page).click();
+      await expect(control(page)).toContainText('Make this tool work offline');
+      await expect(status(page)).toHaveText('');
+      expect(await filesKept()).toBeLessThan(before / 2);
+      await page.reload();
+      await expect(control(page)).toContainText('Make this tool work offline', { timeout: 30_000 });
+
+      await goOffline(context, proxy);
+      await page.goto('/convert-image/').catch(() => {});
+      await expect(page.getByRole('heading', { name: 'You are offline' })).toBeVisible();
     } finally {
       await context.close();
       await proxy.close();
@@ -166,7 +250,7 @@ test.describe('Offline', () => {
     const { context, page } = await visitor(browser, proxy.url);
     try {
       await page.goto('/view-once-image/');
-      await waitUntilSaved(page, '/view-once-image/');
+      await makeOffline(page, '/view-once-image/');
       const call = () => page.evaluate(() => fetch('/api/view-once/ping', { cache: 'no-store' }).then((r) => r.json(), () => 'unreachable'));
       expect(await call()).toEqual({ n: 1 });
       expect(await call()).toEqual({ n: 2 });
@@ -193,7 +277,7 @@ test.describe('Offline', () => {
     const { context, page } = await visitor(browser, proxy.url);
     try {
       await page.goto('/view-once-image/');
-      await waitUntilSaved(page, '/view-once-image/');
+      await makeOffline(page, '/view-once-image/');
       await goOffline(context, proxy);
 
       await page.reload();
@@ -229,7 +313,10 @@ test.describe('Offline', () => {
     expect(Object.values(SITE_CLAIMS)).toContain('ux/offline.spec.ts');
     await page.goto('/privacy/');
     const text = (await page.locator('main').innerText()).replace(/\s+/g, ' ');
-    expect(text).toContain('keeps working without a connection');
+    expect(text).toContain('Working offline is opt-in, tool by tool');
+    expect(text).toContain('Make this tool work offline');
+    expect(text).toMatch(/[0-9]+ MB/);
+    expect(text.toLowerCase().split(' ')).not.toContain('free');
     expect(text).toMatch(/View-Once Image is the\s+exception/);
   });
 });

@@ -104,34 +104,20 @@ const ogImageUrl = new URL(ogImage, siteOrigin).href;
     </script>
 
     <!--
-      Offline support. After the page is open, the service worker is told which
-      page this is and keeps what that tool needs (see scripts/offline). Production
-      only: the dev server has no sw.js.
+      Offline support. The service worker registers so that what a visitor loads
+      is kept as they go, but nothing is downloaded for offline use unless they ask
+      with the "Make this tool work offline" control on a tool page (see
+      scripts/offline and OfflineControl.astro). Production only: the dev server has
+      no sw.js.
     -->
     <script is:inline>
       (function () {
         if (!('serviceWorker' in navigator) || !(location.protocol === 'https:' || location.hostname === 'localhost')) return;
-        let registration;
-        function warm() {
-          if (!registration) return;
-          // Keeping a tool's files is a download of a few MB to tens of MB: not on Data Saver.
-          if (navigator.connection && navigator.connection.saveData) return;
-          navigator.serviceWorker.ready.then(function (r) {
-            if (r.active) r.active.postMessage({ type: 'warm', path: location.pathname });
-          });
-        }
         function start() {
-          navigator.serviceWorker
-            .register('/sw.js', { scope: '/' })
-            .then(function (r) {
-              registration = r;
-              warm();
-            })
-            .catch(function () {});
+          navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function () {});
         }
         if (document.readyState === 'complete') start();
         else window.addEventListener('load', start);
-        document.addEventListener('astro:page-load', warm);
       })();
     </script>
   </head>

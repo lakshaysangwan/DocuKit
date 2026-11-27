@@ -12,6 +12,12 @@
  * blindly would hand every page the PDF engine (MuPDF is 10 MB) and every image
  * codec. The worker bundles are therefore left out of the plain walk and added
  * per page, from the tool's registry entry, by `workersFor`.
+ *
+ * Duplicates: the main-thread and worker builds emit the same wasm (and some
+ * chunks) under two names. Files with identical bytes are listed once, under the
+ * first name; the worker maps the other name to it (ALIASES), so both URLs are
+ * still answered offline but are downloaded and stored once. SIZES is the download
+ * size of each page's list, shown on the page's "work offline" control.
  */
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
@@ -46,6 +52,25 @@ export function buildWorker(distDir, workersFor = () => ['pdf', 'pdfjs', 'image'
     hash.update(readFileSync(path.join(distDir, f)));
   }
 
+  // Same bytes under two names: the first (sorted) name is the one that is kept.
+  const canon = new Map();
+  const aliases = {};
+  const byContent = new Map();
+  for (const f of [...files].sort()) {
+    if (f.endsWith('.html') || f.startsWith('/og')) continue;
+    const data = readFileSync(path.join(distDir, f));
+    if (!data.length) continue;
+    const key = createHash('sha256').update(data).digest('hex');
+    const first = byContent.get(key);
+    if (first === undefined) byContent.set(key, f);
+    else {
+      canon.set(f, first);
+      aliases[f] = first;
+    }
+  }
+  const canonical = (f) => canon.get(f) ?? f;
+  const sizeOf = (f) => statSync(path.join(distDir, f)).size;
+
   const memo = new Map();
   const refs = (file) => {
     if (memo.has(file)) return memo.get(file);
@@ -57,7 +82,7 @@ export function buildWorker(distDir, workersFor = () => ['pdf', 'pdfjs', 'image'
         if (WORKER_BUNDLE.test(base)) continue;
         const hit = known.has(m) ? m : byBase.get(base);
         // Share images are for link previews, not for the page itself.
-        if (hit && !hit.startsWith('/og')) found.add(hit);
+        if (hit && !hit.startsWith('/og')) found.add(canonical(hit));
       }
       if (text.includes('/pdfjs/')) for (const f of pdfjs) found.add(f);
     }
@@ -68,6 +93,7 @@ export function buildWorker(distDir, workersFor = () => ['pdf', 'pdfjs', 'image'
   const assets = [];
   const index = new Map();
   const pages = {};
+  const sizes = {};
   for (const html of files.filter((f) => f.endsWith('/index.html'))) {
     const route = html.slice(0, -'index.html'.length);
     if (route.startsWith('/_')) continue;
@@ -75,8 +101,8 @@ export function buildWorker(distDir, workersFor = () => ['pdf', 'pdfjs', 'image'
     const stack = [html];
     for (const kind of workersFor(route)) {
       for (const f of files) if (f.startsWith('/_astro/') && f.slice(8).startsWith(kind + '-worker') && !seen.has(f)) {
-        seen.add(f);
-        stack.push(f);
+        seen.add(canonical(f));
+        stack.push(canonical(f));
       }
     }
     while (stack.length) {
@@ -87,20 +113,23 @@ export function buildWorker(distDir, workersFor = () => ['pdf', 'pdfjs', 'image'
         }
       }
     }
+    sizes[route] = [...seen].reduce((n, f) => n + sizeOf(f), sizeOf(html));
     pages[route] = [...seen].sort().map((f) => {
       if (!index.has(f)) index.set(f, assets.push(f) - 1);
       return index.get(f);
     });
   }
 
-  hash.update(JSON.stringify([assets, pages]));
+  hash.update(JSON.stringify([assets, pages, aliases]));
   const version = hash.digest('hex').slice(0, 12);
   const source = readFileSync(TEMPLATE, 'utf8')
     .replace('__VERSION__', version)
     .replace('__ASSETS__', () => JSON.stringify(assets))
-    .replace('__PAGES__', () => JSON.stringify(pages));
+    .replace('__PAGES__', () => JSON.stringify(pages))
+    .replace('__ALIASES__', () => JSON.stringify(aliases))
+    .replace('__SIZES__', () => JSON.stringify(sizes));
   writeFileSync(path.join(distDir, 'sw.js'), source);
-  return { version, pages: Object.keys(pages).length, assets: assets.length };
+  return { version, pages: Object.keys(pages).length, assets: assets.length, sizes };
 }
 
 export default function offlineWorker() {

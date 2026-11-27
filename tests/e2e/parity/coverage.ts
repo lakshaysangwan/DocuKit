@@ -58,7 +58,7 @@ const XBROWSER = 'xbrowser/capabilities.spec.ts';
  * checks that the copy is on the privacy page and that the claim holds.
  */
 export const SITE_CLAIMS: Record<string, string> = {
-  'Open a tool once and it keeps working without a connection (View-Once Image excepted)': 'ux/offline.spec.ts',
+  'A tool works without a connection once you choose Make this tool work offline (opt-in per tool; View-Once Image excepted)': 'ux/offline.spec.ts',
 };
 
 export const COVERAGE: Record<string, Record<string, Coverage>> = {

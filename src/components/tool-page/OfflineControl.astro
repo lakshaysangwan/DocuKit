@@ -1,0 +1,100 @@
+---
+/**
+ * "Make this tool work offline": the only thing that downloads files for offline
+ * use, and only when clicked. It sits between the page content and the footer, so
+ * it is below the workspace and cannot move it. It is a quiet text button, never
+ * the filled primary button. Hidden until the service worker answers, so it never
+ * shows where service workers are unavailable (or on a page the worker has no list
+ * for). The size is worked out at build time (scripts/offline) and read from there.
+ */
+---
+
+<div class="mx-auto max-w-6xl px-4 pb-6 pt-2 sm:px-6" data-offline-control hidden>
+  <p class="text-center text-xs text-[var(--color-text-muted)]">
+    <span data-testid="offline-status" role="status" aria-live="polite"></span>
+    <button
+      type="button"
+      data-testid="offline-action"
+      class="ml-1 cursor-pointer underline underline-offset-2 hover:text-[var(--color-text-primary)] disabled:cursor-default disabled:no-underline"
+    ></button>
+  </p>
+</div>
+
+<script is:inline>
+  (function () {
+    const root = document.querySelector('[data-offline-control]');
+    if (!root || !('serviceWorker' in navigator)) return;
+    const text = root.querySelector('[data-testid="offline-status"]');
+    const btn = root.querySelector('[data-testid="offline-action"]');
+    let bytes = 0;
+    const path = location.pathname;
+
+    function mb() {
+      const n = bytes / 1048576;
+      return n >= 10 ? Math.round(n) : n.toFixed(1);
+    }
+    function ask(message, onMessage) {
+      return navigator.serviceWorker.ready.then(function (reg) {
+        const worker = reg.active;
+        if (!worker) return null;
+        return new Promise(function (resolve) {
+          const ch = new MessageChannel();
+          ch.port1.onmessage = function (e) {
+            const d = e.data;
+            if (onMessage) onMessage(d);
+            if (d.type !== 'progress') resolve(d);
+          };
+          worker.postMessage(Object.assign({ path: path }, message), [ch.port2]);
+        });
+      });
+    }
+    function show(state, extra) {
+      root.hidden = false;
+      btn.disabled = false;
+      btn.hidden = false;
+      btn.onclick = null;
+      if (state === 'idle') {
+        text.textContent = '';
+        btn.textContent = 'Make this tool work offline (\u2248' + mb() + ' MB)';
+        btn.onclick = start;
+      } else if (state === 'working') {
+        text.textContent = 'Saving for offline use' + (extra ? ' \u2014 ' + extra : '') + '.';
+        btn.hidden = true;
+      } else if (state === 'ready') {
+        text.textContent = 'Works offline.';
+        btn.textContent = 'Remove';
+        btn.setAttribute('aria-label', 'Remove this tool\u2019s offline files');
+        btn.onclick = remove;
+      } else {
+        text.textContent = 'Could not save every file. ';
+        btn.textContent = 'Try again';
+        btn.onclick = start;
+      }
+    }
+    function start() {
+      show('working', '0%');
+      ask({ type: 'warm' }, function (d) {
+        if (d.type === 'progress') show('working', Math.round((d.done / d.total) * 100) + '%');
+      }).then(function (d) {
+        show(d && d.ok ? 'ready' : 'error');
+      });
+    }
+    function remove() {
+      btn.disabled = true;
+      ask({ type: 'remove' }).then(function () {
+        show('idle');
+      });
+    }
+    function init() {
+      ask({ type: 'status' }).then(function (d) {
+        if (!d || !d.supported) return;
+        bytes = d.bytes;
+        show(d.state === 'ready' ? 'ready' : d.state === 'working' ? 'working' : 'idle');
+        // A save started before a reload is still running: follow it.
+        if (d.state === 'working') setTimeout(init, 1000);
+      });
+    }
+    // The worker registers on load; status is asked once it controls the page.
+    if (location.protocol === 'https:' || location.hostname === 'localhost') init();
+  })();
+</script>
