@@ -265,11 +265,21 @@ renders fixed in `src/lib/pdfjs.ts`). Details in `WORKLOG.md`.
 - CI flakes still unexplained (e2e is now sharded, ~15 min — CI3): Chromium `sign-pdf-all-pages.spec.ts:164` (drag not registered). The CI container tag `mcr.microsoft.com/playwright:v1.62.1-noble` must be bumped together with `@playwright/test`. Pushing a `task/**` branch runs CI.
 
 
+### 2b. Niche-traffic builds chosen by Lakshay (2026-11-27, from research R1)
+
+Search Console (28 days to 2026-11-27): 820 clicks / 7.81k impressions, 756 of the clicks on /view-once-image/ ("self destruct image link", "one time photo link"...). Plain-worded niche needs with weak competition win; generic tools do not. Lakshay picked, in this order:
+
+- **N1** — View-Once task landing pages ("self destruct photo link", "disappearing photo link, no app", "one time photo link for WhatsApp/Instagram"...) plus an optional password on the link. Honesty: the link opens once; screenshots cannot be stopped.
+- **N2** — One-time note link: text / a password that opens once, reusing the View-Once encrypted backend; says plainly the server holds an encrypted copy and the recipient can copy the text.
+- **N3** — Photo location remover: strip GPS / camera EXIF in the browser, losslessly (segment strip) where possible.
+- **N4** — India exam / government form photo & signature presets (SSC, UPSC, NEET, PAN…) as task pages on resize/compress image, each citing the official notice; needs yearly re-checking.
+- A wider catalogue of such ideas: `docs/research/niche-catalogue.md` (research R2).
+
 ### 3. Older backlog still open
 
 - **T6** — PWA / offline.
 - **T7** — titles; needs `Queries.csv` from Lakshay.
-- **T9** — new tools.
+- **T9** — new tools (now driven by section 2b and the niche catalogue).
 - **T10** — guides.
 
 T9 and T10 are open-ended: ask Lakshay which tools or guides he wants before briefing them.
