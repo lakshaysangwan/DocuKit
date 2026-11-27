@@ -248,6 +248,7 @@ export const COVERAGE: Record<string, Record<string, Coverage>> = {
   'view-once-image': {
     'End-to-end encrypted before upload': C([T('view-once-image')], 'the upload is intercepted: its body is AES-GCM ciphertext (image size + type header + 16-byte tag) containing no run of the image bytes, and it decrypts with the key from the link to the exact image'),
     'Decryption key only in the URL fragment': C([T('view-once-image')], 'the key appears only after the #; no request (upload or fetch) carries it in its URL, headers or body'),
+    'Optional password: the link alone cannot open the image': C([T('view-once-image')], 'the upload is decrypted independently with the link key (fails) and with the link key plus the password (exact image); no request carries the password; a wrong password makes no fetch and leaves the image stored, the right one shows the exact image; links without a password still open'),
     // The delete-on-read guarantee lives in the Pages Function, which the e2e
     // suite cannot reach — it runs against a static build with no Functions
     // runtime. A unit test against a stub KV proves it instead.

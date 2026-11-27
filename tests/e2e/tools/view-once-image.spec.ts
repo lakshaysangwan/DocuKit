@@ -4,6 +4,7 @@ import { FIXTURE } from '../fixtures/generate';
 import { PageDiagnostics, expectDownload, expectImageRendered } from '../helpers/harness';
 import {
   createLink,
+  decryptPasswordUpload,
   decryptUpload,
   linkSecrets,
   openViewOnce,
@@ -184,5 +185,108 @@ test.describe('View-Once Image', () => {
     await expect(page.getByTestId('step-prompt')).toContainText('could not be made');
     await createLink(page);
     await expect(page.getByTestId('share-link')).toHaveValue(/\/view\/[0-9a-f-]{36}#/);
+  });
+});
+
+test.describe('View-Once Image — optional password', () => {
+  const PASSWORD = 'plum-harbour-7-lantern';
+
+  async function makePasswordLink(page: import('@playwright/test').Page, file: string) {
+    const api = await openViewOnce(page, file);
+    await page.getByTestId('password').fill(PASSWORD);
+    const link = await createLink(page);
+    return { api, link };
+  }
+
+  test('the upload and the link: no password anywhere on the wire, and only the right password decrypts it', async ({ page }) => {
+    const all: { url: string; headers: Record<string, string>; body: Buffer | null }[] = [];
+    page.on('request', async (req) => all.push({ url: req.url(), headers: req.headers(), body: req.postDataBuffer() }));
+    const { api, link } = await makePasswordLink(page, FIXTURE.jpg);
+
+    const fragment = new URL(link).hash.slice(1);
+    expect(fragment).toMatch(/^[A-Za-z0-9_-]{43}\.[A-Za-z0-9_-]{16}\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{22}\.600000$/);
+    expect(link).not.toContain(PASSWORD);
+    await expect(page.getByTestId('fact-password')).toContainText('does not use up the view');
+    await expect(page.getByTestId('fact-uploaded')).toContainText('the password');
+
+    for (const r of all) {
+      const text = `${r.url}\n${JSON.stringify(r.headers)}`;
+      expect(text.includes(PASSWORD), `password in ${r.url}`).toBe(false);
+      if (r.body) expect(r.body.includes(Buffer.from(PASSWORD)), `password in the body of ${r.url}`).toBe(false);
+    }
+
+    const posts = api.seen.filter((r) => r.method === 'POST');
+    expect(posts).toHaveLength(1);
+    const body = posts[0].body!;
+    const original = await readFile(FIXTURE.jpg);
+    expect(body.length).toBe(original.length + 2 + 'image/jpeg'.length + 16);
+
+    // The link key alone does not decrypt it, nor a wrong password; the right one does.
+    await expect(decryptUpload(body, link)).rejects.toThrow();
+    expect(await decryptPasswordUpload(body, link, 'not the password')).toBeNull();
+    const opened = await decryptPasswordUpload(body, link, PASSWORD);
+    expect(opened?.type).toBe('image/jpeg');
+    expect(opened!.image.equals(original), 'the upload decrypts to the image').toBe(true);
+  });
+
+  test('a wrong password does not use up the view; the right one shows the exact image', async ({ page, context, baseURL }) => {
+    const { api, link } = await makePasswordLink(page, FIXTURE.jpg);
+    await routeViewPages(context, baseURL!);
+
+    const recipient = await context.newPage();
+    await recipient.goto(link);
+    await expect(recipient.getByTestId('view-once-password')).toBeVisible();
+
+    // Nothing typed: asked for, nothing fetched.
+    await recipient.getByTestId('view-once-open').click();
+    await expect(recipient.getByTestId('view-once-problem')).toContainText('Type the password');
+
+    // Wrong password: said so, nothing fetched, the image is still on the server.
+    await recipient.getByTestId('view-once-password').fill('not the password');
+    await recipient.getByTestId('view-once-open').click();
+    await expect(recipient.getByTestId('view-once-problem')).toContainText('not right');
+    await expect(recipient.getByTestId('view-once-problem')).toContainText('still waiting');
+    expect(api.seen.filter((r) => r.method === 'GET'), 'a wrong password fetches nothing').toHaveLength(0);
+    expect(api.store.size, 'the image is still stored').toBe(1);
+
+    // The right password (Enter in the field works too): the image, once.
+    await recipient.getByTestId('view-once-password').fill(PASSWORD);
+    await recipient.getByTestId('view-once-password').press('Enter');
+    await expectImageRendered(recipient.getByTestId('view-once-image'));
+    expect(api.seen.filter((r) => r.method === 'GET')).toHaveLength(1);
+    expect(api.store.size).toBe(0);
+    const saved = await expectDownload(recipient, () => recipient.getByTestId('view-once-save').click());
+    expect(saved.bytes.equals(await readFile(FIXTURE.jpg)), 'the recipient gets the exact image').toBe(true);
+
+    // Opened once: gone for the next person, even with the password.
+    const again = await context.newPage();
+    await again.goto(link);
+    await again.getByTestId('view-once-password').fill(PASSWORD);
+    await again.getByTestId('view-once-open').click();
+    await expect(again.getByTestId('view-once-error')).toContainText('no longer available');
+  });
+
+  test('old links without a password still open, including ones in standard base64', async ({ page, context, baseURL }) => {
+    const api = await stubViewOnceApi(context);
+    await routeViewPages(context, baseURL!);
+    const origin = new URL(baseURL!).origin;
+    const original = await readFile(FIXTURE.png);
+    for (const legacy of [false, true]) {
+      const link = await plantLink(api, origin, 'image/png', original, legacy);
+      await page.goto(link);
+      await expect(page.getByTestId('view-once-password')).toHaveCount(0);
+      await page.getByTestId('view-once-open').click();
+      await expectImageRendered(page.getByTestId('view-once-image'));
+      const saved = await expectDownload(page, () => page.getByTestId('view-once-save').click());
+      expect(saved.bytes.equals(original)).toBe(true);
+    }
+  });
+
+  test('a link without a password asks for none when made', async ({ page }) => {
+    const api = await openViewOnce(page, FIXTURE.png);
+    const link = await createLink(page);
+    expect(new URL(link).hash.slice(1).split('.')).toHaveLength(2);
+    await expect(page.getByTestId('fact-password')).toHaveCount(0);
+    expect(api.seen.filter((r) => r.method === 'POST')).toHaveLength(1);
   });
 });

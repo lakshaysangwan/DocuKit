@@ -115,10 +115,52 @@ export async function decryptUpload(body: Buffer, link: string): Promise<{ type:
 }
 
 /**
+ * Decrypt an upload made with a password. Written from the format description in
+ * src/lib/view-once.ts, not by calling it: AES key = HKDF-SHA-256(link key ‖
+ * PBKDF2-SHA-256(password, salt, rounds)), salt as the HKDF salt, info
+ * "docukit view-once v2 key". Returns null when the password does not fit.
+ */
+export async function decryptPasswordUpload(
+  body: Buffer,
+  link: string,
+  password: string,
+): Promise<{ type: string; image: Buffer } | null> {
+  const { key, iv, fragment } = linkSecrets(link);
+  const [, , salt, , rounds] = fragment.split('.');
+  const saltBytes = fromBase64Url(salt);
+  const s = webcrypto.subtle;
+  const material = await s.importKey('raw', new TextEncoder().encode(password.normalize('NFC')), 'PBKDF2', false, ['deriveBits']);
+  const fromPassword = new Uint8Array(
+    await s.deriveBits({ name: 'PBKDF2', salt: new Uint8Array(saltBytes), iterations: Number(rounds), hash: 'SHA-256' }, material, 256),
+  );
+  const joined = new Uint8Array(Buffer.concat([key, fromPassword]));
+  const hkdf = await s.importKey('raw', joined, 'HKDF', false, ['deriveBits']);
+  const aes = await s.deriveBits(
+    { name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(saltBytes), info: new TextEncoder().encode('docukit view-once v2 key') },
+    hkdf,
+    256,
+  );
+  const k = await s.importKey('raw', aes, { name: 'AES-GCM' }, false, ['decrypt']);
+  try {
+    const plain = Buffer.from(await s.decrypt({ name: 'AES-GCM', iv: new Uint8Array(iv) }, k, new Uint8Array(body)));
+    const len = plain.readUInt16BE(0);
+    return { type: plain.subarray(2, 2 + len).toString('utf8'), image: plain.subarray(2 + len) };
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Make a link the way an attacker could: any type, any bytes, sealed with a
  * fresh key and put straight into the stub's store.
  */
-export async function plantLink(api: StubApi, origin: string, type: string, bytes: Buffer): Promise<string> {
+export async function plantLink(
+  api: StubApi,
+  origin: string,
+  type: string,
+  bytes: Buffer,
+  legacyBase64 = false,
+): Promise<string> {
   const raw = webcrypto.getRandomValues(new Uint8Array(32));
   const iv = webcrypto.getRandomValues(new Uint8Array(12));
   const key = await webcrypto.subtle.importKey('raw', raw, { name: 'AES-GCM' }, false, ['encrypt']);
@@ -130,6 +172,6 @@ export async function plantLink(api: StubApi, origin: string, type: string, byte
   );
   const id = randomUUID();
   api.store.set(id, cipher);
-  const b64u = (b: Uint8Array) => Buffer.from(b).toString('base64url');
+  const b64u = (b: Uint8Array) => Buffer.from(b).toString(legacyBase64 ? 'base64' : 'base64url');
   return `${origin}/view/${id}#${b64u(raw)}.${b64u(iv)}`;
 }
