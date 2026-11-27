@@ -381,3 +381,10 @@ arrive, but set Caching → Browser Cache TTL → "Respect existing headers" (La
 offline spec's proxy speaks plain http, so it cannot run against https production. `@vite-pwa/astro`
 is now unused in package.json. Playwright now blocks service workers globally (`serviceWorkers:
 'block'`); the offline spec turns them on.
+| `81640d8` (N3) | New tool **Remove Photo Location** (`/remove-photo-location/`, from the niche research): lists what each photo carries in plain words (location with "This will be removed", date taken, phone/camera and settings, software, photographer, serial numbers, embedded preview, XMP, IPTC, comments, trailing data), then writes `name-clean.ext` copies (several via `MultiFileDownload` or one ZIP) and re-reads each to confirm nothing is left. JPEG: segments rewritten without decoding — pixels identical, JFIF / ICC / Adobe APP14 kept; PNG: eXIf / tEXt / iTXt / zTXt / tIME dropped, IDAT byte-identical; WebP: EXIF / XMP chunks dropped; a sideways photo keeps only a 26-byte Orientation tag (pixels unchanged, the page says so); HEIC re-saved as JPEG q92 (says so). Registry entry with honest FAQ (other copies still carry the data; the visible picture is unchanged), search keywords, share image, related links | Clean worktree (`2989cc5`): 895 Chromium, 1066 Firefox/WebKit (1 unrelated Image to PDF flake, 3/3 alone), 79 mobile, 17 visual, 1158 unit. Rebased cleanly onto T6. Live: the new spec against docukit.uk 11/13 on three engines — the two failures are the CSP-blocked Cloudflare beacon and **Cloudflare's bot-detection POST caught by "nothing is uploaded"** (our code sends nothing); workspace 8/8, parity 103/103; the page shows the offline control (≈17 MB) |
+
+N3 notes: no option to turn the pixels upright instead of keeping the Orientation tag (could be a
+JPEG q95 re-save); PNG/WebP orientation only unit-tested; WebP tested lossy only. During the live run
+Firefox saw 503s on ~22 pages — most likely Cloudflare rate-limiting parallel test contexts from one
+IP (Astro prefetch adds page requests); queued: confirm on production that no page or asset
+download happens before the offline control is clicked.
