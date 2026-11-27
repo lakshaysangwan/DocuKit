@@ -12,6 +12,10 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=()
   Strict-Transport-Security: max-age=31536000
 
+# The service worker must always be re-checked, or a deploy could not replace it.
+/sw.js
+  Cache-Control: no-cache
+
 # Content-hashed filenames — safe to cache forever.
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable

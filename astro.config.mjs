@@ -3,7 +3,7 @@ import { defineConfig } from 'astro/config';
 import react from '@astrojs/react';
 import tailwindcss from '@tailwindcss/vite';
 import sitemap from '@astrojs/sitemap';
-import AstroPWA from '@vite-pwa/astro';
+import offlineWorker from './scripts/offline/offline-worker.mjs';
 import { viewOnceMockPlugin } from './src/lib/vite-view-once-mock.ts';
 
 // https://astro.build/config
@@ -20,53 +20,8 @@ export default defineConfig({
       // it as "Excluded by 'noindex' tag". Keep it crawlable but out of the sitemap.
       filter: (page) => !page.endsWith('/view/'),
     }),
-    AstroPWA({
-      registerType: 'autoUpdate',
-      workbox: {
-        // Only precache the shell (CSS, fonts, icons) — not tool-specific JS/WASM
-        globPatterns: ['**/*.{css,woff2,ico,svg}'],
-        runtimeCaching: [
-          {
-            // Stale-while-revalidate for HTML pages (10 min)
-            urlPattern: /\.html$/,
-            handler: 'StaleWhileRevalidate',
-            options: {
-              cacheName: 'pages-cache',
-              expiration: { maxAgeSeconds: 600 },
-            },
-          },
-          {
-            // Cache-first for hashed JS chunks (cache on first use)
-            urlPattern: /\/_astro\/.*\.js$/,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'js-cache',
-              expiration: { maxEntries: 80, maxAgeSeconds: 30 * 24 * 3600 },
-            },
-          },
-          {
-            // Cache-first for WASM and worker files
-            urlPattern: /\.(wasm|mjs)$/,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'wasm-cache',
-              expiration: { maxEntries: 10, maxAgeSeconds: 30 * 24 * 3600 },
-            },
-          },
-        ],
-      },
-      manifest: {
-        name: 'Docukit',
-        short_name: 'Docukit',
-        description: 'Private PDF & Image Tools — 100% browser-based, no uploads',
-        theme_color: '#4F46E5',
-        background_color: '#0A0A0A',
-        display: 'standalone',
-        icons: [
-          { src: '/favicon.svg', sizes: 'any', type: 'image/svg+xml' },
-        ],
-      },
-    }),
+    // Writes dist/sw.js (offline support) once the build is done.
+    offlineWorker(),
   ],
   output: 'static',
   site: 'https://docukit.uk',

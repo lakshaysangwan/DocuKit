@@ -22,7 +22,7 @@ const TYPES = {
   '.webp': 'image/webp', '.avif': 'image/avif', '.ico': 'image/x-icon',
   '.woff2': 'font/woff2', '.pfb': 'application/octet-stream',
   '.bcmap': 'application/octet-stream', '.icc': 'application/vnd.iccprofile',
-  '.txt': 'text/plain', '.xml': 'application/xml',
+  '.txt': 'text/plain', '.webmanifest': 'application/manifest+json', '.xml': 'application/xml',
 };
 
 /**

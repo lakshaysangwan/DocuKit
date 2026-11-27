@@ -72,7 +72,24 @@ function expiryText(at: number) {
   });
 }
 
+/** False while the browser reports no network. Starts true so the server and client render match. */
+function useOnline() {
+  const [online, setOnline] = useState(true);
+  useEffect(() => {
+    const update = () => setOnline(navigator.onLine);
+    update();
+    window.addEventListener('online', update);
+    window.addEventListener('offline', update);
+    return () => {
+      window.removeEventListener('online', update);
+      window.removeEventListener('offline', update);
+    };
+  }, []);
+  return online;
+}
+
 export default function ViewOnceImageTool() {
+  const online = useOnline();
   const [item, setItem] = useState<Loaded | null>(null);
   const [ttl, setTtl] = useState<number>(DEFAULT_TTL);
   const [optionsOpen, setOptionsOpen] = useState(false);
@@ -341,7 +358,10 @@ export default function ViewOnceImageTool() {
   const beside = wide ? 'on the right' : 'below';
   let prompt: string;
   let promptTone: 'info' | 'success' | 'error' = 'info';
-  if (loading) prompt = 'Reading your image…';
+  if (!online) {
+    prompt = 'You are offline. View-Once needs a connection to store the encrypted image: reconnect, then create the link.';
+    promptTone = 'error';
+  } else if (loading) prompt = 'Reading your image…';
   else if (unusable) {
     prompt = `${item!.file.name} cannot be shared: choose a ${INPUTS} image up to ${MAX}.`;
     promptTone = 'error';
@@ -355,13 +375,26 @@ export default function ViewOnceImageTool() {
   } else if (phone && !optionsOpen) prompt = 'Open Options to choose when the link expires, then press Create view-once link.';
   else prompt = `Choose when the link expires ${beside}, then press Create view-once link.`;
 
-  const disabledReason = loading
+  const disabledReason = !online
+    ? 'You are offline: View-Once needs a connection'
+    : loading
     ? 'Reading the image…'
     : unusable
       ? `${item!.file.name} is not an image this tool can share`
       : null;
 
   return (
+    <>
+    {!online && (
+      <p
+        role="alert"
+        data-testid="view-once-offline"
+        className="mb-4 rounded-lg border border-[var(--color-error)]/40 px-3 py-2 text-sm font-medium text-[var(--color-error)]"
+      >
+        You are offline. View-Once needs a connection to store the encrypted image, so it cannot make a link right now.
+        Your other Docukit tools keep working offline.
+      </p>
+    )}
     <ToolWorkspace
       toolId="view-once-image"
       active={!!item}
@@ -419,5 +452,6 @@ export default function ViewOnceImageTool() {
         />
       }
     />
+    </>
   );
 }

@@ -35,7 +35,10 @@ async function fetchAndOpen(link: ParsedLink): Promise<{ url: string; name: stri
   try {
     res = await fetch(`${VIEW_ONCE_API}/${link.id}`, { cache: 'no-store' });
   } catch {
-    throw Object.assign(new Error('Could not reach docukit.uk. Check the connection and try again.'), { retry: true });
+    const message = navigator.onLine
+      ? 'Could not reach docukit.uk. Check the connection and try again.'
+      : 'You are offline. This image is fetched from the server when you open the link, so reconnect and try again.';
+    throw Object.assign(new Error(message), { retry: true });
   }
   if (res.status === 404 || res.status === 410) throw Object.assign(new Error('gone'), { gone: true });
   if (!res.ok) throw Object.assign(new Error(`The server could not hand over the image (error ${res.status}).`), { retry: true });

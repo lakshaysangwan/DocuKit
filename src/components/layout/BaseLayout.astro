@@ -57,6 +57,10 @@ const ogImageUrl = new URL(ogImage, siteOrigin).href;
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImageUrl} />
 
+    <!-- Installable app: manifest and browser-bar colour -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#4F46E5" />
+
     <!-- Favicon -->
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 
@@ -97,6 +101,38 @@ const ogImageUrl = new URL(ogImage, siteOrigin).href;
           document.documentElement.classList.remove('dark');
         }
       });
+    </script>
+
+    <!--
+      Offline support. After the page is open, the service worker is told which
+      page this is and keeps what that tool needs (see scripts/offline). Production
+      only: the dev server has no sw.js.
+    -->
+    <script is:inline>
+      (function () {
+        if (!('serviceWorker' in navigator) || !(location.protocol === 'https:' || location.hostname === 'localhost')) return;
+        let registration;
+        function warm() {
+          if (!registration) return;
+          // Keeping a tool's files is a download of a few MB to tens of MB: not on Data Saver.
+          if (navigator.connection && navigator.connection.saveData) return;
+          navigator.serviceWorker.ready.then(function (r) {
+            if (r.active) r.active.postMessage({ type: 'warm', path: location.pathname });
+          });
+        }
+        function start() {
+          navigator.serviceWorker
+            .register('/sw.js', { scope: '/' })
+            .then(function (r) {
+              registration = r;
+              warm();
+            })
+            .catch(function () {});
+        }
+        if (document.readyState === 'complete') start();
+        else window.addEventListener('load', start);
+        document.addEventListener('astro:page-load', warm);
+      })();
     </script>
   </head>
   <body class="flex min-h-full flex-col bg-[var(--color-background)]">

@@ -52,6 +52,10 @@ export default defineConfig({
     // ("waiting for event download"). Tests that are about motion can still
     // opt back in with page.emulateMedia({ reducedMotion: 'no-preference' }).
     contextOptions: { reducedMotion: 'reduce' },
+    // The service worker (offline support) is blocked so a spec never reads a cached
+    // copy or sees warm-up traffic it did not ask for. tests/e2e/ux/offline.spec.ts
+    // turns it back on, because it is the one spec about the worker.
+    serviceWorkers: 'block',
   },
   projects: [
     {

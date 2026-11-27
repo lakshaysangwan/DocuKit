@@ -52,6 +52,15 @@ const PN_PLACEMENT = T('page-numbers-placement');
 const P2I_WS = T('pdf-to-image-workspace');
 const XBROWSER = 'xbrowser/capabilities.spec.ts';
 
+/**
+ * Claims made on every page rather than on one tool, and the spec that proves each.
+ * They are not tool bullets, so parity.spec.ts does not read them; offline.spec.ts
+ * checks that the copy is on the privacy page and that the claim holds.
+ */
+export const SITE_CLAIMS: Record<string, string> = {
+  'Open a tool once and it keeps working without a connection (View-Once Image excepted)': 'ux/offline.spec.ts',
+};
+
 export const COVERAGE: Record<string, Record<string, Coverage>> = {
   'merge-pdf': {
     'Every page shown in the order it will be merged': C([T('merge-pdf-pages'), VISUAL], 'every page of every file is a rendered thumbnail; the grid order is compared with the page order of the downloaded file'),
