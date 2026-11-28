@@ -273,6 +273,10 @@ Search Console (28 days to 2026-11-27): 820 clicks / 7.81k impressions, 756 of t
 - **N2** — One-time note link: text / a password that opens once, reusing the View-Once encrypted backend; says plainly the server holds an encrypted copy and the recipient can copy the text.
 - **N3** — Photo location remover: strip GPS / camera EXIF in the browser, losslessly (segment strip) where possible.
 - **N4** — India exam / government form photo & signature presets (SSC, UPSC, NEET, PAN…) as task pages on resize/compress image, each citing the official notice; needs yearly re-checking.
+- Status 2026-11-28: N1, N3, N4 shipped; N2 in progress. Lakshay then picked from the catalogue:
+- **N5** — Black out / blur part of a photo or screenshot (solid fill by default; blur can sometimes be reversed), fresh encode with metadata removed.
+- **N6** — Watermark an ID copy ("For verification only — <recipient> — <date>") as task pages on Watermark, PDF and image; deters misuse, does not prevent it.
+- **N7** — PDF metadata remover (author, dates, creator, producer, XMP), showing what was and was not cleared.
 - A wider catalogue of such ideas: `docs/research/niche-catalogue.md` (research R2).
 
 ### 3. Older backlog still open
