@@ -139,7 +139,12 @@ export function outputSize(srcW: number, srcH: number, s: ResizeSettings): { wid
 export const effectiveMode = (s: ResizeSettings, mode: FitMode): FitMode => (s.sizeMode === 'percent' ? 'stretch' : mode);
 
 /** Why these settings cannot run, or null. `sources` are the images' pixel sizes. */
-export function settingsProblem(s: ResizeSettings, sources: { width: number; height: number }[]): string | null {
+export function settingsProblem(
+  s: ResizeSettings,
+  sources: { width: number; height: number }[],
+  /** A file size limit is set, so keeping the pixel size is still a job (the file is compressed). */
+  allowSameSize = false,
+): string | null {
   if (s.sizeMode === 'percent') {
     if (!Number.isFinite(s.percent) || s.percent < MIN_PERCENT || s.percent > MAX_PERCENT) {
       return `Enter a percentage from ${MIN_PERCENT} to ${MAX_PERCENT}`;
@@ -156,7 +161,7 @@ export function settingsProblem(s: ResizeSettings, sources: { width: number; hei
       return `The output can be at most ${MAX_SIDE.toLocaleString('en-US')} px on a side`;
     }
   }
-  const unchanged = sources.length > 0 && sources.every((src) => {
+  const unchanged = !allowSameSize && sources.length > 0 && sources.every((src) => {
     const out = outputSize(src.width, src.height, s);
     return out.width === src.width && out.height === src.height;
   });

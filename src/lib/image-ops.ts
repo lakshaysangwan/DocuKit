@@ -29,6 +29,7 @@ import {
   mimeForFormat,
   searchTargetQuality,
   sniffImageMime,
+  TARGET_MIN_QUALITY,
 } from './compress-image';
 import { BACKGROUND_CSS, RESIZE_QUALITY, backgroundFor, outputMimeFor, resizeLayout } from './resize-image';
 
@@ -64,7 +65,8 @@ export async function resizeImage(
 ): Promise<ArrayBuffer> {
   sendProgress(10, 'Decoding image…');
   const inputMime = sniffImageMime(new Uint8Array(buffer)) ?? mimeType;
-  const outMime = outputMimeFor(inputMime);
+  // A size limit means a JPEG: the one format whose size quality can steer and that every form accepts.
+  const outMime = options.maxBytes ? 'image/jpeg' : outputMimeFor(inputMime);
   const bitmap = await decodeToBitmap(new Blob([buffer]));
   const layout = resizeLayout({
     srcW: bitmap.width,
@@ -92,7 +94,15 @@ export async function resizeImage(
   sendProgress(60, 'Encoding…');
   const format: ImageFormat =
     outMime === 'image/png' ? 'png' : outMime === 'image/webp' ? 'webp' : outMime === 'image/avif' ? 'avif' : 'jpeg';
-  const out = await encodeCanvas(canvas, ctx, format, RESIZE_QUALITY);
+  let tries = 0;
+  const out = options.maxBytes
+    ? (
+        await searchTargetQuality(async (q) => {
+          sendProgress(Math.min(90, 60 + tries++ * 4), `Trying quality ${q}…`);
+          return encodeCanvas(canvas, ctx, format, q);
+        }, options.maxBytes, TARGET_MIN_QUALITY, 100)
+      ).bytes
+    : await encodeCanvas(canvas, ctx, format, RESIZE_QUALITY);
   sendProgress(95, 'Finalizing…');
   return out;
 }

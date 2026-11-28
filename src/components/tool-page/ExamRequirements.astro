@@ -1,0 +1,32 @@
+---
+import { NOTICE_LINE, type ExamPhotoSpec } from '@/lib/exam-photo-presets';
+
+interface Props {
+  spec: ExamPhotoSpec;
+}
+const { spec } = Astro.props;
+const kb = (p: { minKb: number; maxKb: number }) => `${p.minKb}–${p.maxKb} KB`;
+---
+
+<section
+  class="mb-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 text-sm"
+  aria-labelledby="exam-requirements-heading"
+  data-testid="exam-requirements"
+>
+  <h2 id="exam-requirements-heading" class="mb-2 text-base font-semibold text-[var(--color-text-primary)]">
+    Requirements for {spec.exam} (as of {spec.asOf})
+  </h2>
+  <ul class="mb-2 flex flex-col gap-1 text-[var(--color-text-secondary)]" role="list">
+    {spec.presets.map((p) => (
+      <li>
+        <strong class="font-semibold text-[var(--color-text-primary)]">{p.label}:</strong>
+        {' '}JPEG, {kb(p)}. {p.pixelsNote}
+      </li>
+    ))}
+    {spec.rules.map((rule) => <li>{rule}</li>)}
+  </ul>
+  <p class="mb-1 text-[var(--color-text-secondary)]">
+    Source: <a class="underline" href={spec.sourceUrl} rel="noopener noreferrer" target="_blank">{spec.noticeName}</a> ({spec.asOf}).
+  </p>
+  <p class="font-medium text-[var(--color-text-primary)]" data-testid="notice-line">{NOTICE_LINE}</p>
+</section>

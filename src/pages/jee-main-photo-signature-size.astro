@@ -1,0 +1,15 @@
+---
+import ToolPageLayout from '@/components/tool-page/ToolPageLayout.astro';
+import ExamRequirements from '@/components/tool-page/ExamRequirements.astro';
+import ResizeImageTool from '@/components/islands/resize-image/ResizeImageTool';
+import { getLandingBySlug } from '@/lib/landing-pages';
+import { getExamSpec } from '@/lib/exam-photo-presets';
+
+const tool = getLandingBySlug('jee-main-photo-signature-size')!;
+const spec = getExamSpec('jee-main-photo-signature-size')!;
+---
+
+<ToolPageLayout {tool}>
+  <ExamRequirements spec={spec} />
+  <ResizeImageTool client:idle presets={spec.presets} />
+</ToolPageLayout>

@@ -37,6 +37,7 @@ import {
   type SizeMode,
 } from '@/lib/resize-image';
 import { formatBytes, generateId, cn } from '@/lib/utils';
+import { fitWithin, maxBytesFor, rangeVerdict, type FormPreset } from '@/lib/exam-photo-presets';
 import OutputFrame from './OutputFrame';
 
 /**
@@ -115,11 +116,26 @@ interface Output {
   originalBytes: number;
   originalWidth: number;
   originalHeight: number;
+  /** A file size range was asked for: the notice's limits, to judge the file against. */
+  limit?: { minKb: number; maxKb: number };
 }
 
 interface RunResult {
   outputs: Output[];
   files: MultiFile[];
+}
+
+/** What the visitor is told about a file against the range the notice states. Never "accepted": only the portal decides that. */
+function limitSentence(bytes: number, minKb: number, maxKb: number): string {
+  const range = minKb ? `${minKb}–${maxKb} KB` : `${maxKb} KB or less`;
+  switch (rangeVerdict(bytes, minKb, maxKb)) {
+    case 'within':
+      return `Within the ${range} the notice states.`;
+    case 'under':
+      return `Under the ${minKb} KB minimum. Quality cannot be raised past the top, so use a larger or more detailed image, or a bigger pixel size where the notice allows one.`;
+    default:
+      return `Over ${maxKb} KB even at the lowest quality. Use a smaller pixel size.`;
+  }
 }
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -139,15 +155,26 @@ const field =
 /** A number field's value as a number; empty is NaN so it can be told apart from 0. */
 const numberOf = (raw: string) => (raw.trim() === '' ? Number.NaN : Number(raw));
 
-export default function ResizeImageTool() {
+interface ResizeImageToolProps {
+  /**
+   * Form presets (a task page for an exam photo or signature): each sets a size, a file size
+   * range and a fit. The first is applied when the page loads. Without them the tool is unchanged.
+   */
+  presets?: FormPreset[];
+}
+
+export default function ResizeImageTool({ presets }: ResizeImageToolProps = {}) {
+  const start = presets?.[0];
+  const [formPreset, setFormPreset] = useState<FormPreset | undefined>(start);
+  const [maxKb, setMaxKb] = useState(start ? start.maxKb : Number.NaN);
   const [items, setItems] = useState<Item[]>([]);
   const [selected, setSelected] = useState(0);
   const [sizeMode, setSizeMode] = useState<SizeMode>('exact');
-  const [width, setWidth] = useState(Number.NaN);
-  const [height, setHeight] = useState(Number.NaN);
+  const [width, setWidth] = useState(start?.width ?? Number.NaN);
+  const [height, setHeight] = useState(start?.height ?? Number.NaN);
   const [percent, setPercent] = useState(50);
-  const [lockAspect, setLockAspect] = useState(true);
-  const [mode, setMode] = useState<FitMode>('fit');
+  const [lockAspect, setLockAspect] = useState(!(start?.width && start?.height));
+  const [mode, setMode] = useState<FitMode>(start?.fit ?? 'fit');
   const [bgChoice, setBgChoice] = useState<ResizeBackground | null>(null);
   const [focus, setFocus] = useState({ x: 0.5, y: 0.5 });
   const [customPresets, setCustomPresets] = useState<Preset[]>([]);
@@ -182,6 +209,17 @@ export default function ResizeImageTool() {
   // the same update as that image's size, and the fields are disabled until
   // then, so nothing typed early can be overwritten.
   const sizeFrom = useRef<string | null>(null);
+  // The form preset in force, readable from the callbacks that run when an image has loaded.
+  const formRef = useRef(formPreset);
+  formRef.current = formPreset;
+  /** The starting size an image gives: its own, unless a form preset sets or caps it. */
+  const startSizeOf = useCallback((info: { width: number; height: number }) => {
+    const fp = formRef.current;
+    if (fp?.width && fp?.height) return; // the preset's own size is already in the fields
+    const s = fp?.maxSide ? fitWithin(info.width, info.height, fp.maxSide) : info;
+    setWidth(s.width);
+    setHeight(s.height);
+  }, []);
 
   const read = useCallback((added: Item[]) => {
     for (const it of added) {
@@ -199,14 +237,13 @@ export default function ResizeImageTool() {
           setItems((prev) => prev.map((p) => (p.id === it.id ? { ...p, info } : p)));
           if (sizeFrom.current === it.id) {
             sizeFrom.current = null;
-            setWidth(info.width);
-            setHeight(info.height);
+            startSizeOf(info);
           }
         },
         () => setItems((prev) => prev.map((p) => (p.id === it.id ? { ...p, failed: true } : p))),
       );
     }
-  }, []);
+  }, [startSizeOf]);
 
   const first = items[0]?.info;
 
@@ -274,15 +311,12 @@ export default function ResizeImageTool() {
         if (sizeFrom.current === id) {
           const next = rest[0];
           sizeFrom.current = next && !next.info ? next.id : null;
-          if (next?.info) {
-            setWidth(next.info.width);
-            setHeight(next.info.height);
-          }
+          if (next?.info) startSizeOf(next.info);
         }
         return rest;
       });
     },
-    [invalidate, drop],
+    [invalidate, drop, startSizeOf],
   );
 
   /** Wrap a setter so any change makes the result stale. */
@@ -327,6 +361,24 @@ export default function ResizeImageTool() {
     setLockAspect(false);
   };
 
+  const applyFormPreset = (p: FormPreset) => {
+    invalidate();
+    formRef.current = p;
+    setFormPreset(p);
+    setSizeMode('exact');
+    setMode(p.fit);
+    setFocus({ x: 0.5, y: 0.5 });
+    setMaxKb(p.maxKb);
+    if (p.width && p.height) {
+      setWidth(p.width);
+      setHeight(p.height);
+      setLockAspect(false);
+    } else {
+      setLockAspect(true);
+      if (ratioSource) startSizeOf(ratioSource);
+    }
+  };
+
   const persistPresets = useCallback((next: Preset[]) => {
     setCustomPresets(next);
     try {
@@ -353,10 +405,12 @@ export default function ResizeImageTool() {
   const loading = items.some((it) => !it.info && !it.failed);
   const anyFailed = items.find((it) => it.failed);
   const sources = items.flatMap((it) => (it.info ? [{ width: it.info.width, height: it.info.height }] : []));
-  const problem = loading || anyFailed ? null : settingsProblem(settings, sources);
+  const maxBytes = Number.isFinite(maxKb) && maxKb > 0 ? maxBytesFor(maxKb) : undefined;
+  const problem = loading || anyFailed ? null : settingsProblem(settings, sources, !!maxBytes);
   const sizeInvalid = !!settingsProblem(settings, []); // the fields themselves, whatever the images
 
-  const outMime = item ? outputMimeFor(item.mime ?? item.file.type) : 'image/jpeg';
+  // A file size limit means a JPEG, whatever the image came in as.
+  const outMime = item && !maxBytes ? outputMimeFor(item.mime ?? item.file.type) : 'image/jpeg';
   const defaultBg = (mime: string): ResizeBackground => (keepsTransparency(mime) ? 'transparent' : 'white');
   const bgFor = (mime: string) => backgroundFor(mime, bgChoice ?? defaultBg(mime));
   const background = bgFor(outMime);
@@ -397,7 +451,7 @@ export default function ResizeImageTool() {
   const resize = useCallback(() => {
     if (!active || problem || loading || anyFailed) return;
     const list = items;
-    const used = { settings, mode: fitMode, focusX: focus.x, focusY: focus.y };
+    const used = { settings, mode: fitMode, focusX: focus.x, focusY: focus.y, maxBytes, maxKb, minKb: formPreset?.minKb };
     void run.start(async (work) => {
       await new Promise((resolve) => setTimeout(resolve, 0));
       const outputs: Output[] = [];
@@ -405,7 +459,7 @@ export default function ResizeImageTool() {
       for (const [i, it] of list.entries()) {
         setStep({ index: i, count: list.length });
         const size = outputSize(it.info!.width, it.info!.height, used.settings);
-        const mime = outputMimeFor(it.mime ?? it.file.type);
+        const mime = used.maxBytes ? 'image/jpeg' : outputMimeFor(it.mime ?? it.file.type);
         const buffer = await it.file.arrayBuffer();
         const response = await work(
           'image',
@@ -420,6 +474,7 @@ export default function ResizeImageTool() {
               focusX: used.focusX,
               focusY: used.focusY,
               background: bgFor(mime),
+              maxBytes: used.maxBytes,
             },
             progressPort: undefined as never,
           },
@@ -453,6 +508,7 @@ export default function ResizeImageTool() {
           originalBytes: it.file.size,
           originalWidth: it.info!.width,
           originalHeight: it.info!.height,
+          limit: used.maxBytes && used.maxKb ? { minKb: used.minKb ?? 0, maxKb: used.maxKb } : undefined,
         });
       }
       const names = uniqueNames(outputs.map((o) => o.name));
@@ -463,7 +519,7 @@ export default function ResizeImageTool() {
       };
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active, problem, loading, anyFailed, items, settings, fitMode, focus, run, bgChoice]);
+  }, [active, problem, loading, anyFailed, items, settings, fitMode, focus, run, bgChoice, maxBytes, maxKb, formPreset]);
 
   const result = run.result;
   useEffect(() => {
@@ -548,6 +604,51 @@ export default function ResizeImageTool() {
 
   const controls = (
     <div className="flex flex-col gap-5 p-3 sm:p-4" inert={running}>
+      {presets && formPreset && (
+        <section className="flex flex-col gap-2" aria-labelledby="ri-form-heading" data-testid="form-presets">
+          <h3 id="ri-form-heading" className={heading}>
+            Form requirement
+          </h3>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Form requirement">
+            {presets.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                aria-pressed={formPreset.id === p.id}
+                data-testid={`form-preset-${p.id}`}
+                onClick={() => applyFormPreset(p)}
+                className={choice(formPreset.id === p.id)}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+          <p className={note} data-testid="form-preset-note">
+            {formPreset.pixelsNote} File size {formPreset.minKb}–{formPreset.maxKb} KB, JPEG.
+          </p>
+          <div>
+            <label htmlFor="ri-maxkb" className={label}>
+              Largest file (KB)
+            </label>
+            <input
+              id="ri-maxkb"
+              type="number"
+              min={1}
+              step={1}
+              inputMode="numeric"
+              value={Number.isFinite(maxKb) ? maxKb : ''}
+              onChange={(e) => change(setMaxKb)(numberOf(e.target.value))}
+              className={cn(field, 'w-32')}
+            />
+          </div>
+          <p className={note}>
+            The picture is saved as a JPEG, and its quality is lowered only as far as needed to get under this size. It
+            cannot make a small file bigger, so if the result is under the minimum you are told. A KB is counted as 1000
+            bytes for the largest size and 1024 for the smallest, so a file within the range here is within it by either count.
+          </p>
+        </section>
+      )}
+
       <section className="flex flex-col gap-2" aria-labelledby="ri-size-heading">
         <h3 id="ri-size-heading" className={heading}>
           Size
@@ -849,8 +950,10 @@ export default function ResizeImageTool() {
       <DropZone accept={ACCEPTED} multiple onFiles={addFiles} compact compactLabel="Add images" hint="JPEG, PNG, WebP, AVIF, HEIC, GIF, BMP" />
 
       <p className={note}>
-        Saved in the format of your image (JPEG, PNG, WebP or AVIF; GIF and BMP as PNG, HEIC as JPEG), lossy formats at
-        quality {RESIZE_QUALITY}. A GIF is resized as a still image (its first frame). Only the pixels are saved: EXIF and
+        {maxBytes
+          ? 'With a largest file size set, the picture is saved as a JPEG, on white where it was transparent. '
+          : 'Saved in the format of your image (JPEG, PNG, WebP or AVIF; GIF and BMP as PNG, HEIC as JPEG), lossy formats at quality ' + RESIZE_QUALITY + '. '}
+        A GIF is resized as a still image (its first frame). Only the pixels are saved: EXIF and
         other metadata (camera, location, date) are not copied, and a photo is kept the way up it is shown.
       </p>
     </div>
@@ -875,6 +978,11 @@ export default function ResizeImageTool() {
               <li data-testid="fact-original">
                 Original: {px(output.originalWidth, output.originalHeight)} · {formatBytes(output.originalBytes)}
               </li>
+              {output.limit && (
+                <li data-testid="fact-limit" data-verdict={rangeVerdict(output.blob.size, output.limit.minKb, output.limit.maxKb)}>
+                  {limitSentence(output.blob.size, output.limit.minKb, output.limit.maxKb)}
+                </li>
+              )}
             </ul>
           </section>
         )}

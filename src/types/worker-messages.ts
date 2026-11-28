@@ -248,6 +248,11 @@ export type ResizeImageOptions = {
   focusY?: number;
   /** Behind the image: the Fit bars and any transparent pixels. Transparent becomes white for JPEG. */
   background: 'white' | 'black' | 'transparent';
+  /**
+   * Save as a JPEG no larger than this many bytes, whatever the input's format: the highest
+   * quality that fits is used. If even the lowest quality does not fit, the smallest result is returned.
+   */
+  maxBytes?: number;
 };
 
 /** Convert Image: the four formats it can write. Quality applies to the lossy three; PNG ignores it. */
