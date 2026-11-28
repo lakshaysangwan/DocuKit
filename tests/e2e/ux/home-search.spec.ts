@@ -254,8 +254,8 @@ test.describe('Homepage search', () => {
 
   test('runs under the production CSP with no errors and no request for results', async ({ page }) => {
     // Tall enough that the results fit under the field. In a shorter window the
-    // page scrolls to show them, and the site prefetches whichever tool cards
-    // scroll into view — real requests, but nothing to do with searching.
+    // page scrolls to show them (the site prefetches a link only on hover or focus,
+    // so this is only about the cursor staying put).
     await page.setViewportSize({ width: 1280, height: 1400 });
     const diag = new PageDiagnostics(page);
     const input = await openHome(page);

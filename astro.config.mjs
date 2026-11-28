@@ -8,9 +8,11 @@ import { viewOnceMockPlugin } from './src/lib/vite-view-once-mock.ts';
 
 // https://astro.build/config
 export default defineConfig({
+  // Intent only (hover, focus or touch): Cloudflare answers uncached prefetches with 503 and
+  // viewport prefetching fetched all ~22 pages on every visit for nothing.
   prefetch: {
     prefetchAll: true,
-    defaultStrategy: 'viewport',
+    defaultStrategy: 'hover',
   },
   integrations: [
     react(),
