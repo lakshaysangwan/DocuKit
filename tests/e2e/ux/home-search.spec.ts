@@ -81,11 +81,13 @@ test.describe('Homepage search', () => {
       ['esign', '/sign-pdf/'],
       ['remove password', '/unlock-pdf/'],
       ['black out', '/redact-pdf/'],
-      ['self-destruct', '/view-once-image/'],
+      // The View-Once tool's task pages may outrank the tool itself for its synonyms.
+      ['self-destruct', ['/view-once-image/', '/self-destructing-photo-link/', '/one-time-photo-link/', '/disappearing-photo-link/', '/send-photo-view-once/']],
     ] as const) {
       await input.fill(query);
       const first = page.getByRole('option').first();
-      await expect(first, query).toHaveAttribute('href', href);
+      if (typeof href === 'string') await expect(first, query).toHaveAttribute('href', href);
+      else await expect(first, query).toHaveAttribute('href', new RegExp(`^(${href.join('|')})$`));
       // The keyword finds the page; the result still shows only its name and description.
       if (query === 'esign') await expect(page.getByRole('listbox')).not.toContainText(/esign/i);
     }
