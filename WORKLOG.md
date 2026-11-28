@@ -392,3 +392,8 @@ download happens before the offline control is clicked.
 
 T6c notes: tested with a stub install event and an iPhone user agent only — check on a real phone
 and in Chrome.
+| `4787cf5` (F11) | Pages are prefetched only on intent (hover, focus or touch), not every link in view: on every visit the browser used to request all 22 other pages' HTML (Astro `prefetchAll` + `viewport`), and Cloudflare refused nearly all of them with 503 — **Cloudflare Speed Brain**: a request with `Sec-Purpose: prefetch` gets `503` + `Cf-Speculation-Refused: prefetch refused: not eligible` for pages served `cf-cache-status: DYNAMIC`. Now `defaultStrategy: 'hover'`; new `ux/prefetch.spec.ts` (no page requests on load or scroll, one on hover). The offline worker never cached prefetches (confirmed on production: Cache Storage empty without opting in) | Light gate (config-only change): ux + workspace + parity + a11y + landing pages Chromium 405, ux Firefox / WebKit 45 + 45, mobile 79, visual 17, 1158 unit. Live: `prefetch.spec.ts` 9/9 on three engines against docukit.uk; a hovered link's prefetch still gets Cloudflare's 503 (one wasted request per hover instead of ~22 per visit) |
+
+F11 notes: hover prefetch only helps if Speed Brain is turned off (Cloudflare → Speed → Optimization →
+Content Optimization → Speed Brain) — Lakshay's dashboard; otherwise consider turning Astro prefetch
+off.
