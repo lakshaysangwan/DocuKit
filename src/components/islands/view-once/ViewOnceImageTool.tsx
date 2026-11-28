@@ -23,7 +23,8 @@ import {
   ttlLabel,
 } from '@/lib/view-once';
 import { passwordStrength } from '@/lib/lock-image';
-import { formatBytes, cn } from '@/lib/utils';
+import { formatBytes } from '@/lib/utils';
+import { choice, expiryText, useOnline, STRENGTH_COLOUR } from './shared';
 
 /**
  * View-Once Image, in the shared workspace.
@@ -58,40 +59,6 @@ interface Result {
 
 const px = (w: number, h: number) => `${w} × ${h} px`;
 
-const choice = (on: boolean) =>
-  cn(
-    'h-9 rounded-lg border px-3 text-sm font-medium transition-colors',
-    on
-      ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/5 text-[var(--color-primary)]'
-      : 'border-[var(--color-border)] text-[var(--color-text-primary)] hover:bg-[var(--color-background)]',
-  );
-
-function expiryText(at: number) {
-  return new Date(at).toLocaleString(undefined, {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
-
-/** False while the browser reports no network. Starts true so the server and client render match. */
-function useOnline() {
-  const [online, setOnline] = useState(true);
-  useEffect(() => {
-    const update = () => setOnline(navigator.onLine);
-    update();
-    window.addEventListener('online', update);
-    window.addEventListener('offline', update);
-    return () => {
-      window.removeEventListener('online', update);
-      window.removeEventListener('offline', update);
-    };
-  }, []);
-  return online;
-}
-
 /** Task pages open the same tool with a preset: an expiry, or the password step first. */
 interface Props {
   initialTtl?: number;
@@ -100,7 +67,6 @@ interface Props {
 }
 
 const ROUNDS = PASSWORD_ROUNDS.toLocaleString('en-US');
-const STRENGTH_COLOUR = ['#dc2626', '#ea580c', '#ca8a04', '#16a34a', '#15803d'];
 
 export default function ViewOnceImageTool({ initialTtl = DEFAULT_TTL, askPassword = false }: Props = {}) {
   const online = useOnline();

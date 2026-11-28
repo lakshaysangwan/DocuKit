@@ -3,6 +3,8 @@ import {
   VIEW_ONCE_API,
   VIEW_ONCE_TYPES,
   decryptSealed,
+  isNoteType,
+  noteText,
   parseLink,
   safeImageType,
   unlockLink,
@@ -22,30 +24,47 @@ import {
  * so a wrong password never uses up the view (src/lib/view-once.ts).
  *
  * A link can be made by anyone with any bytes in it, so the decrypted type is
- * trusted only if it is one of the plain image types; anything else is
- * refused rather than handed to the browser.
+ * trusted only if it is one of the plain image types or `text/plain`; anything
+ * else is refused rather than handed to the browser. Text is put on the page
+ * as a React text child of a <pre> (a text node, never HTML), so a note that
+ * looks like markup or script is only shown as characters.
+ *
+ * The same page serves /view/ (an image) and /note/ (a One-Time Note): `kind`
+ * only changes the words before the link is opened, because the server cannot
+ * say what a link holds. Either kind shows whatever the link really holds.
  *
  * Test ids: `view-once-ready`, `view-once-open`, `view-once-image`,
- * `view-once-save`, `view-once-error`, `view-once-password`.
+ * `view-once-save`, `view-once-error`, `view-once-password`, and for a
+ * note `note-text` and `note-copy`.
  */
+
+export type RecipientKind = 'image' | 'note';
+
+const WORDS = {
+  image: { thing: 'image', open: 'Open image', make: '/view-once-image/', makeLabel: 'Make a view-once link' },
+  note: { thing: 'note', open: 'Show note', make: '/one-time-note/', makeLabel: 'Write a one-time note' },
+} as const;
 
 type State =
   | { kind: 'start' }
   | { kind: 'ready'; link: ParsedLink; problem?: string }
   | { kind: 'opening'; withPassword: boolean }
   | { kind: 'shown'; url: string; name: string }
+  | { kind: 'text'; text: string }
   | { kind: 'error'; title: string; message: string };
 
-const GONE = {
+const gone = (thing: string): State => ({
   kind: 'error',
-  title: 'This image is no longer available',
+  title: `This ${thing} is no longer available`,
   message: 'It has already been opened, or its link expired before anyone opened it. Ask the sender for a new link.',
-} as const;
+});
 
 /** Thrown for a wrong password: nothing has been fetched, so the view is intact. */
 class WrongPassword extends Error {}
 
-async function fetchAndOpen(link: ParsedLink, password: string): Promise<{ url: string; name: string }> {
+type Opened = { url: string; name: string } | { text: string };
+
+async function fetchAndOpen(link: ParsedLink, password: string, thing: string): Promise<Opened> {
   // Before the server is asked for anything: a wrong password costs nothing.
   const key = await unlockLink(link, password);
   if (!key) throw new WrongPassword();
@@ -55,11 +74,11 @@ async function fetchAndOpen(link: ParsedLink, password: string): Promise<{ url: 
   } catch {
     const message = navigator.onLine
       ? 'Could not reach docukit.uk. Check the connection and try again.'
-      : 'You are offline. This image is fetched from the server when you open the link, so reconnect and try again.';
+      : `You are offline. This ${thing} is fetched from the server when you open the link, so reconnect and try again.`;
     throw Object.assign(new Error(message), { retry: true });
   }
   if (res.status === 404 || res.status === 410) throw Object.assign(new Error('gone'), { gone: true });
-  if (!res.ok) throw Object.assign(new Error(`The server could not hand over the image (error ${res.status}).`), { retry: true });
+  if (!res.ok) throw Object.assign(new Error(`The server could not hand over the ${thing} (error ${res.status}).`), { retry: true });
   const cipher = new Uint8Array(await res.arrayBuffer());
 
   let opened: { type: string; image: Uint8Array };
@@ -67,16 +86,19 @@ async function fetchAndOpen(link: ParsedLink, password: string): Promise<{ url: 
     opened = await decryptSealed(cipher, link, key);
   } catch {
     throw new Error(
-      'The image could not be decrypted: the link may be incomplete or changed. It has now been deleted from the server, so ask the sender for a new link.',
+      `The ${thing} could not be decrypted: the link may be incomplete or changed. It has now been deleted from the server, so ask the sender for a new link.`,
     );
   }
+  if (isNoteType(opened.type)) return { text: noteText(opened.image) };
   const type = safeImageType(opened.type);
-  if (!type) throw new Error('This link does not hold an image this page can show.');
+  if (!type) throw new Error('This link does not hold an image or a note this page can show.');
   const url = URL.createObjectURL(new Blob([opened.image as BlobPart], { type }));
   return { url, name: `image.${VIEW_ONCE_TYPES[type]}` };
 }
 
-export default function ViewOnceRecipient() {
+export default function ViewOnceRecipient({ kind = 'image' }: { kind?: RecipientKind } = {}) {
+  const words = WORDS[kind];
+  const [copied, setCopied] = useState<'no' | 'yes' | 'failed'>('no');
   const [state, setState] = useState<State>({ kind: 'start' });
   const shownUrl = useRef<string | null>(null);
   const [password, setPassword] = useState('');
@@ -93,25 +115,28 @@ export default function ViewOnceRecipient() {
 
   const open = async (link: ParsedLink) => {
     if (link.password && !password) {
-      setState({ kind: 'ready', link, problem: 'Type the password the sender gave you, then press Open image.' });
+      setState({ kind: 'ready', link, problem: `Type the password the sender gave you, then press ${words.open}.` });
       return;
     }
     setState({ kind: 'opening', withPassword: !!link.password });
     try {
-      const shown = await fetchAndOpen(link, password);
-      shownUrl.current = shown.url;
-      setState({ kind: 'shown', ...shown });
+      const shown = await fetchAndOpen(link, password, words.thing);
+      if ('text' in shown) setState({ kind: 'text', text: shown.text });
+      else {
+        shownUrl.current = shown.url;
+        setState({ kind: 'shown', ...shown });
+      }
     } catch (err) {
       const e = err as Error & { gone?: boolean; retry?: boolean };
       if (e instanceof WrongPassword)
         setState({
           kind: 'ready',
           link,
-          problem: 'That password is not right. The image has not been opened and is still waiting, so you can try again.',
+          problem: `That password is not right. The ${words.thing} has not been opened and is still waiting, so you can try again.`,
         });
-      else if (e.gone) setState(GONE);
+      else if (e.gone) setState(gone(words.thing));
       else if (e.retry) setState({ kind: 'ready', link, problem: e.message });
-      else setState({ kind: 'error', title: 'The image could not be shown', message: e.message });
+      else setState({ kind: 'error', title: `The ${words.thing} could not be shown`, message: e.message });
     }
   };
 
@@ -125,8 +150,8 @@ export default function ViewOnceRecipient() {
         <p className="text-sm text-[var(--color-text-secondary)]">
           {state.kind === 'opening'
             ? state.withPassword
-              ? 'Checking the password, then fetching and decrypting the image…'
-              : 'Fetching and decrypting the image…'
+              ? `Checking the password, then fetching and decrypting the ${words.thing}…`
+              : `Fetching and decrypting the ${words.thing}…`
             : 'Reading the link…'}
         </p>
       </div>
@@ -137,7 +162,9 @@ export default function ViewOnceRecipient() {
     return (
       <div className="flex flex-col items-center gap-5 py-12 text-center" data-testid="view-once-ready">
         <div className="max-w-md">
-          <h2 className="text-lg font-semibold text-[var(--color-text-primary)]">Someone sent you an image that opens once</h2>
+          <h2 className="text-lg font-semibold text-[var(--color-text-primary)]">
+            Someone sent you {kind === 'note' ? 'a note' : 'an image'} that opens once
+          </h2>
           <p className="mt-2 text-sm text-[var(--color-text-secondary)]">
             When you open it, it is deleted from the server: this link will not work again, here or anywhere else. Open
             it when you are ready to look at it.
@@ -178,7 +205,7 @@ export default function ViewOnceRecipient() {
               Show password
             </label>
             <p className="text-xs text-[var(--color-text-muted)]">
-              The sender chose a password for this image. It is checked here, before anything is fetched, so a wrong
+              The sender chose a password for this {words.thing}. It is checked here, before anything is fetched, so a wrong
               one does not use up the view.
             </p>
           </form>
@@ -189,10 +216,10 @@ export default function ViewOnceRecipient() {
           data-testid="view-once-open"
           className="h-11 rounded-lg bg-[var(--color-text-primary)] px-6 text-sm font-medium text-[var(--color-background)] hover:opacity-80"
         >
-          Open image
+          {words.open}
         </button>
         <p className="max-w-md text-xs text-[var(--color-text-muted)]">
-          The image is decrypted in this browser with the key in the link. The key is never sent to the server.
+          The {words.thing} is decrypted in this browser with the key in the link. The key is never sent to the server.
         </p>
       </div>
     );
@@ -206,11 +233,53 @@ export default function ViewOnceRecipient() {
           <p className="mt-2 text-sm text-[var(--color-text-secondary)]">{state.message}</p>
         </div>
         <a
-          href="/view-once-image/"
+          href={words.make}
           className="rounded-lg border border-[var(--color-border)] px-5 py-2.5 text-sm font-medium text-[var(--color-text-primary)] hover:border-[var(--color-primary)]"
         >
-          Make a view-once link
+          {words.makeLabel}
         </a>
+      </div>
+    );
+  }
+
+  if (state.kind === 'text') {
+    const copy = async () => {
+      try {
+        await navigator.clipboard.writeText(state.text);
+        setCopied('yes');
+      } catch {
+        setCopied('failed');
+      }
+    };
+    return (
+      <div className="flex flex-col items-center gap-5 py-6">
+        <p className="text-center text-sm text-[var(--color-text-secondary)]" role="status">
+          Decrypted in this browser. The note has been deleted from the server; this link will not open it again.
+        </p>
+        <pre
+          data-testid="note-text"
+          tabIndex={0}
+          aria-label="The note you were sent"
+          className="max-h-[60vh] w-full overflow-auto whitespace-pre-wrap break-words rounded-lg border border-[var(--color-border)] bg-[var(--color-background)] p-4 font-sans text-sm text-[var(--color-text-primary)]"
+        >
+          {state.text}
+        </pre>
+        <button
+          type="button"
+          onClick={() => void copy()}
+          data-testid="note-copy"
+          className="inline-flex h-11 items-center rounded-lg bg-[var(--color-text-primary)] px-6 text-sm font-medium text-[var(--color-background)] hover:opacity-80"
+        >
+          {copied === 'yes' ? 'Copied' : 'Copy note'}
+        </button>
+        {copied === 'failed' && (
+          <p role="alert" data-testid="note-copy-failed" className="text-xs font-medium text-[var(--color-error)]">
+            This browser did not allow copying. Select the text above and copy it with Ctrl+C (⌘C on a Mac).
+          </p>
+        )}
+        <p className="text-xs text-[var(--color-text-muted)]">
+          Copy what you need now: leaving or reloading this page closes the note for good.
+        </p>
       </div>
     );
   }

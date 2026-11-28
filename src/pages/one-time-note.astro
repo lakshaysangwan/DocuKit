@@ -1,0 +1,11 @@
+---
+import ToolPageLayout from '@/components/tool-page/ToolPageLayout.astro';
+import OneTimeNoteTool from '@/components/islands/view-once/OneTimeNoteTool';
+import { getToolBySlug } from '@/lib/tools-registry';
+
+const tool = getToolBySlug('one-time-note')!;
+---
+
+<ToolPageLayout {tool}>
+  <OneTimeNoteTool client:idle />
+</ToolPageLayout>

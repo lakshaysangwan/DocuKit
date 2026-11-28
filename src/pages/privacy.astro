@@ -6,7 +6,7 @@ import Footer from '@/components/layout/Footer.astro';
 
 <BaseLayout
   title="Privacy Policy — Docukit"
-  description="Docukit privacy policy. Files are processed in your browser and not uploaded; View-Once Image uploads only an encrypted copy. No tracking, no ads."
+  description="Docukit privacy policy. Files are processed in your browser and not uploaded; View-Once Image and One-Time Note upload only an encrypted copy. No tracking, no ads."
   canonical="https://docukit.uk/privacy/"
 >
   <Header />
@@ -20,7 +20,7 @@ import Footer from '@/components/layout/Footer.astro';
         <div class="privacy__section">
           <h2 class="privacy__heading">No File Uploads</h2>
           <p class="privacy__text">
-            Every tool except View-Once Image works entirely in your browser:
+            Every tool except View-Once Image and One-Time Note works entirely in your browser:
             your files are processed on your device and are not uploaded. Lock
             Image, too, encrypts your image in your browser and saves the locked
             file straight to your device.
@@ -36,8 +36,9 @@ import Footer from '@/components/layout/Footer.astro';
             depending on the tool). Once it says "Works
             offline", that tool keeps working without a connection, and "Remove"
             deletes its files again. Those files are Docukit's own code, never
-            your documents or images. View-Once Image is the exception: it needs a
-            connection to store and open the encrypted image. You can also clear
+            your documents or images. View-Once Image and One-Time Note are the
+            exception: they need a connection to store and open the encrypted
+            image or note. You can also clear
             what is kept in your browser's site settings.
           </p>
         </div>
@@ -45,14 +46,15 @@ import Footer from '@/components/layout/Footer.astro';
         <div class="privacy__section">
           <h2 class="privacy__heading">View-Once Feature</h2>
           <p class="privacy__text">
-            View-Once Image is the only tool that sends your file to our server.
-            The image is encrypted in your browser first, and only the encrypted
-            image and the expiry you chose are uploaded. The decryption key is
+            View-Once Image and One-Time Note are the only tools that send
+            anything to our server. The image or note is encrypted in your
+            browser first, and only the encrypted copy and the expiry you chose
+            are uploaded. The decryption key is
             only in the link, after the #, which browsers never send to a server,
-            so the server cannot decrypt what it stores. The encrypted image is
+            so the server cannot decrypt what it stores. The encrypted copy is
             deleted the first time the link is opened, or when the link expires
             if nobody opens it. Like any website, the server sees the IP address
-            of whoever uploads or opens an image; Docukit's server code does not
+            of whoever uploads or opens a link; Docukit's server code does not
             store it.
           </p>
         </div>

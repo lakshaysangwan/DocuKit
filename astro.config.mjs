@@ -17,10 +17,10 @@ export default defineConfig({
   integrations: [
     react(),
     sitemap({
-      // /view/ is the one-time image recipient page — it carries <meta name="robots"
+      // /view/ and /note/ are the one-time recipient pages — it carries <meta name="robots"
       // content="noindex">, so submitting it here is what makes Search Console report
       // it as "Excluded by 'noindex' tag". Keep it crawlable but out of the sitemap.
-      filter: (page) => !page.endsWith('/view/'),
+      filter: (page) => !page.endsWith('/view/') && !page.endsWith('/note/'),
     }),
     // Writes dist/sw.js (offline support) once the build is done.
     offlineWorker(),

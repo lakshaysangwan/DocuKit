@@ -35,12 +35,12 @@ const CATEGORY_COLORS: Record<string, string> = {
 
 /**
  * The line beside the category badge. View-Once Image and its task pages are
- * the only pages that upload anything (the encrypted image), so they cannot
+ * the only pages that upload anything (the encrypted image or note), so they cannot
  * claim "No Uploads".
  */
 function taglineFor(slug: string): string {
   const page = LANDING_PAGES.find((l) => l.slug === slug);
-  return slug === 'view-once-image' || page?.baseSlug === 'view-once-image'
+  return ['view-once-image', 'one-time-note'].includes(slug) || ['view-once-image', 'one-time-note'].includes(page?.baseSlug ?? '')
     ? 'Encrypted in Your Browser · Link Opens Once'
     : 'No Uploads · 100% Browser-Based';
 }

@@ -76,6 +76,29 @@ export async function routeViewPages(context: BrowserContext, baseURL: string) {
   });
 }
 
+/** The same for the recipient page of a One-Time Note (functions/note). */
+export async function routeNotePages(context: BrowserContext, baseURL: string) {
+  await context.route(/\/note\/[0-9a-f-]{36}\/?$/, async (route) => {
+    const response = await route.fetch({ url: new URL('/note/', baseURL).toString() });
+    await route.fulfill({ response });
+  });
+}
+
+/** Open One-Time Note (API stubbed) and write a note. */
+export async function openNote(page: Page, text?: string, path = '/one-time-note/'): Promise<StubApi> {
+  const api = await stubViewOnceApi(page.context());
+  await page.goto(path);
+  if (text !== undefined) {
+    // The island hydrates when the browser is idle; text typed before that is lost.
+    await page.waitForFunction(() => document.querySelectorAll('astro-island[ssr]').length === 0, null, { timeout: 45_000 });
+    await expect(async () => {
+      await page.getByTestId('note-input').fill(text);
+      await expect(page.getByTestId('note-count')).toContainText(`${text.length.toLocaleString('en-US')} of`, { timeout: 1000 });
+    }).toPass({ timeout: 20_000 });
+  }
+  return api;
+}
+
 /** Open View-Once with a file (API stubbed) and wait until the image is drawn. */
 export async function openViewOnce(page: Page, file: string, path = '/view-once-image'): Promise<StubApi> {
   const api = await stubViewOnceApi(page.context());

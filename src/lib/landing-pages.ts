@@ -925,6 +925,37 @@ export const LANDING_PAGES: LandingDef[] = [
       'See the new size before you download, with the image placed as it will be saved',
     ],
   }),
+  // ─── One-Time Note ─────────────────────────────────────────────────────
+  landing({
+    slug: 'send-password-one-time-link',
+    baseSlug: 'one-time-note',
+    name: 'Send a Password With a One-Time Link',
+    howToName: 'Send a Password With a One-Time Link',
+    shortDescription: 'A password in a link that opens once',
+    longDescription: 'Put a password or another login detail in a note and send a link that opens once, so it does not sit in a chat or an email. The expiry is already set to 1 hour. The note is encrypted in your browser before it is uploaded, and the first open deletes the stored copy.',
+    primaryKeyword: 'send password one time link',
+    searchKeywords: ['send password securely', 'share password', 'share a password safely', 'password link'],
+    pageTitle: 'Send a Password With a One-Time Link | Docukit',
+    metaDescription: 'Send a password in a link that opens once and expires in 1 hour. Encrypted in your browser; the first open deletes the stored copy.',
+    h1: 'Send a Password With a One-Time Link',
+    faqs: [
+      { q: 'Why not just paste the password in a message?', a: 'A message stays in the chat or the mailbox for as long as either keeps it. With a one-time link, the message holds only a link, and once the recipient has opened it the stored copy is deleted and the link shows nothing.' },
+      { q: 'What if someone else opens the link first?', a: 'Then they get the note and the recipient finds it gone: the link opens once for whoever opens it first. Send the link only to the person it is for, and add a link password (sent by another route) if the channel is not private.' },
+      { q: 'Can the recipient still keep the password?', a: 'Yes. They can copy it from the page, or take a screenshot. What is deleted is the stored copy, so the link cannot be used a second time.' },
+      { q: 'Why is the expiry set to 1 hour?', a: 'A short life means a forgotten link does not leave an encrypted copy on the server for long. You can pick 6 hours, 24 hours or 7 days instead before you create the link.' },
+      { q: 'What does the server keep until then?', a: 'An encrypted copy of the note and its expiry time. The key is in the link after the #, which browsers never send to a server, so the server cannot read the note. Like any website it also sees your IP address.' },
+    ],
+    howToSteps: [
+      { title: 'Type or paste the password', description: 'Write it in the note box, with any other detail the recipient needs. The expiry is already set to 1 hour on this page.' },
+      { title: 'Create the link', description: 'Press "Create note link". The note is encrypted in your browser and only the encrypted copy is uploaded.' },
+      { title: 'Copy it and send it', description: 'Press "Copy link" and send it to one person. The first time it is opened, the stored copy is deleted.' },
+    ],
+    features: [
+      'Encrypted in your browser before upload',
+      'Deleted from the server the first time it is opened',
+      'Configurable expiry: 1h, 6h, 24h, or 7 days',
+    ],
+  }),
 ];
 
 export function getLandingBySlug(slug: string): LandingDef | undefined {

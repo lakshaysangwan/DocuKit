@@ -30,7 +30,8 @@ test.describe('Landing pages — every page renders', () => {
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(landing.h1);
       await expect(page).toHaveTitle(landing.pageTitle);
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `https://docukit.uk/${landing.slug}/`);
-      await expect(page.getByTestId('dropzone')).toBeVisible();
+      // A note page starts from a text box, not a file.
+      await expect(page.getByTestId(landing.baseSlug === 'one-time-note' ? 'note-input' : 'dropzone')).toBeVisible();
 
       const ogImage = await page.locator('meta[property="og:image"]').getAttribute('content');
       const res = await request.get(new URL(ogImage!).pathname);

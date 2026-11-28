@@ -317,6 +317,6 @@ test.describe('Offline', () => {
     expect(text).toContain('Make this tool work offline');
     expect(text).toMatch(/[0-9]+ MB/);
     expect(text.toLowerCase().split(' ')).not.toContain('free');
-    expect(text).toMatch(/View-Once Image is the\s+exception/);
+    expect(text).toMatch(/View-Once Image and One-Time Note are the\s+exception/);
   });
 });

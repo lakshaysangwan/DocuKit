@@ -256,6 +256,15 @@ export const COVERAGE: Record<string, Record<string, Coverage>> = {
     'Before and after comparison': C([T('black-out-image')], 'after covering, the stage switches to comparing the original with the copy'),
     'Nothing uploaded: covered in your browser': C([T('black-out-image')], 'every request made while covering is recorded; none leaves the page origin and none carries a body'),
   },
+  'one-time-note': {
+    'Encrypted in your browser before upload': C([T('one-time-note')], 'the upload is intercepted: its body is AES-GCM ciphertext (2-byte header + text/plain + the UTF-8 text + 16-byte tag) with none of the note words in it, and it decrypts with the key from the link to the exact text; a unit test seals and opens the same payload'),
+    'Decryption key only in the URL fragment': C([T('one-time-note')], 'the key appears only after the #; no request (upload or fetch) carries it, or the note, in its URL, headers or body'),
+    'Optional password: the link alone cannot open the note': C([T('one-time-note')], 'the upload decrypts with the link key plus the password and not with the link key alone or a wrong password; no request carries the password; a wrong password on the recipient page makes no request and leaves the note stored'),
+    'Deleted from the server the first time it is opened': CU(['functions/api/view-once/view-once.test.ts'], 'the same handler as View-Once Image: a sealed note is stored as ciphertext, handed over on the first GET with no-store, and a second read 404s; the e2e spec opens a link against a stubbed API that does the same and then shows "no longer available"', [T('one-time-note')]),
+    'Nothing is fetched until the recipient presses Show note': C([T('one-time-note')], 'the /note/ page is loaded and no API request is made until the button is pressed'),
+    'Configurable expiry: 1h, 6h, 24h, or 7 days': { state: 'partial', specs: [T('one-time-note')], units: ['functions/api/view-once/view-once.test.ts'], note: 'each choice is sent as X-TTL in the intercepted upload; the stub applies the same four values as the function, which is what clamps anything else (unit-tested); the real expiry in KV is not reachable from the browser suite' },
+    'Notes up to 5,000 characters, shown as plain text': C([T('one-time-note')], 'a 5,000-character note goes through and decrypts exactly, 5,001 and an empty note are refused before anything is sent; a crafted link holding script and HTML is shown as text with no element created and no script run, and other types are refused'),
+  },
   'view-once-image': {
     'End-to-end encrypted before upload': C([T('view-once-image')], 'the upload is intercepted: its body is AES-GCM ciphertext (image size + type header + 16-byte tag) containing no run of the image bytes, and it decrypts with the key from the link to the exact image'),
     'Decryption key only in the URL fragment': C([T('view-once-image')], 'the key appears only after the #; no request (upload or fetch) carries it in its URL, headers or body'),

@@ -139,6 +139,26 @@ describe('view-once Pages Function', () => {
     expect([...kv.ttls.values()][0]).toBe(86400);
   });
 
+  it('holds a sealed note like an image: ciphertext only, handed over once', async () => {
+    const { sealNote } = await import('../../../src/lib/view-once');
+    const kv = stubKv();
+    const sealed = await sealNote('the door code is 4821');
+    const post = await call(postRequest(sealed.cipher as BufferSource, { 'X-TTL': '3600' }), { VIEW_ONCE_KV: kv });
+    const { id } = (await post.json()) as { id: string };
+    // What the store holds is the ciphertext, not the words, and not the key.
+    const stored = Buffer.from(kv.store.get(id)!, 'base64');
+    expect(stored.equals(Buffer.from(sealed.cipher))).toBe(true);
+    expect(stored.includes(Buffer.from('door code'))).toBe(false);
+    expect(kv.store.get(id)!.includes(sealed.fragment.split('.')[0])).toBe(false);
+
+    const first = await call(new Request(`${ORIGIN}/api/view-once/${id}`), { VIEW_ONCE_KV: kv }, [id]);
+    expect(first.status).toBe(200);
+    expect(first.headers.get('Cache-Control')).toBe('no-store');
+    expect(Buffer.from(await first.arrayBuffer()).equals(Buffer.from(sealed.cipher))).toBe(true);
+    const second = await call(new Request(`${ORIGIN}/api/view-once/${id}`), { VIEW_ONCE_KV: kv }, [id]);
+    expect(second.status).toBe(404);
+  });
+
   it('refuses a malformed id without touching the store', async () => {
     const kv = stubKv();
     const res = await call(new Request(`${ORIGIN}/api/view-once/not-a-uuid`), { VIEW_ONCE_KV: kv }, [

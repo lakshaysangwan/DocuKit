@@ -1,11 +1,16 @@
 import { describe, it, expect } from 'vitest';
 import {
+  NOTE_MAX_CHARS,
+  NOTE_TYPE,
   fromBase64Any,
+  isNoteType,
+  noteText,
   openSealed,
   packPayload,
   parseLink,
   safeImageType,
   sealImage,
+  sealNote,
   shareLink,
   toBase64Url,
   unlockLink,
@@ -40,6 +45,44 @@ describe('view-once sealing', () => {
     const link = parseLink(`/view/${ID}`, `#${b.fragment}`);
     if ('error' in link) throw new Error(link.error);
     await expect(openSealed(a.cipher, link)).rejects.toThrow();
+  });
+});
+
+describe('one-time note', () => {
+  const NOTE = 'p@ss <script>alert(1)</script> "quoted" éè 🔒\nsecond line';
+
+  it('seals the text under the note type and opens to the exact text, at a /note/ link', async () => {
+    const sealed = await sealNote(NOTE);
+    const bytes = new TextEncoder().encode(NOTE);
+    expect(sealed.cipher.length).toBe(2 + NOTE_TYPE.length + bytes.length + 16);
+    expect(Buffer.from(sealed.cipher).includes(Buffer.from('p@ss'))).toBe(false);
+    expect(Buffer.from(sealed.cipher).includes(Buffer.from('script'))).toBe(false);
+
+    const url = new URL(shareLink('https://docukit.test', ID, sealed.fragment, 'note'));
+    expect(url.pathname).toBe(`/note/${ID}`);
+    const link = parseLink(url.pathname, url.hash);
+    if ('error' in link) throw new Error(link.error);
+    const opened = await openSealed(sealed.cipher, link);
+    expect(isNoteType(opened.type)).toBe(true);
+    expect(noteText(opened.image)).toBe(NOTE);
+  });
+
+  it('opens with the password only, and a wrong password is refused without any server', async () => {
+    const sealed = await sealNote(NOTE, 'correct horse battery staple');
+    const link = parseLink(`/note/${ID}`, `#${sealed.fragment}`);
+    if ('error' in link) throw new Error(link.error);
+    expect(await unlockLink(link, 'wrong')).toBeNull();
+    await expect(openSealed(sealed.cipher, link, 'wrong')).rejects.toThrow('Wrong password');
+    expect(noteText((await openSealed(sealed.cipher, link, 'correct horse battery staple')).image)).toBe(NOTE);
+  });
+
+  it('only text/plain is a note, and an image path still defaults to /view/', () => {
+    expect(isNoteType('text/plain')).toBe(true);
+    for (const t of ['text/html', 'image/png', 'application/javascript', 'text/plain;charset=utf-8', '']) {
+      expect(isNoteType(t), t).toBe(false);
+    }
+    expect(shareLink('https://x.test', ID, 'a.b')).toBe(`https://x.test/view/${ID}#a.b`);
+    expect(NOTE_MAX_CHARS).toBe(5000);
   });
 });
 

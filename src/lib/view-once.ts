@@ -70,6 +70,20 @@ export const VIEW_ONCE_TYPES: Record<string, string> = {
   'image/bmp': 'bmp',
 };
 
+/**
+ * One-Time Note puts a short text in the same payload, typed `text/plain`. It is
+ * the only non-image type the recipient's page accepts, and it is always shown
+ * as text (`textContent`), never parsed as HTML.
+ */
+export const NOTE_TYPE = 'text/plain';
+
+/** The longest note the creator accepts, in characters (encrypted as UTF-8: at most 4 bytes each). */
+export const NOTE_MAX_CHARS = 5000;
+
+export function isNoteType(type: string): boolean {
+  return type === NOTE_TYPE;
+}
+
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 export function safeImageType(type: string): string | null {
@@ -185,8 +199,19 @@ export async function sealImage(image: Uint8Array, type: string, password?: stri
   return { cipher, fragment };
 }
 
-export function shareLink(origin: string, id: string, fragment: string): string {
-  return `${origin}/view/${id}#${fragment}`;
+/** Encrypt a note: the same scheme as an image, with the text as UTF-8 and the type `text/plain`. */
+export function sealNote(text: string, password?: string): Promise<Sealed> {
+  return sealImage(enc.encode(text), NOTE_TYPE, password);
+}
+
+/** The note a decrypted payload holds (undecodable bytes become U+FFFD). */
+export function noteText(bytes: Uint8Array): string {
+  return new TextDecoder().decode(bytes);
+}
+
+/** `/view/<id>#…` for an image, `/note/<id>#…` for a note. */
+export function shareLink(origin: string, id: string, fragment: string, kind: 'image' | 'note' = 'image'): string {
+  return `${origin}/${kind === 'note' ? 'note' : 'view'}/${id}#${fragment}`;
 }
 
 export interface ParsedLink {

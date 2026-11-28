@@ -10,10 +10,12 @@ export function viewOnceMockPlugin(): Plugin {
   return {
     name: 'view-once-mock',
     configureServer(server) {
-      // Rewrite /view/:uuid → /view/ so Astro dev server serves view/index.astro
+      // Rewrite /view/:uuid → /view/ and /note/:uuid → /note/ so the Astro dev server serves their index.astro
       server.middlewares.use((req, _res, next) => {
         if (req.url && /^\/view\/[0-9a-f-]{36}/.test(req.url)) {
           req.url = '/view/';
+        } else if (req.url && /^\/note\/[0-9a-f-]{36}/.test(req.url)) {
+          req.url = '/note/';
         }
         next();
       });
