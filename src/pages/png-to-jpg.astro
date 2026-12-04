@@ -8,4 +8,7 @@ const tool = getLandingBySlug('png-to-jpg')!;
 
 <ToolPageLayout {tool}>
   <ConvertImageTool client:idle initialFormat="jpeg" />
+  <p class="mt-4 text-sm text-[var(--color-text-secondary)]" data-testid="guide-link">
+    Not sure which format to pick? <a class="underline" href="/guides/jpg-vs-png/">JPG or PNG? Read the guide</a>.
+  </p>
 </ToolPageLayout>

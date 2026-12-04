@@ -1,0 +1,141 @@
+---
+import GuideLayout from '@/components/layout/GuideLayout.astro';
+---
+
+<GuideLayout slug="jpg-vs-png">
+  <p>
+    JPG and PNG are the two image formats you meet most often, and they are built for different jobs. A photo saved as
+    PNG can be many times larger than it needs to be. A screenshot saved as JPG can look slightly smudged around the
+    text. This guide explains why, and how to choose.
+  </p>
+
+  <h2>The short answer</h2>
+  <ul>
+    <li><strong>Photos:</strong> use JPG. The file is far smaller and the loss is hard to see.</li>
+    <li><strong>Screenshots, logos, diagrams and text:</strong> use PNG. Edges stay sharp.</li>
+    <li><strong>Anything that needs a see-through background:</strong> use PNG. JPG cannot do it.</li>
+    <li><strong>Upload forms with a size limit:</strong> usually JPG, because it is the easiest way to get under the limit.</li>
+  </ul>
+
+  <h2>Lossy vs lossless</h2>
+  <p>
+    JPG uses <strong>lossy</strong> compression. To make the file small, it throws away fine detail that the eye is
+    unlikely to notice, such as tiny variations in colour. You choose how much to throw away with a quality setting:
+    lower quality means a smaller file and more visible damage.
+  </p>
+  <p>
+    PNG uses <strong>lossless</strong> compression. It packs the picture more tightly but keeps every pixel exactly
+    as it was, so opening and saving a PNG does not change the image. The price is that PNG files are bigger,
+    especially for photos.
+  </p>
+
+  <h2>Transparency</h2>
+  <p>
+    PNG supports an alpha channel, so parts of the image can be fully or partly transparent. That is why logos and
+    cut-out pictures are usually PNG. JPG has no transparency at all. When a transparent PNG is converted to JPG, the
+    see-through areas have to be filled with a solid colour, usually white.
+  </p>
+
+  <h2>File size: photos vs screenshots</h2>
+  <p>
+    The difference depends on what is in the picture. Photos have countless small variations in colour, which lossless
+    compression cannot squeeze much, but JPG handles well. Flat colours and sharp text are the opposite: they
+    compress well as PNG, while JPG can leave faint fuzz around the edges.
+  </p>
+  <p>
+    As a rough check, we made two test images and saved each both ways, using a quick script (the Sharp image library,
+    JPG at quality 85). They are synthetic, not real photos, so treat the numbers as an illustration, not a rule.
+  </p>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Test image (1200 x 800)</th><th>PNG</th><th>JPG, quality 85</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Photo-like (smooth colour with fine grain)</td><td>about 2,700 KB</td><td>about 140 KB</td></tr>
+        <tr><td>Screenshot-like (text on flat colour)</td><td>about 104 KB</td><td>about 96 KB</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    The photo-like image shrank by roughly 95%. The text image barely changed in size, and the JPG is the version that
+    would show fuzz around letters if you zoomed in. So for text and graphics the size saving is small, and the
+    sharper result is the better reason to pick PNG.
+  </p>
+
+  <h2>Saving a JPG again and again</h2>
+  <p>
+    Every time you open a JPG, edit it and save it as JPG again, it is compressed again and a little more detail is
+    lost. After many rounds, blocky patches and colour banding can appear. If you will edit an image repeatedly, keep
+    an original (a PNG, or the camera file) and export a JPG only at the end.
+  </p>
+
+  <h2>Colour and metadata</h2>
+  <ul>
+    <li>
+      JPG files from cameras and phones usually carry EXIF data: the date, the camera model and sometimes the GPS
+      location of the shot. Check this before sharing a photo publicly.
+    </li>
+    <li>PNG can hold text chunks (small notes stored in the file) and colour profile information, but phones and cameras do not normally write location data into them.</li>
+    <li>Both formats work well on every browser, phone and operating system.</li>
+  </ul>
+
+  <h2>JPG vs PNG at a glance</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th></th><th>JPG</th><th>PNG</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Compression</td><td>Lossy</td><td>Lossless</td></tr>
+        <tr><td>Transparency</td><td>No</td><td>Yes</td></tr>
+        <tr><td>Photos</td><td>Small files, good looking</td><td>Very large files</td></tr>
+        <tr><td>Screenshots, text, logos</td><td>Can look fuzzy at edges</td><td>Sharp</td></tr>
+        <tr><td>Quality after re-saving</td><td>Drops each time</td><td>Unchanged</td></tr>
+        <tr><td>Camera EXIF data</td><td>Common</td><td>Not normally</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Questions people ask</h2>
+
+  <h3>Does converting PNG to JPG lose quality?</h3>
+  <p>
+    Yes, a little. JPG discards detail, and any transparency is replaced by a solid colour. At a high quality setting
+    the loss in a photo is hard to notice. You cannot get the lost detail back by converting the JPG to PNG again; that
+    only wraps the JPG's pixels in a bigger file.
+  </p>
+
+  <h3>Why is my PNG bigger than my JPG?</h3>
+  <p>
+    Because PNG keeps every pixel exactly, and photos have a lot of fine detail to keep. The same picture as a JPG
+    throws away detail you are unlikely to see, so it is much smaller.
+  </p>
+
+  <h3>Which is better for printing?</h3>
+  <p>
+    It depends more on resolution than on format. A large, high-quality JPG prints well for photos. PNG avoids
+    compression damage, which can matter for sharp text and line art. For professional print, ask the printer which
+    format they want.
+  </p>
+
+  <h3>Should I use JPG or PNG for a form upload?</h3>
+  <p>
+    Follow what the form says. If it only gives a size limit, JPG is usually the easier way to meet it, and you can
+    lower the quality a little if the file is still too big.
+  </p>
+
+  <h2>Other formats</h2>
+  <p>
+    WebP and AVIF are newer formats that can make smaller files than JPG and PNG, and support transparency, but
+    not every older app accepts them. HEIC is what many iPhones save by default, and many websites do not take it.
+  </p>
+
+  <h2>Convert or shrink an image</h2>
+  <ul>
+    <li><a href="/convert-image/">Convert Image</a> changes between JPG, PNG, WebP and AVIF, one image or a batch.</li>
+    <li><a href="/png-to-jpg/">PNG to JPG</a> and <a href="/jpg-to-png/">JPG to PNG</a> open the converter with the output already chosen.</li>
+    <li><a href="/compress-image/">Compress Image</a> makes a picture smaller without changing its format.</li>
+  </ul>
+  <p>These tools run in your browser, so your pictures are not uploaded.</p>
+</GuideLayout>

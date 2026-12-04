@@ -27,6 +27,16 @@ export const GUIDES: GuideDef[] = [
     datePublished: '2026-12-04',
     dateModified: '2026-12-04',
   },
+  {
+    slug: 'jpg-vs-png',
+    name: 'JPG vs PNG',
+    title: "JPG vs PNG: What's the Difference and Which Should You Use? | Docukit",
+    description:
+      'What separates JPG from PNG: lossy vs lossless compression, transparency, file size, and which one to pick for photos, screenshots, logos and forms.',
+    h1: "JPG vs PNG: what's the difference and which should you use?",
+    datePublished: '2026-12-04',
+    dateModified: '2026-12-04',
+  },
 ];
 
 export const getGuideBySlug = (slug: string) => GUIDES.find((g) => g.slug === slug);

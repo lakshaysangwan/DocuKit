@@ -2,6 +2,11 @@ import { test, expect } from '@playwright/test';
 import { GUIDES } from '../../src/lib/guides';
 import { collectHeadingSkips } from './helpers/harness';
 
+const TOOL_LINKS: Record<string, string[]> = {
+  'whatsapp-view-once-vs-view-once-link': ['/view-once-image/'],
+  'jpg-vs-png': ['/convert-image/', '/png-to-jpg/', '/jpg-to-png/', '/compress-image/'],
+};
+
 for (const guide of GUIDES) {
   const route = `/guides/${guide.slug}/`;
   test.describe(`guide ${guide.slug}`, () => {
@@ -25,15 +30,18 @@ for (const guide of GUIDES) {
       const text = await page.locator('body').innerText();
       expect(text).not.toMatch(/\bfree\b/i);
       const hrefs = await page.locator('article a[href^="/"]').evaluateAll((as) => as.map((a) => a.getAttribute('href')!));
-      expect(hrefs).toContain('/view-once-image/');
+      for (const h of TOOL_LINKS[guide.slug] ?? []) expect(hrefs).toContain(h);
       for (const href of new Set(hrefs)) {
         expect((await request.get(href)).status(), href).toBe(200);
       }
     });
 
-    test('the View-Once page and the footer link to the guide', async ({ page }) => {
-      await page.goto('/view-once-image/');
-      await expect(page.getByTestId('guide-link').getByRole('link')).toHaveAttribute('href', route);
+    test('the related tool pages and the footer link to the guide', async ({ page }) => {
+      const pages = guide.slug === 'jpg-vs-png' ? ['/convert-image/', '/png-to-jpg/', '/jpg-to-png/'] : ['/view-once-image/'];
+      for (const p of pages) {
+        await page.goto(p);
+        await expect(page.getByTestId('guide-link').getByRole('link')).toHaveAttribute('href', route);
+      }
       await expect(page.locator(`footer a[href="${route}"]`)).toBeVisible();
     });
   });
