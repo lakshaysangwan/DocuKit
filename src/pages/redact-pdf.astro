@@ -8,4 +8,7 @@ const tool = getToolBySlug('redact-pdf')!;
 
 <ToolPageLayout {tool}>
   <RedactPdfTool client:idle />
+  <p class="mt-4 text-sm text-[var(--color-text-secondary)]" data-testid="guide-link">
+    Want to be sure the text is gone? <a class="underline" href="/guides/permanently-redact-pdf/">How to permanently redact a PDF and check it worked</a>.
+  </p>
 </ToolPageLayout>

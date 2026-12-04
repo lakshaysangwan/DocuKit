@@ -37,6 +37,16 @@ export const GUIDES: GuideDef[] = [
     datePublished: '2026-12-04',
     dateModified: '2026-12-04',
   },
+  {
+    slug: 'permanently-redact-pdf',
+    name: 'Permanently redact a PDF',
+    title: 'How to Permanently Redact a PDF (and Check It Worked) | Docukit',
+    description:
+      'Why a black box or highlight does not remove text from a PDF, what real redaction does, how to redact step by step, and how to check the result.',
+    h1: 'How to permanently redact a PDF (and check it worked)',
+    datePublished: '2026-12-05',
+    dateModified: '2026-12-05',
+  },
 ];
 
 export const getGuideBySlug = (slug: string) => GUIDES.find((g) => g.slug === slug);

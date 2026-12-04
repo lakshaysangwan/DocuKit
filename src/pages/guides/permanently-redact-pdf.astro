@@ -1,0 +1,131 @@
+---
+import GuideLayout from '@/components/layout/GuideLayout.astro';
+---
+
+<GuideLayout slug="permanently-redact-pdf">
+  <p>
+    To remove sensitive text from a PDF for good, the words have to be deleted from the file, not just hidden. A black
+    rectangle drawn over a name looks like redaction, but in most PDFs the name is still there underneath. This guide
+    explains the difference, how to redact properly, and how to check the result before you send the file.
+  </p>
+
+  <h2>Why a black box or highlight is not redaction</h2>
+  <p>
+    A PDF stores a page as layers of instructions: draw this text here, draw this image there. When you add a black
+    shape, a highlight or a whiteout box with an ordinary PDF editor, it is one more instruction on top. The text
+    instruction beneath it is unchanged. Anyone can still select the area and copy it, search for the words, or move
+    the box away. Changing the box colour to white, or pasting a shape over a scanned image, does not change that.
+  </p>
+
+  <h2>What proper redaction does</h2>
+  <p>
+    Proper redaction finds the content inside each marked area and deletes it from the file: the characters, and the
+    image pixels under the mark. A black box is then drawn where the content was, so readers can see something was
+    removed. After that there is nothing under the box to copy.
+  </p>
+
+  <h2>What Redact PDF does</h2>
+  <p>
+    <a href="/redact-pdf/">Redact PDF</a> uses the MuPDF library, running in your browser, so the file is not
+    uploaded. For each area you mark, it removes the text characters under the mark and the image pixels under it,
+    and it removes vector shapes (lines and filled areas) that the mark covers completely. Then it draws a black box.
+    The rest of the page keeps its text, so you can still select and search everything you did not mark. The title,
+    author, subject, keywords and creator fields of the document info are always cleared. If MuPDF cannot read a file,
+    the tool instead turns every page into an image with the marks painted black; the result is then not
+    searchable or selectable at all, and the tool tells you when this happened.
+  </p>
+
+  <h2>Step by step</h2>
+  <ol>
+    <li>Open <a href="/redact-pdf/">Redact PDF</a> and drop your PDF into the upload area. Its pages are shown.</li>
+    <li>
+      To remove every appearance of a name or number, type it into <strong>Find text to remove</strong> and press
+      <strong>Find &amp; mark all</strong>. It marks the phrase on every page, in any capitals.
+    </li>
+    <li>
+      For anything else, such as a signature, a photo or a table cell, turn on <strong>Draw marks</strong> and drag over
+      the area, or press <strong>Add mark</strong>. Select a mark to move or resize it.
+    </li>
+    <li>
+      Under <strong>Before you redact</strong>, tick <strong>Full metadata strip</strong> if you also want the XMP
+      metadata and any attached files removed, then tick the box confirming that redaction is permanent.
+    </li>
+    <li>Press <strong>Redact PDF</strong>. When it finishes, the page shown is the redacted file itself.</li>
+    <li>Check the result (below), then press <strong>Download PDF</strong>. The file is named like <em>yourfile-redacted.pdf</em>.</li>
+  </ol>
+  <p>
+    If you missed something, press <strong>Make changes</strong> to go back to your marks. Your original file is not
+    changed.
+  </p>
+
+  <h2>How to check it worked</h2>
+  <ol>
+    <li>
+      <strong>Read the tool's own check.</strong> After redacting, the tool opens the redacted file again and reports
+      whether any text is still found under your marks, and, for each phrase you searched with Find, whether it still
+      appears anywhere in the file.
+    </li>
+    <li>
+      <strong>Search the output yourself.</strong> Open the downloaded file in a PDF reader and search (Ctrl+F) for the
+      words you removed, and for variants such as a surname alone or a number without spaces. There should be no
+      matches.
+    </li>
+    <li>
+      <strong>Select all and paste.</strong> Press Ctrl+A in the PDF reader, copy, and paste into a plain text editor.
+      Read what comes out. Look for the redacted words, and for related details you forgot, such as the same name in a
+      page header.
+    </li>
+    <li>
+      <strong>Check the metadata.</strong> In your PDF reader, open the document properties and look at the title,
+      author and other fields. You can also run the file through
+      <a href="/remove-pdf-metadata/">Remove PDF Metadata</a> to see what it holds.
+    </li>
+    <li>
+      <strong>Check for other copies.</strong> Redaction changes the new file only. The original, earlier drafts, email
+      attachments and cloud copies still contain the text. Delete or replace them, and send only the redacted file.
+    </li>
+  </ol>
+
+  <h2>What Redact PDF does not remove</h2>
+  <ul>
+    <li>
+      <strong>Anything you did not mark.</strong> The tool removes only what is under a mark. The same name on another
+      page is untouched unless you marked it, or used Find &amp; mark all on it. Spelling variants need their own search.
+    </li>
+    <li>
+      <strong>Text inside a picture.</strong> A scanned page is one image. Marking over the words removes the pixels
+      under the mark, which hides them for good, but the tool does not read the picture, so it cannot find a name
+      for you. You have to mark the area yourself.
+    </li>
+    <li>
+      <strong>Other parts of the file.</strong> The tool is built to remove content under marks, the document info
+      fields, and with Full metadata strip, the XMP packet and attached files. We have not tested it against
+      bookmarks, form field values, comments, hidden layers or JavaScript, so if your file has those, check them in your
+      reader, or remove them first.
+    </li>
+    <li>
+      <strong>Other copies of the file.</strong> The original and anything you already shared are not changed.
+    </li>
+  </ul>
+
+  <h2>Questions people ask</h2>
+
+  <h3>Can I save a permanently redacted copy of a PDF?</h3>
+  <p>
+    Yes. The tool always saves a new file with <em>-redacted</em> added to the name, and leaves your original alone.
+    That is also why you must deal with the original yourself if it should not be kept.
+  </p>
+
+  <h3>Will a highlighted or whited-out PDF pass as redacted?</h3>
+  <p>
+    No. Highlights, whiteout boxes and black shapes added in a PDF editor sit on top of the text. The Edit PDF tool
+    says so itself: use Redact PDF to remove the text underneath.
+  </p>
+
+  <h3>What about redacting part of a photo or screenshot?</h3>
+  <p>
+    For an image file rather than a PDF, <a href="/black-out-image/">Blur or Black Out Part of a Photo</a> replaces the
+    covered pixels in a new image. A solid fill is the safer choice, because blur and pixelation can sometimes be
+    partly reversed.
+  </p>
+</GuideLayout>

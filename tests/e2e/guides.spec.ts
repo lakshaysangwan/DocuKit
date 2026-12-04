@@ -4,6 +4,7 @@ import { collectHeadingSkips } from './helpers/harness';
 
 const TOOL_LINKS: Record<string, string[]> = {
   'whatsapp-view-once-vs-view-once-link': ['/view-once-image/'],
+  'permanently-redact-pdf': ['/redact-pdf/', '/black-out-image/', '/remove-pdf-metadata/'],
   'jpg-vs-png': ['/convert-image/', '/png-to-jpg/', '/jpg-to-png/', '/compress-image/'],
 };
 
@@ -37,7 +38,11 @@ for (const guide of GUIDES) {
     });
 
     test('the related tool pages and the footer link to the guide', async ({ page }) => {
-      const pages = guide.slug === 'jpg-vs-png' ? ['/convert-image/', '/png-to-jpg/', '/jpg-to-png/'] : ['/view-once-image/'];
+      const GUIDE_PAGES: Record<string, string[]> = {
+        'jpg-vs-png': ['/convert-image/', '/png-to-jpg/', '/jpg-to-png/'],
+        'permanently-redact-pdf': ['/redact-pdf/'],
+      };
+      const pages = GUIDE_PAGES[guide.slug] ?? ['/view-once-image/'];
       for (const p of pages) {
         await page.goto(p);
         await expect(page.getByTestId('guide-link').getByRole('link')).toHaveAttribute('href', route);
