@@ -22,6 +22,8 @@ export interface OutputPagePreviewProps {
   pageH: number;
   /** Where the content is drawn on the page, from the tool's layout function. */
   draw: OutputRect;
+  /** When set, the content is shown only inside this rectangle (points), as a PDF clip does. */
+  clip?: OutputRect;
   /** What is drawn there. It is stretched to fill `draw` exactly, as the PDF does. */
   children: ReactNode;
   /** Show dashed guides at these margins (points). */
@@ -51,6 +53,7 @@ export default function OutputPagePreview({
   pageW,
   pageH,
   draw,
+  clip,
   children,
   margins,
   className,
@@ -66,16 +69,26 @@ export default function OutputPagePreview({
       style={{ aspectRatio: `${pageW} / ${pageH}`, ...style }}
     >
       <div
-        data-testid="output-page-content"
-        className="absolute"
-        style={{
-          left: percent(draw.x, pageW),
-          bottom: percent(draw.y, pageH),
-          width: percent(draw.w, pageW),
-          height: percent(draw.h, pageH),
-        }}
+        data-testid={clip ? 'output-page-clip' : undefined}
+        className={clip ? 'absolute overflow-hidden' : 'contents'}
+        style={
+          clip
+            ? { left: percent(clip.x, pageW), bottom: percent(clip.y, pageH), width: percent(clip.w, pageW), height: percent(clip.h, pageH) }
+            : undefined
+        }
       >
-        {children}
+        <div
+          data-testid="output-page-content"
+          className="absolute"
+          style={{
+            left: clip ? percent(draw.x - clip.x, clip.w) : percent(draw.x, pageW),
+            bottom: clip ? percent(draw.y - clip.y, clip.h) : percent(draw.y, pageH),
+            width: clip ? percent(draw.w, clip.w) : percent(draw.w, pageW),
+            height: clip ? percent(draw.h, clip.h) : percent(draw.h, pageH),
+          }}
+        >
+          {children}
+        </div>
       </div>
       {guides && (
         <div

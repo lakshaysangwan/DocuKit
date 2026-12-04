@@ -29,8 +29,10 @@ export interface Margins {
 export interface ImagePageLayout {
   pageW: number;
   pageH: number;
-  /** Where the image is drawn. It may extend past the page; the page clips it. */
+  /** Where the image is drawn. For "cover" it extends past `box`, and `clip` cuts it back. */
   draw: Rect;
+  /** Set for "cover": the image is shown only inside this rectangle, so it never reaches the margins. */
+  clip?: Rect;
   /** The area inside the margins that the image was fitted to. */
   box: Rect;
 }
@@ -151,7 +153,7 @@ export function marginsFor(options: ImagesToPdfOptions): Margins {
  *                 ("center" is an older name for the same thing; the tool no
  *                 longer offers it separately)
  *   cover         the smallest size that covers the area inside the margins,
- *                 centred; it runs over the margins and is cut at the page edge
+ *                 centred, then cut at the margins: `clip` is the area inside them
  *   stretch       exactly the area inside the margins, proportions not kept
  */
 export function layoutImagePage(
@@ -182,6 +184,7 @@ export function layoutImagePage(
     pageH,
     draw: { x: left + (availW - w) / 2, y: bottom + (availH - h) / 2, w, h },
     box,
+    ...(options.placement === 'cover' ? { clip: { ...box } } : {}),
   };
 }
 

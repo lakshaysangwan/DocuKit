@@ -501,7 +501,7 @@ async function imagesToPdf(
   options: ImagesToPdfOptions,
   sendProgress: (pct: number, label?: string) => void
 ): Promise<ArrayBuffer> {
-  const { PDFDocument, rgb } = await import('pdf-lib');
+  const { PDFDocument, rgb, pushGraphicsState, popGraphicsState, rectangle, clip: clipPath, endPath } = await import('pdf-lib');
 
   sendProgress(5, 'Creating PDF…');
   const doc = await PDFDocument.create();
@@ -522,7 +522,7 @@ async function imagesToPdf(
     }
 
     // The geometry is shared with the on-screen preview, so the two cannot disagree.
-    const { pageW, pageH, draw } = layoutImagePage({ width: image.width, height: image.height, dpi: dpis?.[i] }, options);
+    const { pageW, pageH, draw, clip } = layoutImagePage({ width: image.width, height: image.height, dpi: dpis?.[i] }, options);
     const page = doc.addPage([pageW, pageH]);
 
     if (options.backgroundColor) {
@@ -530,7 +530,10 @@ async function imagesToPdf(
       page.drawRectangle({ x: 0, y: 0, width: pageW, height: pageH, color: rgb(r, g, b) });
     }
 
+    // "Cover" is cut at the margins, not at the page edge.
+    if (clip) page.pushOperators(pushGraphicsState(), rectangle(clip.x, clip.y, clip.w, clip.h), clipPath(), endPath());
     page.drawImage(image, { x: draw.x, y: draw.y, width: draw.w, height: draw.h });
+    if (clip) page.pushOperators(popGraphicsState());
   }
 
   sendProgress(95, 'Saving…');

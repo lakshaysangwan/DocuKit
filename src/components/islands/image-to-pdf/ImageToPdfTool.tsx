@@ -67,7 +67,14 @@ const ORIENTATION_CAPTION: Record<Orientation, string> = {
 const PLACEMENT_NOTE: Record<Placement, string> = {
   fit: 'The whole image, as large as fits inside the margins, in the middle of the page.',
   stretch: 'Stretched to fill the area inside the margins. The image’s proportions are not kept.',
-  cover: 'Fills the area inside the margins and runs over them; whatever passes the page edge is cut off.',
+  cover: 'Fills the whole area inside the margins; whatever does not fit there is cut off at the margins.',
+};
+
+/** The words on each placement button. Cover says where it stops. */
+const PLACEMENT_LABEL: Record<Placement, string> = {
+  fit: 'fit',
+  stretch: 'stretch',
+  cover: 'cover (cut at margins)',
 };
 
 const OUTPUT_NAME = 'images.pdf';
@@ -359,6 +366,7 @@ export default function ImageToPdfTool() {
         pageW={layout.pageW}
         pageH={layout.pageH}
         draw={layout.draw}
+        clip={layout.clip}
         margins={guides}
         className="w-full"
       >
@@ -499,7 +507,7 @@ export default function ImageToPdfTool() {
                 data-testid={`i2p-placement-${p}`}
                 className={cn(optionButton(placement === p), 'capitalize')}
               >
-                {p}
+                {PLACEMENT_LABEL[p]}
               </button>
             ))}
           </div>

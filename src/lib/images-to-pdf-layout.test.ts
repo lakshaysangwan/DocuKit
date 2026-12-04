@@ -201,13 +201,17 @@ describe('layoutImagePage — what each option means', () => {
     expect(draw.w / draw.h).toBeCloseTo(1200 / 800, 10);
   });
 
-  it('cover fills the area inside the margins and runs past it on the other axis', () => {
-    // A portrait sheet, so the landscape image overflows it sideways.
-    const { draw, box, pageW } = layoutImagePage(landscape, options({ placement: 'cover', orientation: 'portrait' }));
+  it('cover fills the area inside the margins and is cut at the margins, not the page edge', () => {
+    // A portrait sheet, so the landscape image overflows the area sideways.
+    const { draw, box, clip } = layoutImagePage(landscape, options({ placement: 'cover', orientation: 'portrait' }));
     expect(draw.h).toBeCloseTo(box.h, 10);
-    expect(draw.w).toBeGreaterThan(pageW); // wider than the page itself: the page edge cuts it
-    expect(draw.x).toBeLessThan(0);
+    expect(draw.w).toBeGreaterThan(box.w); // wider than the area inside the margins...
+    expect(clip).toEqual(box); // ...so it is cut back to that area
     expect(draw.w / draw.h).toBeCloseTo(1200 / 800, 10);
+  });
+
+  it('only cover has a clip', () => {
+    for (const placement of ['fit', 'stretch'] as const) expect(layoutImagePage(landscape, options({ placement })).clip).toBeUndefined();
   });
 
   it('stretch is exactly the area inside the margins', () => {

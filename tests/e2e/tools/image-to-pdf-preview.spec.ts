@@ -84,11 +84,11 @@ test.describe('Image to PDF — the preview is the file', () => {
       },
     },
     {
-      name: 'Letter, Landscape, Cover — runs over the margins and is cut at the page edge',
+      name: 'Letter, Landscape, Cover — scaled past the margins, then cut at the margins',
       set: async (page) => {
         await page.getByRole('button', { name: 'Letter' }).click();
         await page.getByTestId('i2p-orientation-landscape').click();
-        await page.getByRole('button', { name: 'cover', exact: true }).click();
+        await page.getByTestId('i2p-placement-cover').click();
       },
       check: (pages) => {
         expect(pages.every((p) => p.pageW === 792 && p.pageH === 612)).toBe(true);
@@ -147,7 +147,7 @@ test.describe('Image to PDF — the preview is the file', () => {
       name: 'Fit Image with margins and Cover set beforehand — still exactly the image',
       set: async (page) => {
         await page.getByLabel(/left margin/i).fill('40');
-        await page.getByRole('button', { name: 'cover', exact: true }).click();
+        await page.getByTestId('i2p-placement-cover').click();
         await page.getByRole('button', { name: 'Fit Image' }).click();
       },
       check: (pages) => {

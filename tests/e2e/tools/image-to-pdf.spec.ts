@@ -6,6 +6,7 @@ import {
   expectDownload,
   assertPdf,
   countPdfPages,
+  readPdfContentStreams,
 } from '../helpers/harness';
 
 /**
@@ -74,12 +75,51 @@ test.describe('Image to PDF', () => {
     await page.goto('/image-to-pdf');
     await addFilesAndWait(page, [FIXTURE.jpg, FIXTURE.jpg2], 2);
     await page.getByRole('button', { name: 'Letter' }).click();
-    await page.getByRole('button', { name: 'cover', exact: true }).click();
+    await page.getByTestId('i2p-placement-cover').click();
 
     await page.getByTestId('tool-action').click();
     await expect(page.getByTestId('download-button')).toBeVisible({ timeout: 45_000 });
     const { bytes } = await expectDownload(page, () => page.getByTestId('download-button').click());
     assertPdf(bytes);
     expect(countPdfPages(bytes)).toBe(2);
+  });
+
+  test('Cover stops at the margins: the downloaded file clips the image to the area inside them', async ({ page }) => {
+    await page.goto('/image-to-pdf');
+    // A 3:2 landscape photo on a portrait Letter page overflows the area sideways.
+    await addFilesAndWait(page, [FIXTURE.jpg], 1);
+    await page.getByRole('button', { name: 'Letter' }).click();
+    await page.getByTestId('i2p-orientation-portrait').click();
+    await page.getByTestId('i2p-placement-cover').click();
+    await expect(page.getByTestId('i2p-placement-cover')).toContainText('cut at margins');
+    await expect(page.getByTestId('i2p-placement-note')).toContainText('cut off at the margins');
+
+    await page.getByTestId('tool-action').click();
+    await expect(page.getByTestId('download-button')).toBeVisible({ timeout: 45_000 });
+    const { bytes } = await expectDownload(page, () => page.getByTestId('download-button').click());
+    assertPdf(bytes);
+
+    const content = (await readPdfContentStreams(bytes)).join('\n');
+    const NUM = '(-?[\\d.]+)';
+    const clip = content.match(new RegExp(`${NUM} ${NUM} ${NUM} ${NUM} re\\s+W\\s+n`));
+    expect(clip, 'the image is drawn inside a clip rectangle').not.toBeNull();
+    const [cx, cy, cw, ch] = clip!.slice(1, 5).map(Number);
+    const margin = 10 * (72 / 25.4); // the default 10 mm
+    expect(cx).toBeCloseTo(margin, 1);
+    expect(cy).toBeCloseTo(margin, 1);
+    expect(cx + cw).toBeCloseTo(612 - margin, 1);
+    expect(cy + ch).toBeCloseTo(792 - margin, 1);
+
+    // The clip comes before the image is painted, and the image covers all of it.
+    const draw = content.match(
+      new RegExp(`1 0 0 1 ${NUM} ${NUM} cm\\s+1 0 0 1 0 0 cm\\s+${NUM} 0 0 ${NUM} 0 0 cm\\s+1 0 0 1 0 0 cm\\s+/\\S+ Do`),
+    );
+    expect(draw, 'the image draw should be readable from the content stream').not.toBeNull();
+    expect(content.indexOf(' re')).toBeLessThan(content.indexOf(' Do'));
+    const [dx, dy, dw, dh] = draw!.slice(1, 5).map(Number);
+    expect(dx).toBeLessThanOrEqual(cx + 0.01);
+    expect(dy).toBeLessThanOrEqual(cy + 0.01);
+    expect(dx + dw).toBeGreaterThanOrEqual(cx + cw - 0.01);
+    expect(dy + dh).toBeGreaterThanOrEqual(cy + ch - 0.01);
   });
 });
