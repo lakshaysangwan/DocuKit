@@ -4,6 +4,15 @@ import { PRIORITY_BACKGROUND, PRIORITY_NEAR, PRIORITY_VISIBLE } from '@/lib/pdf/
 /** How far outside the scroll area a page counts as "near": about a screen or two. */
 export const NEAR_MARGIN_PX = 900;
 
+/** The nearest ancestor that scrolls, or null (the page itself). A margin only reaches past a scroller when it is the observer's root. */
+function scrollParent(el: Element): Element | null {
+  for (let p = el.parentElement; p; p = p.parentElement) {
+    const { overflowY } = getComputedStyle(p);
+    if (overflowY === 'auto' || overflowY === 'scroll') return p;
+  }
+  return null;
+}
+
 export interface NearViewport {
   /** Pass to the element's `ref`. */
   ref: (el: Element | null) => void;
@@ -27,16 +36,20 @@ export function useNearViewport(): NearViewport {
 
   useEffect(() => {
     if (!el || !supported) return;
+    const root = scrollParent(el);
     const nearObs = new IntersectionObserver(
       (entries) => {
         if (entries.some((e) => e.isIntersecting)) setNear(true);
       },
-      { rootMargin: `${NEAR_MARGIN_PX}px 0px` },
+      { root, rootMargin: `${NEAR_MARGIN_PX}px 0px` },
     );
-    const visibleObs = new IntersectionObserver((entries) => {
-      const last = entries[entries.length - 1];
-      if (last) setOnScreen(last.isIntersecting);
-    });
+    const visibleObs = new IntersectionObserver(
+      (entries) => {
+        const last = entries[entries.length - 1];
+        if (last) setOnScreen(last.isIntersecting);
+      },
+      { root },
+    );
     nearObs.observe(el);
     visibleObs.observe(el);
     return () => {
