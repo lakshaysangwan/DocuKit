@@ -1,2 +1,3 @@
-# Redirects and rewrites are handled by Pages Functions (functions/ directory).
-# This file is kept intentionally empty.
+# Dynamic routes (/view/, /note/, /api/) are Pages Functions (functions/ directory).
+# /sitemap.xml is the name crawlers try first; the real file is the index.
+/sitemap.xml /sitemap-index.xml 301

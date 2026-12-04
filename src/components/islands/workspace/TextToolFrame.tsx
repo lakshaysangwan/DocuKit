@@ -1,4 +1,4 @@
-import { useId, useRef, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import StepPrompt, { type PromptTone } from './StepPrompt';
 
 /**
@@ -59,6 +59,30 @@ export default function TextToolFrame({
   const controlsId = useId();
   const inputRef = useRef<HTMLDivElement>(null);
   const controlsRef = useRef<HTMLDivElement>(null);
+  const frameRef = useRef<HTMLElement>(null);
+  const [hydrated, setHydrated] = useState(false);
+
+  // The text boxes are in the static HTML, so someone can type in them before
+  // this island has loaded. React starts from empty state and would never hear
+  // about that text (the counter stays at 0 and the action stays disabled).
+  // Hand whatever is already in a box to its own onChange, once, on mount.
+  useEffect(() => {
+    const boxes = frameRef.current?.querySelectorAll<HTMLTextAreaElement | HTMLInputElement>(
+      'textarea, input:not([type]), input[type="text"], input[type="password"]',
+    );
+    boxes?.forEach((box) => {
+      const typed = box.value;
+      if (!typed) return;
+      // React already recorded this value when it hydrated, so a plain input
+      // event would look like "no change". Writing through the element resets
+      // React's record; the native setter then puts the text back unseen.
+      box.value = '';
+      const proto = box instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+      Object.getOwnPropertyDescriptor(proto, 'value')?.set?.call(box, typed);
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    setHydrated(true);
+  }, []);
 
   const skipTo = (ref: typeof inputRef) => (e: MouseEvent) => {
     e.preventDefault();
@@ -69,8 +93,10 @@ export default function TextToolFrame({
     <div data-testid={testId} className="flex flex-col gap-5">
       {banner}
       <section
+        ref={frameRef}
         aria-label={label}
         data-testid="text-frame"
+        data-hydrated={hydrated ? 'true' : undefined}
         className="overflow-clip rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]"
       >
         <div className="flex gap-3 px-3 pt-1 empty:hidden sm:px-4">
