@@ -74,6 +74,11 @@ E2E_BASE_URL=http://localhost:4322 npx playwright test <specs> --project=chromiu
 - Always test against the **production build via `serve-dist.mjs`**, not `astro dev`: it applies
   `dist/_headers`, so a CSP that breaks a tool breaks the test. (That is how the HEIC regression was
   eventually caught.)
+- **Push only what CI will pass** (Lakshay, 2026-12-04: "only push if builds gonna succeed"). The gate
+  includes CI's own last step, `npm audit --audit-level=critical`, and before every push the coordinator
+  checks `gh run list --branch main --limit 3` is green. CI went red on every push from `a46305a`
+  (2026-12-04) because a critical advisory for `cross-spawn` (dev-only: ESLint, unused `@vite-pwa/astro`)
+  was published — not our code; fixed by a lock-file-only update (`npm audit fix --package-lock-only`).
 - **Pre-push gate**, run by a verify agent from a clean worktree of the exact commit: the whole
   non-visual suite on Chromium (`--grep-invert "visual regression"`), plus `tests/e2e/tools
   tests/e2e/guards tests/e2e/xbrowser tests/e2e/ux` on Firefox and WebKit, plus the `mobile` project,
@@ -260,7 +265,9 @@ Opens Once (`f3f4f75`) — both logged in `WORKLOG.md`.
 | G2 | Built: **`f61d13b`** on `3a20912` (new batch 2 tip) — `/guides/jpg-vs-png/` (~850 words; measured on two synthetic 1200×800 images with Sharp q85: photo-like PNG ~2,700 KB vs JPG ~140 KB, text-on-flat PNG 104 KB vs JPG 96 KB; links Convert Image, PNG→JPG, JPG→PNG, Compress Image, which link back). No FAQPage JSON-LD. 1190 unit, 250 Chromium | Built |
 | V6b | Done: **`e37b63a`** on `f0d1d0d` — 19 changes (13 naturalness/register, 3 meaning e.g. "the stored copy is deleted" not "the link", 2 digits, 1 search phrase «یک بار مصرف» in 7 places); no overclaims, no «رایگان»; verdict fit to publish; style doubts noted in `docs/i18n/fa-view-once-review.md`. Ships with the next batch | Done |
 | Ship plan | M1 (gating) → L1 (light gate) → one big batch: rebase batch 1 `fa134d2` + V6 (`f0d1d0d`, `e37b63a`) + batch 2 chain (V3 … B6, fact-check `3a20912`, G2 `f61d13b` — still based on the pre-rebase `1b765fb`, so `rebase --onto`) onto main → one full gate → push → live checks | Plan |
-| M3a | Offline honesty for View-Once / One-Time Note + sticky action bar in `TextToolFrame`; agent building on origin/main in `docukit-wt/m3a` | Building |
+| M3a | Built: **`b1ea1e4`** on origin/main — View-Once / One-Time Note offline control: "Make this page load offline (≈N MB)" → "The page loads offline. Creating or opening a link needs a connection." (`needsConnection` prop; privacy page matches); `TextToolFrame` action slot sticky at the viewport bottom (`overflow-clip`). Chromium 399, text-contract + note 66 on four engines. Gate together with L1 (both on main) | Built |
+| CI1b audit fix | **First in line.** CI's audit step fails on `cross-spawn` 7.0.6 (critical, GHSA-ghv9-86vm-4v8m / GHSA-m6qr-m48x-3xhh; dev-only). Lock-file-only update in its own worktree, check `npm audit --audit-level=critical` passes and `npm ci` works, push to main, confirm CI green — before M1 is pushed | Next free slot |
+| M2 | Agent building on M1 (`ea7a2d5`) in `docukit-wt/m2`: files picked before hydration, 44 px targets on coarse pointers, tablet breakpoint / Fit width, One-Time Note offline banner check | Building |
 | Batch 1 | N6 + N7 + D1 + V2/V4/V5 as **`fa134d2`** on `task/v2-view-once-growth` (14 commits on `f3f4f75`). Its gate was stopped by the node_modules incident (below) — **restart the full gate** in `docukit-wt/verify-batch`, then push and a live check per feature (V4's preview card can only be checked live) |
 | V7 Several files in one View-Once link | Started on `fa134d2` in `docukit-wt/v7`, stopped by the incident with no commit — restart (the worktree may hold partial work: have the new agent look first) |
 | Batch 2 | V3 guide `708d3d8` + B7 phone pages `9c3d52d` + B6 Signature to Transparent PNG `1940d52` (one chain on top of `fa134d2`) — rebase onto main after batch 1, one gate |
