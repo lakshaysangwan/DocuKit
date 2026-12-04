@@ -49,6 +49,13 @@ test.describe('One-Time Note', () => {
     expect(diag.allErrors, `errors: ${diag.allErrors.join(' | ')}`).toEqual([]);
   });
 
+  test('after the link is made, the sender is told not to open it to test', async ({ page }) => {
+    await openNote(page, NOTE);
+    await expect(page.getByTestId('sender-tip')).toHaveCount(0);
+    await createLink(page);
+    await expect(page.getByTestId('sender-tip')).toHaveText(/Tell them: it opens once, so don.t open it yourself to test./);
+  });
+
   test('the server receives only ciphertext and the expiry; the link decrypts to the exact text', async ({ page }) => {
     const all: { url: string; headers: Record<string, string>; body: Buffer | null }[] = [];
     page.on('request', async (req) => all.push({ url: req.url(), headers: req.headers(), body: req.postDataBuffer() }));

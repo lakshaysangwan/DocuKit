@@ -341,6 +341,9 @@ export default function OneTimeNoteTool({ initialTtl = DEFAULT_TTL, askPassword 
               onFocus={(e) => e.target.select()}
               className="h-11 w-full min-w-0 rounded-lg border border-[var(--color-border)] bg-[var(--color-background)] px-3 font-mono text-xs text-[var(--color-text-primary)] outline-none focus:border-[var(--color-primary)]"
             />
+            <p data-testid="sender-tip" className="text-sm font-medium text-[var(--color-text-primary)]">
+              Tell them: it opens once, so don&rsquo;t open it yourself to test.
+            </p>
             {copyFailed && (
               <p data-testid="copy-failed" role="alert" className="text-xs font-medium text-[var(--color-error)]">
                 This browser did not allow copying. The link is selected above: copy it with Ctrl+C (⌘C on a Mac), or

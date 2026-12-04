@@ -102,6 +102,14 @@ test.describe('View-Once Image', () => {
     }
   });
 
+  test('after the link is made, the sender is told not to open it to test', async ({ page }) => {
+    await openViewOnce(page, FIXTURE.jpg);
+    await expect(page.getByTestId('sender-tip')).toHaveCount(0);
+    await createLink(page);
+    await expect(page.getByTestId('sender-tip')).toHaveText(/Tell them: it opens once, so don.t open it yourself to test./);
+    await expect(page.getByTestId('download-button')).toBeVisible();
+  });
+
   test('Copy link puts the link on the clipboard', async ({ page, browserName, context }) => {
     test.skip(browserName !== 'chromium', 'reading the clipboard back needs the Chromium permission');
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
