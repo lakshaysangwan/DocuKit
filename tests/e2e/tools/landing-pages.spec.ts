@@ -207,8 +207,9 @@ test.describe('Landing pages — View-Once presets', () => {
   test('the ID photo page opens on the password step and links to hiding digits and the ID watermark', async ({ page }) => {
     await openViewOnce(page, FIXTURE.png, '/one-time-id-photo-link/');
     await expect(page.getByTestId('step-prompt')).toContainText('Choose a password');
-    await expect(page.getByRole('link', { name: 'Hide the digits first' })).toHaveAttribute('href', '/black-out-image/');
-    await expect(page.getByRole('link', { name: 'Watermark an ID Copy' })).toHaveAttribute('href', '/watermark-id-copy/');
+    const note = page.getByTestId('hide-digits-note');
+    await expect(note.getByRole('link', { name: 'Hide the digits first' })).toHaveAttribute('href', '/black-out-image/');
+    await expect(note.getByRole('link', { name: 'Watermark an ID Copy' })).toHaveAttribute('href', '/watermark-id-copy/');
   });
 
   test('the new View-Once task pages are listed under the base tool and in the footer', async ({ page }) => {
