@@ -491,7 +491,7 @@ export const TOOLS: ToolDef[] = [
     wasmDeps: ['pdf-lib'],
     faqs: [
       { q: 'What position options are available?', a: 'Bottom centre (default), bottom left, bottom right, top centre, top left and top right, each with an adjustable distance from the edges in millimetres.' },
-      { q: 'What number formats are supported?', a: '"1", "Page 1", "Page 1 of N", "1/N", Roman numerals (i, ii, iii), and alphabetic (a, b, c).' },
+      { q: 'What number formats are supported?', a: '"1", "Page 1", "Page 1 of N", "1/N" (N is the last number printed, so starting at 3 on a 5-page file reads "Page 7 of 7"), Roman numerals (i, ii, iii), and alphabetic (a, b, c).' },
       { q: 'Can I skip the first few pages (e.g., cover and table of contents)?', a: 'Yes — set "Skip first N pages". Those pages get no number, and the next page gets your starting number.' },
       { q: 'Does it handle mixed page sizes and rotated pages correctly?', a: 'Yes — the number is placed on each page by that page\'s own size as you see it, so on a rotated scan it sits upright at the bottom (or top) of the page as displayed.' },
     ],

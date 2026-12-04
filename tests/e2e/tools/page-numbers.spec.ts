@@ -29,6 +29,19 @@ test.describe('Add Page Numbers', () => {
     expect(diag.allErrors, `errors: ${diag.allErrors.join(' | ')}`).toEqual([]);
   });
 
+  test('"Page X of N" ends on the last number printed when numbering starts at 3', async ({ page }) => {
+    await openPageNumbers(page, FIXTURE.pdf5page);
+    await page.getByLabel('Start number').fill('3');
+
+    const bytes = await numberAndDownload(page);
+    assertPdf(bytes);
+    expect(countPdfPages(bytes)).toBe(5);
+    expect(await extractPdfText(bytes, 0)).toContain('Page 3 of 7');
+    const last = await extractPdfText(bytes, 4);
+    expect(last).toContain('Page 7 of 7');
+    expect(last).not.toContain('of 5');
+  });
+
   test('honors position, format, start number and skip options', async ({ page }) => {
     await openPageNumbers(page, FIXTURE.pdf5page);
 

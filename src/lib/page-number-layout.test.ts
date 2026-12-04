@@ -55,6 +55,12 @@ describe('pageNumberText — numbering as the tool has always done it', () => {
     });
   }
 
+  it('"of N" is the last number printed when numbering starts above 1', () => {
+    const o = opts({ format: 'page-n-of-total', startNumber: 3 });
+    expect([0, 4].map((i) => pageNumberText(i, 5, o))).toEqual(['Page 3 of 7', 'Page 7 of 7']);
+    expect(pageNumberText(4, 5, opts({ format: 'n-of-total', startNumber: 3, skipFirstN: 1 }))).toBe('6/6');
+  });
+
   it('larger numbers', () => {
     expect(pageNumberText(0, 1, opts({ format: 'roman', startNumber: 1994 }))).toBe('mcmxciv');
     expect(pageNumberText(0, 1, opts({ format: 'alpha', startNumber: 27 }))).toBe('aa');
@@ -67,9 +73,9 @@ describe('pageNumberText — numbering as the tool has always done it', () => {
     expect(numberedPageCount(5, o)).toBe(3);
   });
 
-  it('start number shifts every number; "of N" is not shifted (pinned)', () => {
+  it('start number shifts every number, and "of N" is the last number printed', () => {
     const o = opts({ startNumber: 3 });
-    expect([0, 4].map((i) => pageNumberText(i, 5, o))).toEqual(['Page 3 of 5', 'Page 7 of 5']);
+    expect([0, 4].map((i) => pageNumberText(i, 5, o))).toEqual(['Page 3 of 7', 'Page 7 of 7']);
     expect(pageNumberText(2, 5, opts({ startNumber: 10, skipFirstN: 1, format: 'n' }))).toBe('11');
   });
 

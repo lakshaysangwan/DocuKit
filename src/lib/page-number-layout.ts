@@ -131,8 +131,10 @@ export function pageNumberText(
 ): string | null {
   const skip = whole(options.skipFirstN, 0);
   if (pageIndex < skip || pageIndex >= pageCount) return null;
-  const num = pageIndex - skip + whole(options.startNumber, 1);
-  const total = pageCount - skip;
+  const start = whole(options.startNumber, 1);
+  const num = pageIndex - skip + start;
+  // "of N" is the last number printed, so starting at 3 on 5 pages reads "Page 7 of 7".
+  const total = pageCount - skip + start - 1;
   switch (options.format) {
     case 'page-n':
       return `Page ${num}`;

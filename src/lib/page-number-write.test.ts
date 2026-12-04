@@ -128,8 +128,8 @@ describe('writePageNumbers — content', () => {
     });
     expect(streamsOf(doc, 0)).toEqual(before);
     expect(frames(streamsOf(doc, 1).join('\n'))).toEqual([]);
-    expect(frames(streamsOf(doc, 2).join('\n')).map((f) => f.text)).toEqual(['5/2']);
-    expect(frames(streamsOf(doc, 3).join('\n')).map((f) => f.text)).toEqual(['6/2']);
+    expect(frames(streamsOf(doc, 2).join('\n')).map((f) => f.text)).toEqual(['5/6']);
+    expect(frames(streamsOf(doc, 3).join('\n')).map((f) => f.text)).toEqual(['6/6']);
     expect(streamsOf(doc, 3).join('\n')).toContain('0.8 0 0 rg');
     const saved = Buffer.from(await doc.save({ useObjectStreams: false })).toString('latin1');
     expect(saved).toContain('/Courier');
