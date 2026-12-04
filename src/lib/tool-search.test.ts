@@ -195,6 +195,9 @@ describe('search keywords', () => {
       'remove metadata from pdf': 'remove-pdf-metadata',
       'pdf author': 'remove-author-from-pdf', // the task page is named for it
       'remove location from photo': 'remove-photo-location',
+      'signature transparent background': 'signature-to-transparent-png',
+      'make signature png': 'signature-to-transparent-png',
+      'remove background from signature': 'signature-to-transparent-png',
       blur: 'black-out-image',
       pixelate: 'black-out-image',
     };

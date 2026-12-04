@@ -245,6 +245,17 @@ export const COVERAGE: Record<string, Record<string, Coverage>> = {
     'Batch cleaning: separate downloads or one ZIP': C([T('remove-photo-location')], 'three photos of different formats download as separate files and as clean-photos.zip, with the -clean names and no metadata in any; two photos with the same name are both kept'),
     'Nothing uploaded: cleaned in your browser': C([T('remove-photo-location')], 'every request made while cleaning is recorded; none leaves the page origin and none carries a body'),
   },
+  'signature-to-transparent-png': {
+    'Takes the paper out of a photo or scan: the background becomes transparent': CU(['src/lib/sign/signature-extract.test.ts'], 'the extraction is unit-tested (uneven light, yellow paper, noise, specks); the spec reads the downloaded PNG on a seeded photo: the corners and every pixel more than 10 px from the strokes have alpha 0', [T('signature-png')]),
+    'Cropped to the ink': C([T('signature-png')], 'the downloaded PNG is within 8 px of the ink box plus its margin in both directions, and far smaller than the photo'),
+    'Sensitivity slider to drop marks or keep faint ink': CU(['src/lib/sign/signature-extract.test.ts'], 'the threshold moving with sensitivity is unit-tested; the spec drives the slider to 0 and checks the preview and action stay consistent (the ink-found and no-ink states)', [T('signature-png')]),
+    'Keep the ink colour or make it black': C([T('signature-png')], 'the default PNG has dark blue opaque ink along the stroke and in the dot; with Make ink black every opaque pixel is black (max channel under 40)'),
+    'Before and after on a checkerboard': P([T('signature-png')], 'the spec checks the result opens the before/after comparison; the checkerboard itself is a background style not read by a test'),
+    'Accepts JPEG, PNG, WebP, HEIC, GIF, BMP and AVIF': P([T('signature-png')], 'a JPEG, the checked-in iPhone HEIC (600 × 400) and a sideways JPEG (read upright, 800 × 1200) are added; the other types share the decoder with Sign PDF and are not added here'),
+    'Saved as a new PNG with no photo metadata': C([T('signature-png')], 'the downloaded file is a PNG whose chunks are only picture chunks: no text, EXIF, time or ICC chunks, and no "Exif" bytes'),
+    'Works best on dark ink on plain, light paper': C([T('signature-png')], 'the page says so before a photo is added and next to the preview'),
+    'Nothing uploaded: done in your browser': C([T('signature-png')], 'every request made while a photo is cleaned and the PNG made is a GET to the page origin with no body'),
+  },
   'black-out-image': {
     'Draw boxes with a mouse, finger or pen': C([T('black-out-image')], 'boxes are drawn by mouse, touch and pen pointer events and the downloaded file is covered where each was drawn; with Draw boxes switched off the page scrolls instead'),
     'Move, resize and delete boxes, with the keyboard too': C([T('black-out-image')], 'a box is moved and resized with the keyboard and the downloaded file is covered at the new place, not the old one; a removed box leaves the file uncovered'),

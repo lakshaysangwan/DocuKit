@@ -23,6 +23,7 @@ import { openViewOnce } from '../helpers/view-once';
 import { readFileSync } from 'node:fs';
 import { openBlackOut, drawBox } from '../helpers/black-out-image';
 import { openRemoveLocation } from '../helpers/remove-photo-location';
+import { openSignaturePng } from '../helpers/signature-png';
 import { openRemoveMetadata } from '../helpers/remove-pdf-metadata';
 
 /**
@@ -323,5 +324,12 @@ export const MIGRATED: MigratedTool[] = [
     enter: async (page) => {
       await openViewOnce(page, FIXTURE.jpg);
     },
+  },
+  {
+    // An image tool whose action is available once the paper has been taken
+    // out of the photo, which `enter` waits for, so there is no `makeReady`.
+    slug: 'signature-to-transparent-png',
+    name: 'Signature to Transparent PNG',
+    enter: (page) => openSignaturePng(page, FIXTURE.signPhoto),
   },
 ];

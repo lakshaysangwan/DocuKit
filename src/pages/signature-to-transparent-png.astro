@@ -1,0 +1,11 @@
+---
+import ToolPageLayout from '@/components/tool-page/ToolPageLayout.astro';
+import SignaturePngTool from '@/components/islands/signature-png/SignaturePngTool';
+import { getToolBySlug } from '@/lib/tools-registry';
+
+const tool = getToolBySlug('signature-to-transparent-png')!;
+---
+
+<ToolPageLayout {tool}>
+  <SignaturePngTool client:idle />
+</ToolPageLayout>

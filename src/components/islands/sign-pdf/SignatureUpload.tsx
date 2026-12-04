@@ -1,8 +1,8 @@
 import { forwardRef, useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import DropZone from '@/components/islands/shared/DropZone';
 import { cn } from '@/lib/utils';
+import { CHECKERBOARD, useInkExtraction } from '@/components/islands/signature-photo/use-ink-extraction';
 import { PDF_IMAGE_ACCEPT } from '@/lib/image-for-pdf';
-import type { RgbaImage } from '@/lib/sign/signature-extract';
 import {
   InkExtractor,
   readSignaturePhoto,
@@ -42,13 +42,6 @@ const segment = (on: boolean) =>
       : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]',
   );
 
-/** A checkerboard behind the preview, so what is transparent shows as transparent. */
-const CHECKERBOARD = {
-  backgroundColor: '#ffffff',
-  backgroundImage: 'repeating-conic-gradient(#e4e4e7 0% 25%, #ffffff 0% 50%)',
-  backgroundSize: '16px 16px',
-};
-
 /**
  * Upload a photo or scan of a signature. By default the paper is taken out and
  * the picture cropped to the ink (in a worker, in this browser), shown on a
@@ -61,11 +54,8 @@ const SignatureUpload = forwardRef<SignatureUploadHandle, SignatureUploadProps>(
   const [cleaned, setCleaned] = useState(true);
   const [sensitivity, setSensitivity] = useState(50);
   const [black, setBlack] = useState(false);
-  const [ink, setInk] = useState<RgbaImage | null>(null);
-  /** The settings the shown ink was made with, e.g. "50" or "70-black". */
-  const [inkFor, setInkFor] = useState('');
-  const [working, setWorking] = useState(false);
   const extractor = useRef<InkExtractor | null>(null);
+  const { ink, inkFor, working, setInk, setWorking } = useInkExtraction(extractor, photo, cleaned, { sensitivity, black });
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sliderHint = useId();
   const onStatusRef = useRef(onStatus);
@@ -97,46 +87,6 @@ const SignatureUpload = forwardRef<SignatureUploadHandle, SignatureUploadProps>(
       setReading(false);
     }
   };
-
-  // A new picture starts a new generation: answers for the old one are dropped.
-  // (Declared first, so it runs before the cleaning effect below.)
-  const generation = useRef(0);
-  const queued = useRef<{ sensitivity: number; black: boolean } | null>(null);
-  useEffect(() => {
-    generation.current++;
-    queued.current = null;
-  }, [photo]);
-
-  // Clean the picture again whenever a setting moves. One request at a time:
-  // while one runs, only the latest settings wait, so a dragged slider never
-  // builds up a queue.
-  const running = useRef(-1);
-  useEffect(() => {
-    if (!photo || !cleaned || !extractor.current) return;
-    const gen = generation.current;
-    queued.current = { sensitivity, black };
-    setWorking(true);
-    if (running.current === gen) return;
-    running.current = gen;
-    void (async () => {
-      while (queued.current && gen === generation.current) {
-        const options = queued.current;
-        queued.current = null;
-        let result: RgbaImage | null;
-        try {
-          result = (await extractor.current?.extract(options)) ?? null;
-        } catch {
-          result = null;
-        }
-        if (gen === generation.current && !queued.current) {
-          setInk(result);
-          setInkFor(`${options.sensitivity}${options.black ? '-black' : ''}`);
-          setWorking(false);
-        }
-      }
-      if (running.current === gen) running.current = -1;
-    })();
-  }, [photo, cleaned, sensitivity, black]);
 
   // Draw what will be used: the cleaned ink, or the picture itself. In the
   // same commit as data-ink-for, so the two never disagree.
