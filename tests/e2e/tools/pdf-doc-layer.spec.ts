@@ -203,8 +203,15 @@ test.describe('PDF document layer behind the page thumbnails', () => {
     await expect(page.getByTestId('split-page')).toHaveCount(48, { timeout: 30_000 });
     // Tag every card; a grid rebuilt as thumbnails arrive would replace them.
     await page.getByTestId('split-page').evaluateAll((cards) => cards.forEach((c) => ((c as HTMLElement).dataset.probe = 'kept')));
-    await expect(thumbs(page)).toHaveCount(48, { timeout: 60_000 });
+    // Pages are drawn lazily as they come near the viewport, so scroll the grid through to the end.
+    const firstCard = await page.getByTestId('split-page').first().boundingBox();
+    await page.mouse.move(firstCard!.x + 20, firstCard!.y + 20);
+    await expect(async () => {
+      await page.mouse.wheel(0, 400);
+      expect(await thumbs(page).count()).toBe(48);
+    }).toPass({ timeout: 60_000, intervals: [250] });
     const wallMs = Date.now() - started;
+    await page.getByTestId('split-page').last().scrollIntoViewIfNeeded();
     await expectImageRendered(thumbs(page).last());
 
     const rastersWhenCountShown = await page.evaluate(() => {
