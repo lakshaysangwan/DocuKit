@@ -171,7 +171,8 @@ describe('search keywords', () => {
       'e-sign': 'sign-pdf',
       shrink: 'compress-pdf',
       separate: 'split-pdf',
-      encrypt: 'protect-pdf',
+      // The task page named for this word leads; Protect PDF follows it.
+      encrypt: 'encrypt-image-with-password',
       'remove password': 'unlock-pdf',
       decrypt: 'unlock-pdf',
       reorder: 'rearrange-pdf-pages',
@@ -183,7 +184,7 @@ describe('search keywords', () => {
       censor: 'redact-pdf',
       annotate: 'edit-pdf',
       'add text': 'edit-pdf',
-      'encrypt image': 'lock-image',
+      'encrypt image': 'encrypt-image-with-password',
       // The View-Once task pages are named for these words, so they lead.
       'self-destruct': 'self-destructing-photo-link',
       disappearing: 'disappearing-photo-link',

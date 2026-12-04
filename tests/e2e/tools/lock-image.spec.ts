@@ -17,7 +17,7 @@ test.describe('Lock Image', () => {
   test('page loads with correct H1 and dropzone', async ({ page }) => {
     const diag = new PageDiagnostics(page);
     await page.goto('/lock-image');
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Lock Image with Password');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Password Protect a Photo or Image');
     await expect(page.getByTestId('dropzone')).toBeVisible();
     expect(diag.allErrors, `errors: ${diag.allErrors.join(' | ')}`).toEqual([]);
   });
