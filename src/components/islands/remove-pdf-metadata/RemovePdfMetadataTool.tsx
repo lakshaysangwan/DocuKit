@@ -171,6 +171,46 @@ export default function RemovePdfMetadataTool() {
     [pageCount],
   );
 
+  const items = report ? removable(report) : [];
+
+  // On a phone Options starts closed, so the result of reading the file (what it carries, what stays)
+  // is shown under the page instead, without opening anything.
+  const foundBlock = (
+    <>
+      <FieldList items={items} testId="found-list" />
+      <p className={note}>Everything listed here is removed from the clean copy.</p>
+    </>
+  );
+  const leftBlock = report && report.leftAlone.length > 0 && (
+    <>
+      <h3 id="rpm-left-heading" className={heading}>
+        Also in this PDF
+      </h3>
+      <LeftList report={report} testId="left-alone-list" />
+      <p className={note} data-testid="left-alone-note">
+        This tool does not remove these: they belong to the document&apos;s content or behaviour.
+      </p>
+    </>
+  );
+  const phoneResult =
+    phone && report && !encrypted && (items.length > 0 || report.leftAlone.length > 0) ? (
+      <div
+        data-testid="phone-found"
+        tabIndex={0}
+        role="region"
+        aria-label="What this PDF carries"
+        className="flex max-h-44 flex-col gap-2 overflow-y-auto border-b border-[var(--color-border)] p-3"
+      >
+        {items.length > 0 && (
+          <>
+            <h3 className={heading}>{file ? `What ${file.name} carries` : 'What the PDF carries'}</h3>
+            {foundBlock}
+          </>
+        )}
+        {leftBlock}
+      </div>
+    ) : null;
+
   const stage =
     status === 'locked' ? (
       <LockedStage title="This PDF asks for a password" testId="locked-stage">
@@ -187,6 +227,8 @@ export default function RemovePdfMetadataTool() {
         pageIndex={index}
         onPageChange={goToPage}
         footer={
+          <>
+            {phoneResult}
           <StageCaption testId="stage-status">
             {made
               ? `${made.file.name} · ${formatBytes(made.file.size)}: the pages are unchanged.`
@@ -196,6 +238,7 @@ export default function RemovePdfMetadataTool() {
                   : 'No document information or XMP metadata was found in this PDF.'
                 : 'Reading your PDF…'}
           </StageCaption>
+          </>
         }
       />
     );
@@ -203,7 +246,6 @@ export default function RemovePdfMetadataTool() {
 
   /* ── Controls: what the file carries ──────────────────────────────────── */
 
-  const items = report ? removable(report) : [];
   const controls = (
     <div className="flex flex-col gap-5 p-3 sm:p-4" inert={run.phase === 'running'}>
       {encrypted && (
@@ -226,27 +268,20 @@ export default function RemovePdfMetadataTool() {
             </h3>
             {!report ? (
               <p className={note}>{unreadable ? 'Nothing could be read from this file.' : 'Reading your PDF…'}</p>
+            ) : phone && !encrypted && items.length > 0 ? (
+              <p className={note}>The list is shown under the page.</p>
             ) : items.length === 0 ? (
               <p data-testid="nothing-found" className="text-sm text-[var(--color-text-secondary)]">
                 No document information (title, author, dates, programs) and no XMP metadata were found in this PDF.
               </p>
             ) : (
-              <>
-                <FieldList items={items} testId="found-list" />
-                <p className={note}>Everything listed here is removed from the clean copy.</p>
-              </>
+              foundBlock
             )}
           </section>
 
-          {report && report.leftAlone.length > 0 && (
+          {!phone && leftBlock && (
             <section className="flex flex-col gap-2" aria-labelledby="rpm-left-heading">
-              <h3 id="rpm-left-heading" className={heading}>
-                Also in this PDF
-              </h3>
-              <LeftList report={report} testId="left-alone-list" />
-              <p className={note} data-testid="left-alone-note">
-                This tool does not remove these: they belong to the document&apos;s content or behaviour.
-              </p>
+              {leftBlock}
             </section>
           )}
         </>
@@ -318,7 +353,7 @@ export default function RemovePdfMetadataTool() {
     prompt = 'This PDF could not be read.';
     promptTone = 'error';
   } else if (count === 0) prompt = 'This PDF has no document information or XMP metadata to remove.';
-  else if (phone && !optionsOpen) prompt = 'Open Options to see what is stored, then press Remove metadata.';
+  else if (phone) prompt = 'See what is stored under the page, then press Remove metadata.';
   else prompt = `See what is stored ${beside}, then press Remove metadata.`;
 
   const summary = made ? `${made.file.name} · ${formatBytes(made.file.size)} · ${plural(made.after.pageCount, 'page')}` : undefined;

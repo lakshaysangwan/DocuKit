@@ -15,10 +15,8 @@ export async function openRemoveMetadata(page: Page, file: string) {
   await page.goto('/remove-pdf-metadata');
   await uploadFiles(page, file);
   await expect(page.getByTestId('workspace')).toBeVisible();
-  // The list lives in the options pane: on a phone that pane starts closed, so there it is read once it is in the page.
-  const list = page.getByTestId('found-list');
-  await expect(list).toBeAttached({ timeout: 45_000 });
-  if (!(await page.getByTestId('options-toggle').isVisible())) await expect(list).toBeVisible();
+  // On a phone the list is shown under the page (Options starts closed); elsewhere it is in the options pane.
+  await expect(page.getByTestId('found-list')).toBeVisible({ timeout: 45_000 });
 }
 
 /** Open the tool with an in-memory PDF; the workspace opens whether or not the file can be read. */
