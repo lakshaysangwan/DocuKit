@@ -231,7 +231,7 @@ export default function ResizeImageTool({ presets }: ResizeImageToolProps = {}) 
           setItems((prev) => prev.map((p) => (p.id === it.id ? { ...p, mime } : p)));
         })
         .catch(() => {});
-      loadImage(it.file).then(
+      loadImage(it.file, { allowHuge: true }).then(
         (info) => {
           urls.current.set(it.id, info.url);
           setItems((prev) => prev.map((p) => (p.id === it.id ? { ...p, info } : p)));

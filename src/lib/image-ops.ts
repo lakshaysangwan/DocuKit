@@ -67,7 +67,7 @@ export async function resizeImage(
   const inputMime = sniffImageMime(new Uint8Array(buffer)) ?? mimeType;
   // A size limit means a JPEG: the one format whose size quality can steer and that every form accepts.
   const outMime = options.maxBytes ? 'image/jpeg' : outputMimeFor(inputMime);
-  const bitmap = await decodeToBitmap(new Blob([buffer]));
+  const bitmap = await decodeToBitmap(new Blob([buffer]), { allowHuge: true });
   const layout = resizeLayout({
     srcW: bitmap.width,
     srcH: bitmap.height,

@@ -18,7 +18,7 @@
  * bytes that will be embedded, so a preview drawn from it cannot differ from
  * the file.
  */
-import { decodeToBitmap } from './image-codec';
+import { assertSafeImageSize, decodeToBitmap } from './image-codec';
 
 /** JPEG quality used whenever an image has to be re-encoded (canvas scale, 0–1). */
 export const REENCODE_JPEG_QUALITY = 0.92;
@@ -321,6 +321,7 @@ async function reencode(decoded: Decoded, as: EmbedMime | 'auto'): Promise<{ blo
 export async function prepareImageForPdf(file: Blob): Promise<PreparedImage> {
   const head = new Uint8Array(await file.slice(0, HEAD_BYTES).arrayBuffer());
   const type = sniffImageType(head);
+  await assertSafeImageSize(new Blob([head]));
   const prepared = await prepareBytes(file, head, type);
   const dpi = type === 'jpeg' ? readJpegInfo(head).dpi : type === 'png' ? readPngDpi(head) : undefined;
   return dpi === undefined ? prepared : { ...prepared, dpi };

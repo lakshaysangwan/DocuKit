@@ -1,4 +1,5 @@
-import { decodeToBitmap } from '@/lib/image-codec';
+import { toast } from 'sonner';
+import { assertSafeImageSize, decodeToBitmap, ImageTooLargeError } from '@/lib/image-codec';
 import { canvasToBlob, createCanvas2D } from '@/lib/canvas-2d';
 
 /**
@@ -41,14 +42,22 @@ export interface LoadedImage {
  *
  * The caller revokes `url`.
  */
-export async function loadImage(file: File): Promise<LoadedImage> {
+export async function loadImage(file: File, opts: { allowHuge?: boolean } = {}): Promise<LoadedImage> {
+  if (!opts.allowHuge) {
+    try {
+      await assertSafeImageSize(file);
+    } catch (err) {
+      if (err instanceof ImageTooLargeError) toast.error(`${file.name}: ${err.message}`, { duration: 10000 });
+      throw err;
+    }
+  }
   try {
     const bitmap = await createImageBitmap(file);
     const out = { url: URL.createObjectURL(file), width: bitmap.width, height: bitmap.height };
     bitmap.close();
     return out;
   } catch {
-    const bitmap = await decodeToBitmap(file);
+    const bitmap = await decodeToBitmap(file, opts);
     const { canvas, ctx } = createCanvas2D(bitmap.width, bitmap.height);
     ctx.drawImage(bitmap, 0, 0);
     const out = { width: bitmap.width, height: bitmap.height };
