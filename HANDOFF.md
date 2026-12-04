@@ -259,6 +259,9 @@ Opens Once (`f3f4f75`) — both logged in `WORKLOG.md`.
 | V6 Persian page | Built and held: `f0d1d0d` on `task/v6-persian-view-once` (`/fa/view-once-image/`, review sheet `docs/i18n/fa-view-once-review.md`). Waiting on Lakshay's choice (see below) |
 | V8 one-open guarantee | Parked by Lakshay ("keep it as is for now") |
 | B4 20 / 30 KB pages | **Dropped** — Lakshay: the 50 / 100 KB pages get no traction |
+| Search Console, 3 months (AI-features view, shared 2026-12-04) | `/view-once-image/` 706 clicks / 4,197 impr (+ `/view-once-image` 80 / 401); `/lock-image/` 14 / 298 (+ no-slash 2 / 17); home 7 / 151; every other tool ≤ 2 clicks; `/digital-signature-pdf/` 0 / 29 + 1 / 9, `/redact-pdf/` 0 / 22. No-slash URLs already 308 → slash with canonical (checked live) — historical, nothing to fix |
+| L1 Lock Image task pages | Second-best page by impressions. Same playbook as View-Once: "password protect a photo", "lock a picture before sending", "encrypt an image with a password", sharper tool title. Recommended to Lakshay; queued after M1 unless he says no |
+| C1 "unsee.cc alternative" page | Offered to Lakshay (he was researching "sites like unsee.cc"): honest comparison page for people searching alternatives. Waiting on his yes/no |
 
 **Incident 2026-12-04:** removing the old n6/n7/d1 worktrees while their `node_modules` junctions were
 still in place emptied the real `D:/Project/DocuKit/node_modules` (the coordinator ran the remove after a
