@@ -1,7 +1,8 @@
 import { useCallback, useRef, useState } from 'react';
 import { Link2 } from 'lucide-react';
 import ActionBar from '@/components/islands/workspace/ActionBar';
-import StepPrompt, { type PromptTone } from '@/components/islands/workspace/StepPrompt';
+import TextToolFrame from '@/components/islands/workspace/TextToolFrame';
+import { type PromptTone } from '@/components/islands/workspace/StepPrompt';
 import { useToolRun } from '@/components/islands/workspace/use-tool-run';
 import {
   DEFAULT_TTL,
@@ -28,9 +29,10 @@ import { choice, expiryText, useOnline, STRENGTH_COLOUR } from './shared';
  * key and never sent anywhere. The action slot holds "Create note link", then
  * "Copy link". The recipient opens /note/<id>#… (ViewOnceRecipient).
  *
- * Not in the shared workspace (tests/e2e/workspace/migrated.ts): that frame is
- * built around a file and a document to look at, and a note has neither. This
- * page keeps what the workspace rules are about: one filled button in one action
+ * Not in the file workspace (tests/e2e/workspace/migrated.ts): that frame is
+ * built around a file and a document to look at, and a note has neither. It sits
+ * in TextToolFrame instead, held to tests/e2e/workspace/text-contract.spec.ts,
+ * and keeps what the workspace rules are about: one filled button in one action
  * slot (ActionBar), a prompt at every step, and a stated reason on every
  * disabled action.
  */
@@ -168,57 +170,62 @@ export default function OneTimeNoteTool({ initialTtl = DEFAULT_TTL, askPassword 
   const bytes = new TextEncoder().encode(text).length;
 
   return (
-    <div data-testid="note-tool" className="flex flex-col gap-5">
-      {!online && (
-        <p
-          role="alert"
-          data-testid="view-once-offline"
-          className="rounded-lg border border-[var(--color-error)]/40 px-3 py-2 text-sm font-medium text-[var(--color-error)]"
-        >
-          You are offline. One-Time Note needs a connection to store the encrypted note, so it cannot make a link right
-          now. Your other Docukit tools keep working offline.
-        </p>
-      )}
-
-      <div className="overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]">
-        <StepPrompt text={prompt} tone={tone} />
-
-        <div className="flex flex-col gap-6 p-3 sm:p-4" inert={running}>
-          <section className="flex flex-col gap-2" aria-labelledby="note-text-heading">
-            <h3 id="note-text-heading" className={heading}>
-              Your note
-            </h3>
-            <label htmlFor="note-input" className="sr-only">
-              The note to share
-            </label>
-            <textarea
-              id="note-input"
-              data-testid="note-input"
-              value={text}
-              onChange={(e) => {
-                invalidate();
-                setText(e.target.value);
-              }}
-              rows={8}
-              spellCheck={false}
-              autoComplete="off"
-              placeholder="A password, a message, an address…"
-              aria-describedby="note-count"
-              className="w-full resize-y rounded-lg border border-[var(--color-border)] bg-[var(--color-background)] p-3 text-sm text-[var(--color-text-primary)] outline-none focus:border-[var(--color-primary)]"
-            />
-            <p
-              id="note-count"
-              data-testid="note-count"
-              className={`text-xs ${tooLong ? 'font-medium text-[var(--color-error)]' : 'text-[var(--color-text-secondary)]'}`}
-            >
-              {length.toLocaleString('en-US')} of {LIMIT} characters
-            </p>
-          </section>
-
+    <TextToolFrame
+      testId="note-tool"
+      label="One-Time Note"
+      prompt={prompt}
+      promptTone={tone}
+      busy={running}
+      banner={
+        !online && (
+          <p
+            role="alert"
+            data-testid="view-once-offline"
+            className="rounded-lg border border-[var(--color-error)]/40 px-3 py-2 text-sm font-medium text-[var(--color-error)]"
+          >
+            You are offline. One-Time Note needs a connection to store the encrypted note, so it cannot make a link right
+            now. Your other Docukit tools keep working offline.
+          </p>
+        )
+      }
+      input={
+        <section className="flex flex-col gap-2" aria-labelledby="note-text-heading">
+          <h2 id="note-text-heading" className={heading}>
+            Your note
+          </h2>
+          <label htmlFor="note-input" className="sr-only">
+            The note to share
+          </label>
+          <textarea
+            id="note-input"
+            data-testid="note-input"
+            value={text}
+            onChange={(e) => {
+              invalidate();
+              setText(e.target.value);
+            }}
+            rows={8}
+            spellCheck={false}
+            autoComplete="off"
+            placeholder="A password, a message, an address…"
+            aria-describedby="note-count"
+            className="w-full resize-y rounded-lg border border-[var(--color-border)] bg-[var(--color-background)] p-3 text-sm text-[var(--color-text-primary)] outline-none focus:border-[var(--color-primary)]"
+          />
+          <p
+            id="note-count"
+            data-testid="note-count"
+            className={`text-xs ${tooLong ? 'font-medium text-[var(--color-error)]' : 'text-[var(--color-text-secondary)]'}`}
+          >
+            {length.toLocaleString('en-US')} of {LIMIT} characters
+          </p>
+        </section>
+      }
+      controls={
+        <>
           <section className="flex flex-col gap-2" aria-labelledby="note-ttl-heading">
-            <h3 id="note-ttl-heading" className={heading}>
+            <h2 id="note-ttl-heading" className={heading}>
               Link expires after
-            </h3>
+            </h2>
             <div className="flex flex-wrap gap-2" role="group" aria-labelledby="note-ttl-heading">
               {VIEW_ONCE_TTLS.map((t) => (
                 <button
@@ -240,9 +247,9 @@ export default function OneTimeNoteTool({ initialTtl = DEFAULT_TTL, askPassword 
           </section>
 
           <section className="flex flex-col gap-2" aria-labelledby="note-password-heading">
-            <h3 id="note-password-heading" className={heading}>
+            <h2 id="note-password-heading" className={heading}>
               Password (optional)
-            </h3>
+            </h2>
             <label htmlFor="note-password" className="sr-only">
               Password for the link
             </label>
@@ -299,9 +306,9 @@ export default function OneTimeNoteTool({ initialTtl = DEFAULT_TTL, askPassword 
           </section>
 
           <section className="flex flex-col gap-2" aria-labelledby="note-sent-heading">
-            <h3 id="note-sent-heading" className={heading}>
+            <h2 id="note-sent-heading" className={heading}>
               What leaves your browser
-            </h3>
+            </h2>
             <ul data-testid="upload-explainer" className={list}>
               <li>Your note is encrypted here, with a new random key (AES-256-GCM), before anything is sent.</li>
               <li>
@@ -315,13 +322,14 @@ export default function OneTimeNoteTool({ initialTtl = DEFAULT_TTL, askPassword 
               <li>The first time the link is opened, the encrypted note is handed over and deleted from the server.</li>
             </ul>
           </section>
-        </div>
-
-        {done && result && (
-          <div className="flex flex-col gap-2 border-t border-[var(--color-border)] p-3 sm:p-4" data-testid="result-panel">
-            <h3 className={heading}>
+        </>
+      }
+      result={
+        done && result ? (
+          <>
+            <h2 className={heading}>
               <label htmlFor="note-link">Your note link</label>
-            </h3>
+            </h2>
             <input
               ref={linkRef}
               id="note-link"
@@ -362,40 +370,39 @@ export default function OneTimeNoteTool({ initialTtl = DEFAULT_TTL, askPassword 
                 note{result.withPassword ? ', the password' : ''}.
               </li>
             </ul>
-          </div>
-        )}
-
-        <div className="h-36 border-t border-[var(--color-border)]">
-          <ActionBar
-            phase={run.phase}
-            label="Create note link"
-            runningLabel={step === 'uploading' ? 'Uploading…' : 'Encrypting…'}
-            onRun={create}
-            disabledReason={disabledReason}
-            hint={`Encrypts the note here, uploads only the encrypted bytes, and gives you a link that opens once within ${ttlLabel(ttl)}.`}
-            progress={progress}
-            progressLabel={step === 'uploading' ? 'Uploading the encrypted note' : 'Encrypting'}
-            // No Cancel: once the upload has started the note is stored, and a
-            // cancelled run would leave it there with no link to it.
-            download={
-              result
-                ? {
-                    label: 'Copy link',
-                    onDownload: copy,
-                    ariaLabel: 'Copy the note link',
-                    busyLabel: 'Copying…',
-                    doneLabel: 'Link copied',
-                    icon: <Link2 className="size-4" aria-hidden="true" />,
-                  }
-                : undefined
-            }
-            summary={result ? `Link ready · opens once · expires in ${ttlLabel(result.ttl)}` : undefined}
-            onEditAgain={invalidate}
-            editAgainLabel="Make another link"
-            error={run.error}
-          />
-        </div>
-      </div>
-    </div>
+          </>
+        ) : null
+      }
+      action={
+        <ActionBar
+          phase={run.phase}
+          label="Create note link"
+          runningLabel={step === 'uploading' ? 'Uploading…' : 'Encrypting…'}
+          onRun={create}
+          disabledReason={disabledReason}
+          hint={`Encrypts the note here, uploads only the encrypted bytes, and gives you a link that opens once within ${ttlLabel(ttl)}.`}
+          progress={progress}
+          progressLabel={step === 'uploading' ? 'Uploading the encrypted note' : 'Encrypting'}
+          // No Cancel: once the upload has started the note is stored, and a
+          // cancelled run would leave it there with no link to it.
+          download={
+            result
+              ? {
+                  label: 'Copy link',
+                  onDownload: copy,
+                  ariaLabel: 'Copy the note link',
+                  busyLabel: 'Copying…',
+                  doneLabel: 'Link copied',
+                  icon: <Link2 className="size-4" aria-hidden="true" />,
+                }
+              : undefined
+          }
+          summary={result ? `Link ready · opens once · expires in ${ttlLabel(result.ttl)}` : undefined}
+          onEditAgain={invalidate}
+          editAgainLabel="Make another link"
+          error={run.error}
+        />
+      }
+    />
   );
 }

@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { TOOLS } from '../../../src/lib/tools-registry';
 import { MIGRATED } from './migrated';
+import { TEXT_TOOLS } from './text-tools';
 
 /**
  * The workspace contract (docs/design/tool-workspace.md, sections 2.4, 2.7, 2.8).
@@ -285,8 +286,14 @@ for (const tool of MIGRATED) {
 // Every tool now runs in the workspace, so there is no unmigrated tool left to
 // check "not widened" against (each tool's narrow pre-upload column is checked
 // above). What is checked instead: no tool can be added without joining the
-// workspace's rules.
-test('every tool in the registry is held to the workspace contract', () => {
-  const missing = TOOLS.map((t) => t.slug).filter((slug) => !MIGRATED.some((m) => m.slug === slug));
-  expect(missing, 'tools missing from tests/e2e/workspace/migrated.ts').toEqual([]);
+// workspace's rules. Text-entry tools (typed text, no file) are exempt by name
+// from the file workspace contract by Lakshay's decision of 2026-12-04 and are
+// held to text-contract.spec.ts instead; a tool is in exactly one of the lists.
+test('every tool in the registry is held to the workspace contract or the text tool contract', () => {
+  const inList = (list: { slug: string }[], slug: string) => list.some((m) => m.slug === slug);
+  const slugs = TOOLS.map((t) => t.slug);
+  const missing = slugs.filter((slug) => !inList(MIGRATED, slug) && !inList(TEXT_TOOLS, slug));
+  expect(missing, 'tools missing from tests/e2e/workspace/migrated.ts and text-tools.ts').toEqual([]);
+  const both = slugs.filter((slug) => inList(MIGRATED, slug) && inList(TEXT_TOOLS, slug));
+  expect(both, 'tools listed in both migrated.ts and text-tools.ts').toEqual([]);
 });
