@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { assertSafeImageSize, ImageTooLargeError, peekImageSize } from './image-codec';
 
-function png(width: number, height: number): Uint8Array {
+function png(width: number, height: number): Uint8Array<ArrayBuffer> {
   const b = new Uint8Array(33);
   b.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
   const v = new DataView(b.buffer);
@@ -10,7 +10,7 @@ function png(width: number, height: number): Uint8Array {
   return b;
 }
 
-function jpeg(width: number, height: number): Uint8Array {
+function jpeg(width: number, height: number): Uint8Array<ArrayBuffer> {
   // SOI, an APP0 segment of 16 bytes, then SOF0.
   const b = new Uint8Array(2 + 18 + 19);
   b.set([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]);
@@ -22,7 +22,7 @@ function jpeg(width: number, height: number): Uint8Array {
   return b;
 }
 
-function webpLossless(width: number, height: number): Uint8Array {
+function webpLossless(width: number, height: number): Uint8Array<ArrayBuffer> {
   const b = new Uint8Array(30);
   b.set([...'RIFF'].map((c) => c.charCodeAt(0)), 0);
   b.set([...'WEBP'].map((c) => c.charCodeAt(0)), 8);
