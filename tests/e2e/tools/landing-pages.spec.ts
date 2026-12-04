@@ -318,3 +318,19 @@ test.describe('Landing pages — Remove PDF Metadata task page', () => {
     await expect(page.getByTestId('tool-action')).toBeVisible();
   });
 });
+
+test.describe('Landing pages — phone photos to PDF', () => {
+  test('Image to PDF links to the iPhone and Android pages', async ({ page }) => {
+    await page.goto('/image-to-pdf/');
+    const tasks = page.getByRole('region', { name: 'Popular tasks' });
+    await expect(tasks.getByRole('link', { name: 'iPhone Photos to PDF' })).toHaveAttribute('href', '/iphone-photos-to-pdf/');
+    await expect(tasks.getByRole('link', { name: 'Android Photos to PDF' })).toHaveAttribute('href', '/android-photos-to-pdf/');
+  });
+  for (const slug of ['iphone-photos-to-pdf', 'android-photos-to-pdf']) {
+    test(`${slug} has the tool and its own heading`, async ({ page }) => {
+      await page.goto(`/${slug}/`);
+      await expect(page.getByRole('heading', { level: 1 })).toContainText('Photos into a PDF');
+      await expect(page.locator('main')).toContainText('Drop your files here');
+    });
+  }
+});
