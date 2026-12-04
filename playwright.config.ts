@@ -14,6 +14,9 @@ import { defineConfig, devices } from '@playwright/test';
  */
 const MOBILE_ONLY = ['**/mobile/**', '**/workspace/mobile.spec.ts', '**/workspace/touch-scroll.spec.ts'];
 
+/** Specs that run on every project, the phone included. */
+const EVERYWHERE = ['**/workspace/early-pick.spec.ts'];
+
 export default defineConfig({
   testDir: './tests/e2e',
   globalSetup: './tests/e2e/global-setup.ts',
@@ -85,7 +88,7 @@ export default defineConfig({
       // suite isn't re-run on mobile.
       name: 'mobile',
       use: { ...devices['Pixel 5'] },
-      testMatch: MOBILE_ONLY,
+      testMatch: [...MOBILE_ONLY, ...EVERYWHERE],
     },
   ],
   // Skipped when pointing at an already-running server (see E2E_BASE_URL).

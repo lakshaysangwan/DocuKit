@@ -118,5 +118,6 @@ export function useFileDrop(options: UseFileDropOptions) {
     onDragOver,
     onDrop,
     onInputChange,
+    handleFiles,
   };
 }

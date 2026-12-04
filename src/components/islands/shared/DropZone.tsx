@@ -51,14 +51,29 @@ export default function DropZone({
   // change/drop handlers. Automated tests wait for this before uploading so
   // they don't fire a change event the (not-yet-hydrated) handler would drop.
   const [hydrated, setHydrated] = useState(false);
-  useEffect(() => setHydrated(true), []);
-  const { dropState: ownState, onDragEnter, onDragLeave, onDragOver, onDrop, onInputChange } = useFileDrop({
+  const { dropState: ownState, onDragEnter, onDragLeave, onDragOver, onDrop, onInputChange, handleFiles } = useFileDrop({
     accept,
     maxFiles,
     maxSize,
     multiple,
     onFiles,
   });
+
+  // The input is in the static HTML, so a visitor can pick a file before React
+  // has attached onChange; that change event is lost but the file stays in the
+  // input. Pick it up here, once, as soon as the island is live.
+  const handleFilesRef = useRef(handleFiles);
+  handleFilesRef.current = handleFiles;
+  useEffect(() => {
+    setHydrated(true);
+    const input = inputRef.current;
+    const early = input?.files ? Array.from(input.files) : [];
+    if (input && early.length > 0) {
+      input.value = '';
+      // After the parent's own mount effects, so they cannot reset the files.
+      setTimeout(() => handleFilesRef.current(early), 0);
+    }
+  }, []);
 
   const dropState: DropZoneState = ownState === 'idle' && showAccepted ? 'accepted' : ownState;
 
