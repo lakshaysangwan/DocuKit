@@ -1,7 +1,7 @@
 {
   "name": "Docukit",
   "short_name": "Docukit",
-  "description": "Private PDF & Image Tools — 100% browser-based, no uploads",
+  "description": "Private PDF & Image Tools — your files stay in your browser",
   "id": "/",
   "start_url": "/",
   "scope": "/",

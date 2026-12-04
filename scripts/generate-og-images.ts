@@ -36,13 +36,13 @@ const CATEGORY_COLORS: Record<string, string> = {
 /**
  * The line beside the category badge. View-Once Image and its task pages are
  * the only pages that upload anything (the encrypted image or note), so they cannot
- * claim "No Uploads".
+ * claim that nothing is uploaded.
  */
 function taglineFor(slug: string): string {
   const page = LANDING_PAGES.find((l) => l.slug === slug);
   return ['view-once-image', 'one-time-note'].includes(slug) || ['view-once-image', 'one-time-note'].includes(page?.baseSlug ?? '')
     ? 'Encrypted in Your Browser · Link Opens Once'
-    : 'No Uploads · 100% Browser-Based';
+    : 'Your Files Stay in Your Browser';
 }
 
 async function generateOgImage(slug: string, name: string, description: string, category: string): Promise<void> {
@@ -210,7 +210,7 @@ async function generateDefault(): Promise<void> {
             type: 'div',
             props: {
               style: { fontSize: '28px', color: '#94A3B8', textAlign: 'center', maxWidth: '800px' },
-              children: 'PDF & Image Tools — 100% Browser-Based. No Uploads. No Sign-Up.',
+              children: 'Private tools. Nothing leaves your browser unless you send a link.',
             },
           },
           {
