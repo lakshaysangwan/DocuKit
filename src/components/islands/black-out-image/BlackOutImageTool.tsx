@@ -79,7 +79,8 @@ const barButton =
 const chip =
   'inline-flex h-9 items-center justify-center rounded-lg border px-3 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-40';
 
-export default function BlackOutImageTool() {
+/** `initialMode` is the cover a task page starts on; the person can still change it. */
+export default function BlackOutImageTool({ initialMode = 'solid' }: { initialMode?: CoverMode } = {}) {
   const [file, setFile] = useState<File | null>(null);
   const [info, setInfo] = useState<LoadedImage | null>(null);
   const [mime, setMime] = useState<string | null>(null);
@@ -89,7 +90,7 @@ export default function BlackOutImageTool() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [freshId, setFreshId] = useState<string | null>(null);
   const [drawMode, setDrawMode] = useState(true);
-  const [style, setStyle] = useState<Style>({ mode: 'solid', color: DEFAULT_COLOR, strength: DEFAULT_STRENGTH });
+  const [style, setStyle] = useState<Style>({ mode: initialMode, color: DEFAULT_COLOR, strength: DEFAULT_STRENGTH });
   const [optionsOpen, setOptionsOpen] = useState(true);
   const [announcement, setAnnouncement] = useState('');
   const [resultUrl, setResultUrl] = useState<string | null>(null);

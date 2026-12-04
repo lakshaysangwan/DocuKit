@@ -1,0 +1,11 @@
+---
+import ToolPageLayout from '@/components/tool-page/ToolPageLayout.astro';
+import BlackOutImageTool from '@/components/islands/black-out-image/BlackOutImageTool';
+import { getLandingBySlug } from '@/lib/landing-pages';
+
+const tool = getLandingBySlug('hide-text-in-screenshot')!;
+---
+
+<ToolPageLayout {tool}>
+  <BlackOutImageTool client:idle />
+</ToolPageLayout>

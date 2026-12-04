@@ -13,6 +13,8 @@ import { convertAndDownload, openConvert } from '../helpers/convert-image';
 import { openOrganize, saveAndDownload, filePageOrder, fileRotations } from '../helpers/organize-pages';
 import { openSplit } from '../helpers/split-pdf';
 import { createLink, openViewOnce } from '../helpers/view-once';
+import { openBlackOut } from '../helpers/black-out-image';
+import { readFileSync } from 'node:fs';
 
 /**
  * Task landing pages are existing tools opened with a preset. Two things can
@@ -203,5 +205,41 @@ test.describe('Landing pages — View-Once presets', () => {
     await page.goto('/one-time-photo-link/');
     await expect(page.getByRole('region', { name: 'Related tools' }).getByRole('link', { name: /View-Once Image/ }))
       .toHaveAttribute('href', '/view-once-image/');
+  });
+});
+
+test.describe('Landing pages — Blur or Black Out task pages', () => {
+  // Each task page opens the same tool with a cover chosen; the person can still change it.
+  const PRESETS = [
+    { slug: 'blur-face-in-photo', mode: 'pixelate' },
+    { slug: 'hide-text-in-screenshot', mode: 'solid' },
+    { slug: 'blur-number-plate', mode: 'pixelate' },
+    { slug: 'mask-aadhaar-number-in-photo', mode: 'solid' },
+  ] as const;
+  for (const preset of PRESETS) {
+    test(`${preset.slug} starts on ${preset.mode} and can be changed`, async ({ page }) => {
+      await openBlackOut(page, { name: 'photo.jpg', mimeType: 'image/jpeg', buffer: readFileSync(FIXTURE.jpg) }, `/${preset.slug}/`);
+      await expect(page.getByTestId(`mode-${preset.mode}`)).toHaveAttribute('aria-pressed', 'true');
+      const other = preset.mode === 'solid' ? 'blur' : 'solid';
+      await page.getByTestId(`mode-${other}`).click();
+      await expect(page.getByTestId(`mode-${other}`)).toHaveAttribute('aria-pressed', 'true');
+    });
+  }
+
+  test('the Aadhaar page says it is not an official masked Aadhaar', async ({ page }) => {
+    await page.goto('/mask-aadhaar-number-in-photo/');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Hide Digits of an Aadhaar Number');
+    await expect(page.locator('main')).toContainText('UIDAI suggests masking the first 8 digits');
+    await expect(page.locator('main')).toContainText('Is the result an official masked Aadhaar?');
+  });
+
+  test('the tool and its task pages link to each other', async ({ page }) => {
+    await page.goto('/black-out-image/');
+    const tasks = page.getByRole('region', { name: 'Popular tasks' });
+    await expect(tasks.getByRole('link', { name: 'Blur a Face in a Photo' })).toHaveAttribute('href', '/blur-face-in-photo/');
+    await expect(tasks.getByRole('link', { name: 'Blur a Number Plate in a Photo' })).toHaveAttribute('href', '/blur-number-plate/');
+    await page.goto('/blur-face-in-photo/');
+    await expect(page.getByRole('region', { name: 'Related tools' }).getByRole('link', { name: /Blur or Black Out Part of a Photo/ }))
+      .toHaveAttribute('href', '/black-out-image/');
   });
 });

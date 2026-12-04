@@ -64,11 +64,11 @@ function outsideDifference(a: Pixels, b: Pixels, box: Awaited<ReturnType<typeof 
   return { mean: sum / n, max };
 }
 
-test.describe('Black Out Part of a Photo', () => {
+test.describe('Blur or Black Out Part of a Photo', () => {
   test('page loads with correct H1 and dropzone', async ({ page }) => {
     const diag = new PageDiagnostics(page);
     await page.goto('/black-out-image');
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Black Out or Blur Part of a Photo');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Blur or Black Out Part of a Photo');
     await expect(page.getByTestId('dropzone')).toBeVisible();
     expect(diag.allErrors, `errors: ${diag.allErrors.join(' | ')}`).toEqual([]);
   });

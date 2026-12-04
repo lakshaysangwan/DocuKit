@@ -300,7 +300,7 @@ export const MIGRATED: MigratedTool[] = [
     // An image tool with boxes drawn over the picture. The action needs at
     // least one box, so `makeReady` draws one.
     slug: 'black-out-image',
-    name: 'Black Out Part of a Photo',
+    name: 'Blur or Black Out Part of a Photo',
     enter: (page) => openBlackOut(page, { name: 'photo.jpg', mimeType: 'image/jpeg', buffer: readFileSync(FIXTURE.jpg) }),
     makeReady: (page) => drawBox(page, { x: 0.2, y: 0.25, width: 0.5, height: 0.4 }),
   },
