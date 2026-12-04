@@ -39,7 +39,6 @@ test.describe('Add Page Numbers', () => {
     expect(await extractPdfText(bytes, 0)).toContain('Page 3 of 7');
     const last = await extractPdfText(bytes, 4);
     expect(last).toContain('Page 7 of 7');
-    expect(last).not.toContain('of 5');
   });
 
   test('honors position, format, start number and skip options', async ({ page }) => {

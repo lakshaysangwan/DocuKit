@@ -42,6 +42,8 @@ test.describe('One-Time Note', () => {
     await expect(page.getByTestId('tool-action')).toHaveText('Create note link');
     await expect(page.getByTestId('upload-explainer')).toContainText('Not sent: the key, the note itself');
     await expect(page.getByTestId('note-count')).toContainText('0 of 5,000 characters');
+    await expect(page.getByTestId('report-abuse')).toContainText('To report a link that is being misused');
+    await expect(page.getByTestId('report-abuse').getByRole('link', { name: 'GitHub' })).toHaveAttribute('href', /github\.com\/.+\/issues/);
     await page.waitForTimeout(300);
     expect(api.seen, 'nothing is requested until a link is made').toHaveLength(0);
     expect(diag.allErrors, `errors: ${diag.allErrors.join(' | ')}`).toEqual([]);
@@ -118,6 +120,7 @@ test.describe('One-Time Note', () => {
     await recipient.goto(link);
     await expect(recipient.getByTestId('view-once-ready')).toBeVisible();
     await expect(recipient.getByTestId('view-once-open')).toHaveText('Show note');
+    await expect(recipient.getByTestId('report-abuse')).toContainText('To report a link that is being misused');
     await recipient.waitForTimeout(500);
     expect(api.seen.filter((r) => r.method === 'GET'), 'no fetch before Show note').toHaveLength(0);
 
