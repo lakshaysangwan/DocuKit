@@ -15,7 +15,7 @@ export function ReportAbuseLine({ className = '' }: { className?: string }) {
       >
         GitHub
       </a>
-      . Do not include the link&apos;s key in the report.
+      . Issues are public, so leave out the part of the link after the # (that part is the key).
     </p>
   );
 }
