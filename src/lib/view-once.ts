@@ -14,6 +14,18 @@
  * link alone opens the image. The first GET of the id returns the ciphertext and
  * deletes it (functions/api/view-once).
  *
+ * Several files in one link. The plaintext is then a container, told apart from
+ * the single form above by its first byte (the single form starts with 0x00,
+ * the high byte of a short type length; the container starts with the version
+ * byte 0x01):
+ *
+ *   plaintext = 0x01 · uint32 (big-endian) manifest length · manifest · the files' bytes, joined
+ *   manifest  = UTF-8 JSON {"items":[{"t": type, "n": name, "s": byte length}, ...]}
+ *
+ * Types, names, sizes and the count are all inside the encrypted payload, so the
+ * server sees one opaque ciphertext. A single image is still sent in the
+ * single form, and links made before the container existed open as before.
+ *
  * Links made before base64url (standard base64 with + / =) still open.
  *
  * Optional password. With one, the link is
@@ -75,6 +87,19 @@ export const VIEW_ONCE_TYPES: Record<string, string> = {
  * the only non-image type the recipient's page accepts, and it is always shown
  * as text (`textContent`), never parsed as HTML.
  */
+/** A PDF can be carried in a multi-file link (and only there); the recipient is offered it as a download. */
+export const PDF_TYPE = 'application/pdf';
+
+/** Most files in one link. */
+export const BUNDLE_MAX_ITEMS = 10;
+/**
+ * The most the files in one link may add up to. The server accepts a body of
+ * 12 MiB (functions/api/view-once) and stores it as base64 (about 16 MiB, under
+ * KV's 25 MiB value limit); the container and encryption add well under 2 MiB
+ * to this.
+ */
+export const BUNDLE_MAX_BYTES = 10 * 1024 * 1024;
+
 export const NOTE_TYPE = 'text/plain';
 
 /** The longest note the creator accepts, in characters (encrypted as UTF-8: at most 4 bytes each). */
@@ -120,6 +145,81 @@ export function unpackPayload(plain: Uint8Array): { type: string; image: Uint8Ar
   if (2 + len > plain.length) throw new Error('The image data is incomplete.');
   const type = new TextDecoder().decode(plain.subarray(2, 2 + len));
   return { type, image: plain.slice(2 + len) };
+}
+
+/* ── container (several files) ─────────────────────────────────────────── */
+
+export interface BundleItem {
+  type: string;
+  name: string;
+  bytes: Uint8Array;
+}
+
+const CONTAINER_VERSION = 1;
+const MAX_MANIFEST_BYTES = 64 * 1024;
+
+/** True for a type the container may hold: a plain image type or a PDF. */
+export function isBundleType(type: string): boolean {
+  return safeImageType(type) !== null || type === PDF_TYPE;
+}
+
+export function packBundle(items: BundleItem[]): Uint8Array {
+  const manifest = new TextEncoder().encode(
+    JSON.stringify({ items: items.map((i) => ({ t: i.type, n: i.name, s: i.bytes.length })) }),
+  );
+  const total = items.reduce((sum, i) => sum + i.bytes.length, 0);
+  const out = new Uint8Array(5 + manifest.length + total);
+  out[0] = CONTAINER_VERSION;
+  new DataView(out.buffer).setUint32(1, manifest.length, false);
+  out.set(manifest, 5);
+  let at = 5 + manifest.length;
+  for (const i of items) {
+    out.set(i.bytes, at);
+    at += i.bytes.length;
+  }
+  return out;
+}
+
+const BROKEN = 'The files in this link are incomplete or damaged.';
+
+export function unpackBundle(plain: Uint8Array): BundleItem[] {
+  if (plain.length < 5 || plain[0] !== CONTAINER_VERSION) throw new Error(BROKEN);
+  const mlen = new DataView(plain.buffer, plain.byteOffset, plain.byteLength).getUint32(1, false);
+  if (mlen > MAX_MANIFEST_BYTES || 5 + mlen > plain.length) throw new Error(BROKEN);
+  let manifest: unknown;
+  try {
+    manifest = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(plain.subarray(5, 5 + mlen)));
+  } catch {
+    throw new Error(BROKEN);
+  }
+  const list = (manifest as { items?: unknown } | null)?.items;
+  if (!Array.isArray(list) || list.length < 1 || list.length > BUNDLE_MAX_ITEMS) throw new Error(BROKEN);
+  const items: BundleItem[] = [];
+  let at = 5 + mlen;
+  for (const entry of list as { t?: unknown; n?: unknown; s?: unknown }[]) {
+    if (
+      typeof entry?.t !== 'string' ||
+      typeof entry.n !== 'string' ||
+      typeof entry.s !== 'number' ||
+      !Number.isInteger(entry.s) ||
+      entry.s < 0 ||
+      !isBundleType(entry.t)
+    ) {
+      throw new Error(BROKEN);
+    }
+    if (at + entry.s > plain.length) throw new Error(BROKEN);
+    items.push({ type: entry.t, name: entry.n, bytes: plain.slice(at, at + entry.s) });
+    at += entry.s;
+  }
+  if (at !== plain.length) throw new Error(BROKEN);
+  return items;
+}
+
+/** What a decrypted payload holds: the single form (image or note) or a container. */
+export type Content = { type: string; image: Uint8Array } | { items: BundleItem[] };
+
+export function unpackContent(plain: Uint8Array): Content {
+  return plain[0] === CONTAINER_VERSION ? { items: unpackBundle(plain) } : unpackPayload(plain);
 }
 
 /* ── seal / open ────────────────────────────────────────────────────────── */
@@ -181,7 +281,16 @@ async function deriveKeys(
 }
 
 /** Encrypt an image under a new random key, and under the password too when one is given. */
-export async function sealImage(image: Uint8Array, type: string, password?: string): Promise<Sealed> {
+export function sealImage(image: Uint8Array, type: string, password?: string): Promise<Sealed> {
+  return sealPlain(packPayload(type, image), password);
+}
+
+/** Encrypt several files (a container) the same way. */
+export function sealBundle(items: BundleItem[], password?: string): Promise<Sealed> {
+  return sealPlain(packBundle(items), password);
+}
+
+async function sealPlain(plain: Uint8Array, password?: string): Promise<Sealed> {
   const linkKey = crypto.getRandomValues(new Uint8Array(32));
   const iv = crypto.getRandomValues(new Uint8Array(12));
   let fragment = `${toBase64Url(linkKey)}.${toBase64Url(iv)}`;
@@ -194,7 +303,7 @@ export async function sealImage(image: Uint8Array, type: string, password?: stri
     keys = await deriveKeys(linkKey, 'encrypt');
   }
   const cipher = new Uint8Array(
-    await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, keys.key, packPayload(type, image) as BufferSource),
+    await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, keys.key, plain as BufferSource),
   );
   return { cipher, fragment };
 }
@@ -276,6 +385,14 @@ export async function decryptSealed(
     await crypto.subtle.decrypt({ name: 'AES-GCM', iv: link.iv as BufferSource }, key, cipher as BufferSource),
   );
   return unpackPayload(plain);
+}
+
+/** Like decryptSealed, but also understands a container of several files. */
+export async function decryptContent(cipher: Uint8Array, link: ParsedLink, key: CryptoKey): Promise<Content> {
+  const plain = new Uint8Array(
+    await crypto.subtle.decrypt({ name: 'AES-GCM', iv: link.iv as BufferSource }, key, cipher as BufferSource),
+  );
+  return unpackContent(plain);
 }
 
 /** Unlock and decrypt in one step. Throws when the link or password does not fit. */

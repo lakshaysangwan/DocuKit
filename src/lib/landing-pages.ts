@@ -661,7 +661,7 @@ export const LANDING_PAGES: LandingDef[] = [
       'Deleted from the server the first time it is opened',
       'Nothing is fetched until the recipient presses Open image',
       'Configurable expiry: 1h, 6h, 24h, or 7 days',
-      'Max 10MB image size',
+      'Max 10MB in all, up to 10 files',
     ],
   }),
   landing({

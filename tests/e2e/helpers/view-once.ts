@@ -198,3 +198,72 @@ export async function plantLink(
   const b64u = (b: Uint8Array) => Buffer.from(b).toString(legacyBase64 ? 'base64' : 'base64url');
   return `${origin}/view/${id}#${b64u(raw)}.${b64u(iv)}`;
 }
+
+/**
+ * Decrypt an upload that holds several files, written from the container
+ * description in src/lib/view-once.ts (not by calling it): version byte 1, a
+ * big-endian uint32 manifest length, a JSON manifest, then the files' bytes.
+ * `password` is for a link made with one.
+ */
+export async function decryptContainerUpload(
+  body: Buffer,
+  link: string,
+  password?: string,
+): Promise<{ type: string; name: string; bytes: Buffer }[]> {
+  const opened = password === undefined ? await decryptUploadRaw(body, link) : await decryptPasswordRaw(body, link, password);
+  if (!opened) throw new Error('did not decrypt');
+  expect(opened[0], 'container version byte').toBe(1);
+  const mlen = opened.readUInt32BE(1);
+  const manifest = JSON.parse(opened.subarray(5, 5 + mlen).toString('utf8')) as { items: { t: string; n: string; s: number }[] };
+  let at = 5 + mlen;
+  const out = manifest.items.map((i) => {
+    const bytes = opened.subarray(at, at + i.s);
+    at += i.s;
+    return { type: i.t, name: i.n, bytes };
+  });
+  expect(at, 'nothing left over').toBe(opened.length);
+  return out;
+}
+
+async function decryptUploadRaw(body: Buffer, link: string): Promise<Buffer> {
+  const { key, iv } = linkSecrets(link);
+  const k = await webcrypto.subtle.importKey('raw', new Uint8Array(key), { name: 'AES-GCM' }, false, ['decrypt']);
+  return Buffer.from(await webcrypto.subtle.decrypt({ name: 'AES-GCM', iv: new Uint8Array(iv) }, k, new Uint8Array(body)));
+}
+
+async function decryptPasswordRaw(body: Buffer, link: string, password: string): Promise<Buffer | null> {
+  const { key, iv, fragment } = linkSecrets(link);
+  const [, , salt, , rounds] = fragment.split('.');
+  const saltBytes = fromBase64Url(salt);
+  const s = webcrypto.subtle;
+  const material = await s.importKey('raw', new TextEncoder().encode(password.normalize('NFC')), 'PBKDF2', false, ['deriveBits']);
+  const fromPassword = new Uint8Array(
+    await s.deriveBits({ name: 'PBKDF2', salt: new Uint8Array(saltBytes), iterations: Number(rounds), hash: 'SHA-256' }, material, 256),
+  );
+  const hkdf = await s.importKey('raw', new Uint8Array(Buffer.concat([key, fromPassword])), 'HKDF', false, ['deriveBits']);
+  const aes = await s.deriveBits(
+    { name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(saltBytes), info: new TextEncoder().encode('docukit view-once v2 key') },
+    hkdf,
+    256,
+  );
+  const k = await s.importKey('raw', aes, { name: 'AES-GCM' }, false, ['decrypt']);
+  try {
+    return Buffer.from(await s.decrypt({ name: 'AES-GCM', iv: new Uint8Array(iv) }, k, new Uint8Array(body)));
+  } catch {
+    return null;
+  }
+}
+
+/** Open View-Once (API stubbed) and add several files at once, then wait for them to be listed. */
+export async function openViewOnceFiles(
+  page: Page,
+  files: Parameters<import('@playwright/test').Locator['setInputFiles']>[0],
+  count: number,
+  path = '/view-once-image',
+): Promise<StubApi> {
+  const api = await stubViewOnceApi(page.context());
+  await page.goto(path);
+  await uploadFiles(page, files);
+  await expect(page.getByTestId('files-row')).toHaveCount(count, { timeout: 45_000 });
+  return api;
+}

@@ -51,11 +51,13 @@ import Footer from '@/components/layout/Footer.astro';
             View-Once Image and One-Time Note are the only tools that send
             anything to our server. The image or note is encrypted in your
             browser first, and only the encrypted copy and the expiry you chose
-            are uploaded. The decryption key is
+            are uploaded. A link can carry several images or PDFs: they are
+            encrypted together as one copy, with their names and types inside it,
+            so the server cannot see them. The decryption key is
             only in the link, after the #, which browsers never send to a server,
-            so the server cannot decrypt what it stores. The encrypted copy is
-            deleted the first time the link is opened, or when the link expires
-            if nobody opens it. Like any website, the server sees the IP address
+            so the server cannot decrypt what it stores. An encrypted copy of the files is
+            stored until the link is first opened, when it is deleted, or until
+            the link expires if nobody opens it. Like any website, the server sees the IP address
             of whoever uploads or opens a link; Docukit's server code does not
             store it.
           </p>

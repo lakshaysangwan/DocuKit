@@ -15,17 +15,16 @@ import {
   DEFAULT_TTL,
   UUID,
   VIEW_ONCE_API,
-  VIEW_ONCE_TTLS,
   VIEW_ONCE_TYPES,
-  PASSWORD_ROUNDS,
   sealImage,
   shareLink,
   ttlLabel,
 } from '@/lib/view-once';
-import { passwordStrength } from '@/lib/lock-image';
 import { formatBytes } from '@/lib/utils';
-import { choice, expiryText, useOnline, STRENGTH_COLOUR } from './shared';
+import { expiryText, useOnline } from './shared';
+import { TtlSection, PasswordSection } from './OptionSections';
 import { ReportAbuseLine } from './ReportAbuseLine';
+import ViewOnceFilesTool, { FILES_ACCEPT, FILES_INPUTS } from './ViewOnceFilesTool';
 
 /**
  * View-Once Image, in the shared workspace.
@@ -67,9 +66,27 @@ interface Props {
   askPassword?: boolean;
 }
 
-const ROUNDS = PASSWORD_ROUNDS.toLocaleString('en-US');
-
+/**
+ * One image keeps the simple flow below. Several files, a PDF or a HEIC photo
+ * open the files list (ViewOnceFilesTool): one link, one encrypted copy.
+ */
 export default function ViewOnceImageTool({ initialTtl = DEFAULT_TTL, askPassword = false }: Props = {}) {
+  const [several, setSeveral] = useState<File[] | null>(null);
+  const leave = useCallback(() => setSeveral(null), []);
+  if (several) {
+    return <ViewOnceFilesTool initialFiles={several} initialTtl={initialTtl} askPassword={askPassword} onExit={leave} />;
+  }
+  return <SingleImageTool initialTtl={initialTtl} askPassword={askPassword} onSeveral={setSeveral} />;
+}
+
+/** A file the single-image flow shows as it is: a browser-readable image type. */
+const plainImage = (f: File) => ACCEPTED.includes(f.type) && !/\.(heic|heif|pdf)$/i.test(f.name);
+
+function SingleImageTool({
+  initialTtl,
+  askPassword,
+  onSeveral,
+}: Required<Props> & { onSeveral: (files: File[]) => void }) {
   const online = useOnline();
   const [item, setItem] = useState<Loaded | null>(null);
   const [ttl, setTtl] = useState<number>(initialTtl);
@@ -98,6 +115,10 @@ export default function ViewOnceImageTool({ initialTtl = DEFAULT_TTL, askPasswor
     (files: File[]) => {
       const file = files[0];
       if (!file) return;
+      if (files.length > 1 || !plainImage(file)) {
+        onSeveral(files);
+        return;
+      }
       const tooBig = validateFileSize(file, VIEW_ONCE_MAX_SIZE);
       if (tooBig) {
         toast.error(tooBig);
@@ -132,7 +153,7 @@ export default function ViewOnceImageTool({ initialTtl = DEFAULT_TTL, askPasswor
         () => setItem((prev) => (same(prev) ? { ...prev!, failed: true } : prev)),
       );
     },
-    [invalidate],
+    [invalidate, onSeveral],
   );
 
   const removeFile = useCallback(() => {
@@ -243,92 +264,42 @@ export default function ViewOnceImageTool({ initialTtl = DEFAULT_TTL, askPasswor
   /* ── Controls ─────────────────────────────────────────────────────────── */
 
   const heading = 'text-sm font-semibold text-[var(--color-text-primary)]';
-  const note = 'text-xs leading-5 text-[var(--color-text-secondary)]';
   const size = item ? formatBytes(item.file.size) : '';
-  const strength = passwordStrength(password);
 
   const controls = (
     <div className="flex flex-col gap-5 p-3 sm:p-4" inert={running}>
-      <section className="flex flex-col gap-2" aria-labelledby="vo-ttl-heading">
-        <h3 id="vo-ttl-heading" className={heading}>
-          Link expires after
-        </h3>
-        <div className="flex flex-wrap gap-2" role="group" aria-labelledby="vo-ttl-heading">
-          {VIEW_ONCE_TTLS.map((t) => (
-            <button
-              key={t.seconds}
-              type="button"
-              aria-pressed={ttl === t.seconds}
-              data-testid={`ttl-${t.seconds}`}
-              onClick={() => {
-                invalidate();
-                setTtl(t.seconds);
-              }}
-              className={choice(ttl === t.seconds)}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-        <p className={note}>If nobody opens the link by then, the encrypted image is deleted from the server.</p>
-      </section>
+      <TtlSection
+        ttl={ttl}
+        noun="image"
+        onTtl={(seconds) => {
+          invalidate();
+          setTtl(seconds);
+        }}
+      />
 
-      <section className="flex flex-col gap-2" aria-labelledby="vo-password-heading">
-        <h3 id="vo-password-heading" className={heading}>
-          Password (optional)
+      <PasswordSection
+        noun="image"
+        password={password}
+        onPassword={(value) => {
+          invalidate();
+          setPassword(value);
+        }}
+        showPassword={showPassword}
+        onShowPassword={setShowPassword}
+      />
+
+      <section className="flex flex-col gap-2" aria-labelledby="vo-more-heading">
+        <h3 id="vo-more-heading" className={heading}>
+          Send more than this image?
         </h3>
-        <label htmlFor="view-once-password" className="sr-only">
-          Password for the link
-        </label>
-        <input
-          id="view-once-password"
-          type={showPassword ? 'text' : 'password'}
-          value={password}
-          onChange={(e) => {
-            invalidate();
-            setPassword(e.target.value);
-          }}
-          autoComplete="new-password"
-          placeholder="Leave empty for a link anyone can open"
-          data-testid="password"
-          className="h-11 w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-background)] px-3 text-sm text-[var(--color-text-primary)] outline-none focus:border-[var(--color-primary)]"
+        <DropZone
+          accept={FILES_ACCEPT}
+          multiple
+          compact
+          compactLabel="Add more images or PDFs"
+          onFiles={(more) => item && onSeveral([item.file, ...more])}
+          hint={`${FILES_INPUTS} · ${MAX} in all`}
         />
-        {password && (
-          <div className="flex items-center gap-2" data-testid="password-strength" data-score={strength.score}>
-            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[var(--color-border)]" aria-hidden="true">
-              <div
-                className="h-full rounded-full"
-                style={{ width: `${((strength.score + 1) / 5) * 100}%`, backgroundColor: STRENGTH_COLOUR[strength.score] }}
-              />
-            </div>
-            <span className="shrink-0 text-xs font-medium text-[var(--color-text-secondary)]">{strength.label}</span>
-          </div>
-        )}
-        <label className="flex items-center gap-2 text-sm text-[var(--color-text-primary)]">
-          <input
-            type="checkbox"
-            checked={showPassword}
-            onChange={(e) => setShowPassword(e.target.checked)}
-            data-testid="show-password"
-            className="size-4 accent-[var(--color-primary)]"
-          />
-          Show password
-        </label>
-        <ul data-testid="password-explainer" className="flex list-disc flex-col gap-1.5 pl-4 text-xs leading-5 text-[var(--color-text-secondary)]">
-          <li>
-            With a password, the link alone cannot open the image: the key is made from the link and the password
-            together (PBKDF2-SHA-256, {ROUNDS} rounds). The password is never sent to the server and is not in the link.
-          </li>
-          <li>
-            Send the password a different way from the link, such as a call or another app. If it is lost, nobody can
-            open the image.
-          </li>
-          <li>
-            The recipient&apos;s page checks the password before it asks the server for anything, so a typo does not use
-            up the view. That check is stored in the link, so whoever has the link can try passwords against it without
-            using the view: choose a long password.
-          </li>
-        </ul>
       </section>
 
       <section className="flex flex-col gap-2" aria-labelledby="vo-sent-heading">
@@ -456,7 +427,12 @@ export default function ViewOnceImageTool({ initialTtl = DEFAULT_TTL, askPasswor
       toolId="view-once-image"
       active={!!item}
       empty={
-        <DropZone accept={ACCEPTED} multiple={false} onFiles={openFile} hint={`${INPUTS} · up to ${MAX} · encrypted before upload`} />
+        <DropZone
+          accept={FILES_ACCEPT}
+          multiple
+          onFiles={openFile}
+          hint={`${INPUTS} images · up to ${MAX} · encrypted before upload. Drop several images or PDFs to send them in one link.`}
+        />
       }
       title="Share this image once"
       prompt={prompt}

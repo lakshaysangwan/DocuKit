@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   VIEW_ONCE_API,
+  PDF_TYPE,
   VIEW_ONCE_TYPES,
-  decryptSealed,
+  decryptContent,
   isNoteType,
   noteText,
   parseLink,
@@ -10,6 +11,7 @@ import {
   unlockLink,
   type ParsedLink,
 } from '@/lib/view-once';
+import { formatBytes } from '@/lib/utils';
 import { ReportAbuseLine } from './ReportAbuseLine';
 
 /**
@@ -34,6 +36,13 @@ import { ReportAbuseLine } from './ReportAbuseLine';
  * only changes the words before the link is opened, because the server cannot
  * say what a link holds. Either kind shows whatever the link really holds.
  *
+ * A link can also hold several files (a container, see src/lib/view-once.ts):
+ * images and PDFs. Images are shown in a simple gallery. A PDF is not rendered
+ * on the page: it is listed with its name and size and offered as a Save
+ * button (the same "save it or screenshot it" the images allow). Names come
+ * from the encrypted payload, are shown as text, and are cleaned before they
+ * become a download name. Each item has its own Save link.
+ *
  * Test ids: `view-once-ready`, `view-once-open`, `view-once-image`,
  * `view-once-save`, `view-once-error`, `view-once-password`, and for a
  * note `note-text` and `note-copy`.
@@ -52,6 +61,7 @@ type State =
   | { kind: 'opening'; withPassword: boolean }
   | { kind: 'shown'; url: string; name: string }
   | { kind: 'text'; text: string }
+  | { kind: 'files'; files: ShownFile[] }
   | { kind: 'error'; title: string; message: string };
 
 const gone = (thing: string): State => ({
@@ -63,7 +73,29 @@ const gone = (thing: string): State => ({
 /** Thrown for a wrong password: nothing has been fetched, so the view is intact. */
 class WrongPassword extends Error {}
 
-type Opened = { url: string; name: string } | { text: string };
+interface ShownFile {
+  url: string;
+  /** What the sender called it, for display (text only). */
+  label: string;
+  /** A safe download name. */
+  download: string;
+  pdf: boolean;
+  size: number;
+}
+
+type Opened = { url: string; name: string } | { text: string } | { files: ShownFile[] };
+
+/** A name from inside a payload, reduced to something safe to download as: no path, no odd characters. */
+function downloadName(name: string, index: number, ext: string): string {
+  const base = name
+    .replace(/[/\\]+/g, ' ')
+    .replace(/[^\p{L}\p{N} ._()-]+/gu, '')
+    .replace(/^[. ]+/, '')
+    .trim()
+    .slice(0, 80);
+  if (!base) return `file-${index + 1}.${ext}`;
+  return base.toLowerCase().endsWith(`.${ext}`) ? base : `${base}.${ext}`;
+}
 
 async function fetchAndOpen(link: ParsedLink, password: string, thing: string): Promise<Opened> {
   // Before the server is asked for anything: a wrong password costs nothing.
@@ -82,13 +114,29 @@ async function fetchAndOpen(link: ParsedLink, password: string, thing: string): 
   if (!res.ok) throw Object.assign(new Error(`The server could not hand over the ${thing} (error ${res.status}).`), { retry: true });
   const cipher = new Uint8Array(await res.arrayBuffer());
 
-  let opened: { type: string; image: Uint8Array };
+  let opened: Awaited<ReturnType<typeof decryptContent>>;
   try {
-    opened = await decryptSealed(cipher, link, key);
+    opened = await decryptContent(cipher, link, key);
   } catch {
     throw new Error(
       `The ${thing} could not be decrypted: the link may be incomplete or changed. It has now been deleted from the server, so ask the sender for a new link.`,
     );
+  }
+  if ('items' in opened) {
+    return {
+      files: opened.items.map((item, i) => {
+        const pdf = item.type === PDF_TYPE;
+        const type = pdf ? PDF_TYPE : safeImageType(item.type)!;
+        const ext = pdf ? 'pdf' : VIEW_ONCE_TYPES[type];
+        return {
+          url: URL.createObjectURL(new Blob([item.bytes as BlobPart], { type })),
+          label: item.name.slice(0, 120) || `File ${i + 1}`,
+          download: downloadName(item.name, i, ext),
+          pdf,
+          size: item.bytes.length,
+        };
+      }),
+    };
   }
   if (isNoteType(opened.type)) return { text: noteText(opened.image) };
   const type = safeImageType(opened.type);
@@ -101,7 +149,7 @@ export default function ViewOnceRecipient({ kind = 'image' }: { kind?: Recipient
   const words = WORDS[kind];
   const [copied, setCopied] = useState<'no' | 'yes' | 'failed'>('no');
   const [state, setState] = useState<State>({ kind: 'start' });
-  const shownUrl = useRef<string | null>(null);
+  const shownUrl = useRef<string[]>([]);
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
@@ -110,7 +158,7 @@ export default function ViewOnceRecipient({ kind = 'image' }: { kind?: Recipient
     if ('error' in link) setState({ kind: 'error', title: 'This link is not complete', message: link.error });
     else setState({ kind: 'ready', link });
     return () => {
-      if (shownUrl.current) URL.revokeObjectURL(shownUrl.current);
+      shownUrl.current.forEach((u) => URL.revokeObjectURL(u));
     };
   }, []);
 
@@ -123,8 +171,11 @@ export default function ViewOnceRecipient({ kind = 'image' }: { kind?: Recipient
     try {
       const shown = await fetchAndOpen(link, password, words.thing);
       if ('text' in shown) setState({ kind: 'text', text: shown.text });
-      else {
-        shownUrl.current = shown.url;
+      else if ('files' in shown) {
+        shownUrl.current = shown.files.map((f) => f.url);
+        setState({ kind: 'files', files: shown.files });
+      } else {
+        shownUrl.current = [shown.url];
         setState({ kind: 'shown', ...shown });
       }
     } catch (err) {
@@ -164,7 +215,7 @@ export default function ViewOnceRecipient({ kind = 'image' }: { kind?: Recipient
       <div className="flex flex-col items-center gap-5 py-12 text-center" data-testid="view-once-ready">
         <div className="max-w-md">
           <h2 className="text-lg font-semibold text-[var(--color-text-primary)]">
-            Someone sent you {kind === 'note' ? 'a note' : 'an image'} that opens once
+            Someone sent you {kind === 'note' ? 'a note' : 'an image, or several files,'} that opens once
           </h2>
           <p className="mt-2 text-sm text-[var(--color-text-secondary)]">
             When you open it, it is deleted from the server: this link will not work again, here or anywhere else. Open
@@ -281,6 +332,49 @@ export default function ViewOnceRecipient({ kind = 'image' }: { kind?: Recipient
         )}
         <p className="text-xs text-[var(--color-text-muted)]">
           Copy what you need now: leaving or reloading this page closes the note for good.
+        </p>
+        <ReportAbuseLine />
+      </div>
+    );
+  }
+
+  if (state.kind === 'files') {
+    const SAVE = 'inline-flex h-10 items-center rounded-lg bg-[var(--color-text-primary)] px-5 text-sm font-medium text-[var(--color-background)] hover:opacity-80';
+    return (
+      <div className="flex flex-col items-center gap-5 py-6" data-testid="view-once-files">
+        <p className="text-center text-sm text-[var(--color-text-secondary)]" role="status">
+          Decrypted in this browser. The files have been deleted from the server; this link will not open them again.
+        </p>
+        <ul className="flex w-full max-w-2xl flex-col gap-4">
+          {state.files.map((f, i) => (
+            <li
+              key={f.url}
+              data-testid="view-once-file"
+              data-kind={f.pdf ? 'pdf' : 'image'}
+              className="flex flex-col items-center gap-3 rounded-lg border border-[var(--color-border)] p-3"
+            >
+              {f.pdf ? (
+                <p className="text-sm font-medium text-[var(--color-text-primary)]">PDF document</p>
+              ) : (
+                <img
+                  src={f.url}
+                  alt={`Image ${i + 1} of ${state.files.length}: ${f.label}`}
+                  data-testid="view-once-file-image"
+                  className="max-h-[60vh] max-w-full rounded-lg object-contain shadow-lg"
+                />
+              )}
+              <p className="max-w-full break-words text-center text-xs text-[var(--color-text-secondary)]">
+                <span data-testid="view-once-file-name">{f.label}</span> · {formatBytes(f.size)}
+              </p>
+              <a href={f.url} download={f.download} data-testid="view-once-file-save" className={SAVE}>
+                {f.pdf ? 'Save PDF' : 'Save image'}
+              </a>
+            </li>
+          ))}
+        </ul>
+        <p className="text-xs text-[var(--color-text-muted)]">
+          PDFs are not shown on this page: use Save PDF to open one. Leaving or reloading this page closes everything for
+          good.
         </p>
         <ReportAbuseLine />
       </div>

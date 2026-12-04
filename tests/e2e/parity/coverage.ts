@@ -296,6 +296,7 @@ export const COVERAGE: Record<string, Record<string, Coverage>> = {
     'Nothing is fetched until the recipient presses Open image': C([T('view-once-image')], 'the /view/ page is loaded and no API request is made until the button is pressed'),
     'Configurable expiry: 1h, 6h, 24h, or 7 days': { state: 'partial', specs: [T('view-once-image')], units: ['functions/api/view-once/view-once.test.ts'], note: 'each choice is sent as X-TTL in the intercepted upload, and an out-of-range TTL is clamped to 24h by the function; real expiry over time is not tested' },
     'Works in any modern browser': C([XBROWSER, T('view-once-image')], 'create and open run on Chromium, Firefox and WebKit'),
-    'Max 10MB image size': C([CLOSED], 'was implemented all along (VIEW_ONCE_MAX_SIZE); an 11MB file is refused before any encryption happens'),
+    'Max 10MB in all, up to 10 files': C([T('view-once-files'), CLOSED], 'a single file over 10 MB is refused before any encryption (view-once-image); in the files list the total is shown against 10 MB and an added file that would pass it is refused with a message, as is an eleventh file; the 10 MB cap plus the container stays under the 12 MiB the function accepts and the 25 MiB KV value limit once base64-encoded'),
+    'Several images and PDFs in one link': C([T('view-once-files')], 'two images and a PDF are listed, sealed together, uploaded as one ciphertext with no name or type visible, and opened: all three show and the saved bytes match the originals; src/lib/view-once-bundle.test.ts covers the container (round trip, version byte, damage, old single-image links)'),
   },
 };
