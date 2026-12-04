@@ -107,6 +107,8 @@ async function layerBox(page: Page) {
  * pointer events with that `pointerType`, as a finger or stylus sends them.
  */
 export async function drawBox(page: Page, rect: ViewRect, kind: PointerKind = 'mouse') {
+  // On a phone drawing is an explicit choice (a swipe scrolls by default): choose it first.
+  if ((await page.getByTestId('overlay-layer').getAttribute('data-draw')) !== 'on') await page.getByTestId('draw-toggle').click();
   const before = await page.getByTestId('overlay-item').count();
   const box = await layerBox(page);
   const x1 = box.x + rect.x * box.width;

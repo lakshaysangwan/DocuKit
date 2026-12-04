@@ -54,10 +54,16 @@ function expectPhoneLayout(l: Layout, when: string) {
   expect(l.action, `${when}: action bar`).not.toBeNull();
   // The document pane is at least 40% of the screen tall…
   expect(l.stage!.height, `${when}: stage height`).toBeGreaterThanOrEqual(l.viewport.height * 0.4 - 1);
-  // …and it is really on screen, not merely that tall somewhere above the fold.
-  expect(visibleHeight(l.stage!, l.viewport.height), `${when}: stage on screen`).toBeGreaterThanOrEqual(
-    l.viewport.height * 0.25,
-  );
+  // …and, while the options are closed, really on screen, not merely that tall somewhere
+  // above the fold. An open panel is as tall as its content and the page scrolls through
+  // it (no inner scroll to trap a swipe), so the document may be above the fold then;
+  // touch-scroll.spec.ts checks the document is on screen right after the panel opens.
+  const panelOpen = l.controls !== null && l.controls.height > 0;
+  if (!panelOpen) {
+    expect(visibleHeight(l.stage!, l.viewport.height), `${when}: stage on screen`).toBeGreaterThanOrEqual(
+      l.viewport.height * 0.25,
+    );
+  }
   // The action bar is wholly inside the viewport.
   expect(l.action!.top, `${when}: action bar top`).toBeGreaterThanOrEqual(0);
   expect(l.action!.bottom, `${when}: action bar bottom`).toBeLessThanOrEqual(l.viewport.height + 0.5);
@@ -163,8 +169,8 @@ test.describe('Sign PDF on a phone', () => {
     await expect(page.getByTestId('step-prompt')).toHaveText('Create your signature below.');
     const withPanel = await layout(page);
     expectPhoneLayout(withPanel, 'signature maker open');
-    // The whole panel is above the action bar, button included.
-    expect(withPanel.controls!.bottom).toBeLessThanOrEqual(withPanel.action!.top + 1);
+    // The panel starts above the action bar (it is as tall as its content, and the page scrolls).
+    expect(withPanel.controls!.top).toBeLessThan(withPanel.action!.top);
 
     await page.getByTestId('signature-mode-type').tap();
     await page.getByLabel('Signature text').fill('Ada Lovelace');
@@ -376,7 +382,10 @@ test.describe('PDF to Image on a phone', () => {
 test.describe('Redact PDF on a phone', () => {
   test('a finger draws a mark, the page shown afterwards is the redacted file, and it removed the text under the mark', async ({ page }) => {
     await openRedact(page, FIXTURE.pdf3page);
-    // Drawing is on: the page layer keeps the finger; the pane around it still scrolls.
+    // On a phone drawing starts off, so a swipe scrolls; choosing Draw marks gives the layer the finger.
+    await expect(page.getByTestId('draw-toggle')).toHaveAttribute('aria-pressed', 'false');
+    expect(await page.getByTestId('overlay-layer').evaluate((el) => getComputedStyle(el).touchAction)).not.toBe('none');
+    await page.getByTestId('draw-toggle').tap();
     expect(await page.getByTestId('overlay-layer').evaluate((el) => getComputedStyle(el).touchAction)).toBe('none');
     expect(await page.getByTestId('page-viewer').evaluate((el) => getComputedStyle(el).touchAction)).not.toBe('none');
     await drawMark(page, { x: 0.06, y: 0.07, width: 0.6, height: 0.06 }, 'touch');
@@ -397,9 +406,8 @@ test.describe('Redact PDF on a phone', () => {
     expect(text).toContain('Page 1 of 3');
   });
 
-  test('with Draw marks off a finger scrolls the page instead of drawing', async ({ page }) => {
+  test('with Draw marks off (the phone default) a finger scrolls the page instead of drawing', async ({ page }) => {
     await openRedact(page, FIXTURE.pdf3page);
-    await page.getByTestId('draw-toggle').tap();
     await expect(page.getByTestId('draw-toggle')).toHaveAttribute('aria-pressed', 'false');
     expect(await page.getByTestId('overlay-layer').evaluate((el) => getComputedStyle(el).touchAction)).not.toBe('none');
     await page.getByTestId('add-mark').tap();
