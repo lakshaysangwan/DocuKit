@@ -25,6 +25,7 @@ import {
 import { passwordStrength } from '@/lib/lock-image';
 import { formatBytes } from '@/lib/utils';
 import { choice, expiryText, useOnline, STRENGTH_COLOUR } from './shared';
+import { ReportAbuseLine } from './ReportAbuseLine';
 
 /**
  * View-Once Image, in the shared workspace.
@@ -481,7 +482,7 @@ export default function ViewOnceImageTool({ initialTtl = DEFAULT_TTL, askPasswor
           runningLabel={step === 'uploading' ? 'Uploading…' : 'Encrypting…'}
           onRun={create}
           disabledReason={disabledReason}
-          hint={`Encrypts the image here, uploads only the encrypted bytes, and gives you a link that opens once within ${ttlLabel(ttl)}.`}
+          hint={`Encrypts the image here, uploads only the encrypted bytes, and gives you a link that opens once within ${ttlLabel(ttl)}. The encrypted copy is stored until the link is opened or expires.`}
           progress={progress}
           progressLabel={step === 'uploading' ? 'Uploading the encrypted image' : 'Encrypting'}
           // No Cancel: once the upload has started the image is stored, and a
@@ -505,6 +506,7 @@ export default function ViewOnceImageTool({ initialTtl = DEFAULT_TTL, askPasswor
         />
       }
     />
+    <ReportAbuseLine className="mt-4" />
     </>
   );
 }

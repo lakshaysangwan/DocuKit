@@ -10,6 +10,7 @@ import {
   unlockLink,
   type ParsedLink,
 } from '@/lib/view-once';
+import { ReportAbuseLine } from './ReportAbuseLine';
 
 /**
  * The page a view-once link opens (/view/<id>#<key>.<iv>).
@@ -221,6 +222,7 @@ export default function ViewOnceRecipient({ kind = 'image' }: { kind?: Recipient
         <p className="max-w-md text-xs text-[var(--color-text-muted)]">
           The {words.thing} is decrypted in this browser with the key in the link. The key is never sent to the server.
         </p>
+        <ReportAbuseLine className="max-w-md text-center" />
       </div>
     );
   }
@@ -280,6 +282,7 @@ export default function ViewOnceRecipient({ kind = 'image' }: { kind?: Recipient
         <p className="text-xs text-[var(--color-text-muted)]">
           Copy what you need now: leaving or reloading this page closes the note for good.
         </p>
+        <ReportAbuseLine />
       </div>
     );
   }
@@ -304,6 +307,7 @@ export default function ViewOnceRecipient({ kind = 'image' }: { kind?: Recipient
         Save image
       </a>
       <p className="text-xs text-[var(--color-text-muted)]">Leaving or reloading this page closes the image for good.</p>
+      <ReportAbuseLine />
     </div>
   );
 }

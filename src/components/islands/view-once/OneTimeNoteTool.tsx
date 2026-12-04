@@ -18,6 +18,7 @@ import {
 import { passwordStrength } from '@/lib/lock-image';
 import { formatBytes } from '@/lib/utils';
 import { choice, expiryText, useOnline, STRENGTH_COLOUR } from './shared';
+import { ReportAbuseLine } from './ReportAbuseLine';
 
 /**
  * One-Time Note: the text sibling of View-Once Image.
@@ -170,6 +171,7 @@ export default function OneTimeNoteTool({ initialTtl = DEFAULT_TTL, askPassword 
   const bytes = new TextEncoder().encode(text).length;
 
   return (
+    <>
     <TextToolFrame
       testId="note-tool"
       label="One-Time Note"
@@ -380,7 +382,7 @@ export default function OneTimeNoteTool({ initialTtl = DEFAULT_TTL, askPassword 
           runningLabel={step === 'uploading' ? 'Uploading…' : 'Encrypting…'}
           onRun={create}
           disabledReason={disabledReason}
-          hint={`Encrypts the note here, uploads only the encrypted bytes, and gives you a link that opens once within ${ttlLabel(ttl)}.`}
+          hint={`Encrypts the note here, uploads only the encrypted bytes, and gives you a link that opens once within ${ttlLabel(ttl)}. The encrypted copy is stored until the link is opened or expires.`}
           progress={progress}
           progressLabel={step === 'uploading' ? 'Uploading the encrypted note' : 'Encrypting'}
           // No Cancel: once the upload has started the note is stored, and a
@@ -404,5 +406,7 @@ export default function OneTimeNoteTool({ initialTtl = DEFAULT_TTL, askPassword 
         />
       }
     />
+    <ReportAbuseLine className="mt-4" />
+    </>
   );
 }
