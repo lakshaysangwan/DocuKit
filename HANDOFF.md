@@ -102,7 +102,9 @@ ls D:/Project/DocuKit/node_modules | wc -l     # must still be populated (746 en
 
 `rmdir` only. A recursive delete of a worktree that still has the junction deletes the real
 `node_modules`. The coordinator checks that `<worktree>/node_modules` is gone before running
-`git worktree remove --force "$WT"`.
+`git worktree remove --force "$WT"` — as a hard stop in the same command
+(`[ ! -e "$WT/node_modules" ] && git worktree remove --force "$WT"`), never a printed warning. Ignoring
+that emptied the real `node_modules` on 2026-12-04 (recovered with `npm ci`).
 
 ### Clean worktree for the verify agent (tests exactly what is committed)
 
@@ -241,71 +243,50 @@ Dropped: workspace step 1c (splitting `pdf-worker.ts`) — it only served parall
 
 ## 6. Queue
 
-### Now (updated 2026-12-04)
+### Now (updated 2026-12-04, evening)
+
+**Live today:** N5 Blur or Black Out Part of a Photo (`2b2d65a`) and N2 Send a Password or Note That
+Opens Once (`f3f4f75`) — both logged in `WORKLOG.md`.
 
 | Task | State |
 |---|---|
-| N2 One-Time Note | Rebased onto `f8ea433` as `949c56c` (one conflict in `landing-pages.ts`, both kept); task checks 1173 unit, 218/218 Chromium. Gate on `949c56c` FAILED on Chromium (979 pass, 2 real): `/one-time-note` heading skip h1→h3, and `one-time-note` missing from `workspace/migrated.ts`. Heading fix done (uncommitted in `docukit-wt/n2`: section `h3`→`h2`). **Lakshay decided (2026-12-04):** exempt it by name, with its own setup — a shared text-tool frame in `workspace/` for future text tools, a `TEXT_TOOLS` list held to its own `text-contract.spec.ts`, and the registry test requiring every tool to be in `MIGRATED` or `TEXT_TOOLS`. Built: `c6064ec` — `workspace/TextToolFrame.tsx` (input slot, options, result panel, action slot, skip links, `busy` inert), One-Time Note on it with unchanged copy, `TEXT_TOOLS` + `text-contract.spec.ts` (frame, labelled input, disabled action with reason, one filled button, headings, skip links, axe, 375 px). 1173 unit, 373 Chromium, 42 Firefox/WebKit/mobile. Ships last → rebase → gate |
-| N5 Black out / blur a photo | Gate on `0c4f63f`: Chromium 984, Firefox/WebKit 1195 (19 skipped), visual 17, 1174 unit all pass; **mobile 81 + 1 real failure** — `workspace/mobile.spec.ts:86` no box drawn on a phone (3/3). Cause: a test-helper bug (on the phone viewport the drag began under the sticky header), fixed in `helpers/black-out-image.ts`; real phone touch not checked. With N5+ and rebased onto `e917fd3`: **`2b2d65a`**. Targeted re-gate running in `verify-n5` (mobile, Chromium tools/parity/a11y/workspace/ux, Firefox+WebKit black-out/landing/home-search, visual). N2 rebased onto it as **`ebb3ff7`** (conflicts in `coverage.ts`, `landing-pages.spec.ts`, both kept; 1178 unit, 380 Chromium) — gate it as soon as N5 is live. N6 rebased onto N2 as **`e41e4da`** (conflict in `landing-pages.ts`, both kept; 1178 unit, 395 Chromium, `/black-out-image/` link 200). N7 rebased onto N6 as **`0793db9`** (conflicts in `coverage.ts`, `migrated.ts`, `landing-pages.spec.ts`; a stray conflict marker fixed and folded into its commit; 1186 unit, 474 Chromium). **N5 LIVE 2026-12-04** (`2b2d65a`, logged in WORKLOG). **N2 gate PASSED** on `ebb3ff7` (Chromium 1035, Firefox+WebKit 1272 with 1 WebKit Compress-preview load flake 2/3 alone, mobile 83, visual 17, 1178 unit) → **pushed as `f3f4f75`** (same code, rebased onto doc commits); live check running. D1 being built on top of N7 (`docukit-wt/d1`). Built as `7d57295` on `task/n5-black-out-image` — new tool `/black-out-image/` (solid fill / pixelate / blur boxes, fresh encode without metadata); 1174 unit, 289 Chromium, new spec 28/28 Firefox+WebKit. Search tests now use "black out pdf" for Redact PDF. Waits for N2 to ship → rebase → gate |
-| N6 Watermark an ID copy | Built: `efab03f` on `task/n6-id-copy-watermark` — `/watermark-id-copy/`, `/aadhaar-copy-watermark/`, `/passport-copy-watermark/` (Watermark PDF + optional preset: recipient + date fields rebuild "For verification only — … — …", tiled, 35%, −30°); 1169 unit, 207 Chromium, new spec 6/6 Firefox and WebKit. Ships after N5 → rebase → gate |
-| N7 PDF metadata remover | Built: `4f60027` on `task/n7-pdf-metadata` — `/remove-pdf-metadata/` deletes the Info dictionary and catalog XMP (no Producer/ModDate added back), reports page/image XMP, attachments, comment authors, form values, JavaScript, PieceInfo and file ID as "not removed", re-reads the output; encrypted → Unlock PDF. 1177 unit, 376 Chromium, new spec 8/8 on three engines. Search: "metadata" now ranks it first (Remove Photo Location test uses "photo metadata"). Ships after N6 |
-| R3 Product review | Lakshay asked (2026-12-04) for a senior product review of our picks, aimed at more traction: agent writing `docs/research/product-review-2026-12.md` in `docukit-wt/r3` (read-only on code) |
-| Ship order | N5 → N2 → N6 → N7 (N2 moved up by the product review), each rebased onto the one before and gated on the rebased commit |
+| UX review (Lakshay, 2026-12-04) | Three read-only critique agents on docukit.uk: phones (Android + iPhone, incl. the scrolling problem below), tablets (iPad + Android, both orientations), laptops (throttled low-end to 2560 px high-DPI, Firefox, WebKit) — every tool, online and offline. Reports → `D:/Project/docukit-wt/ux-review/<device>/report.md`, then into `docs/research/` and the queue |
+| M1 Mobile scrolling | Lakshay: on `/black-out-image/` on a phone, scrolling is "terrible", likely in every workspace layout. Diagnosis by the phone review agent → fix task next |
+| Batch 1 | N6 + N7 + D1 + V2/V4/V5 as **`fa134d2`** on `task/v2-view-once-growth` (14 commits on `f3f4f75`). Its gate was stopped by the node_modules incident (below) — **restart the full gate** in `docukit-wt/verify-batch`, then push and a live check per feature (V4's preview card can only be checked live) |
+| V7 Several files in one View-Once link | Started on `fa134d2` in `docukit-wt/v7`, stopped by the incident with no commit — restart (the worktree may hold partial work: have the new agent look first) |
+| Batch 2 | V3 guide `708d3d8` + B7 phone pages `9c3d52d` + B6 Signature to Transparent PNG `1940d52` (one chain on top of `fa134d2`) — rebase onto main after batch 1, one gate |
+| V3 fact-check | Instead of Lakshay proofreading: an agent re-checks every WhatsApp claim in the guide against WhatsApp's own pages and cuts anything it cannot confirm, before batch 2's gate |
+| V6 Persian page | Built and held: `f0d1d0d` on `task/v6-persian-view-once` (`/fa/view-once-image/`, review sheet `docs/i18n/fa-view-once-review.md`). Waiting on Lakshay's choice (see below) |
+| V8 one-open guarantee | Parked by Lakshay ("keep it as is for now") |
+| B4 20 / 30 KB pages | **Dropped** — Lakshay: the 50 / 100 KB pages get no traction |
 
-### Approved from the product review (Lakshay: "agreed to all", 2026-12-04)
+**Incident 2026-12-04:** removing the old n6/n7/d1 worktrees while their `node_modules` junctions were
+still in place emptied the real `D:/Project/DocuKit/node_modules` (the coordinator ran the remove after a
+check printed a warning instead of stopping). Recovered with `npm ci` (743 packages, pdf.js assets
+restored); the batch 1 gate and V7 were stopped and must restart. No commits were lost. Rule: the
+junction check must abort the command, never just print.
 
-Source: `docs/research/product-review-2026-12.md` (R3). His approval also settles the pending decisions it answered (below).
-Additions to built branches go in **before** their gate, so each ships once.
-
-| ID | Task | Size | State |
-|---|---|---|---|
-| N2+ | Retitle One-Time Note "Send a Password or Note That Opens Once"; task pages `/one-time-password-link/`, `/self-destructing-note/` (also covers review build #2) | S | Built: `211ca60` — title "Send a Password or Note That Opens Once" (slug and name unchanged); `/one-time-password-link/` (Wi-Fi/account details picked up later, 24 h), `/self-destructing-note/` (address/door code, 6 h); existing `/send-password-one-time-link/` = one password now, 1 h. 1173 unit, Chromium 436 + 2 fixed (76/76 re-run). Goes to N2's gate |
-| N6+ | ID watermark pages accept a **photo** directly (option on the three pages, not a new tool); "Hide the digits first" link to N5 | M | Built: `ccf19ed` — a photo (JPEG/PNG/WebP/GIF/BMP/AVIF/HEIC) gives a watermarked JPEG (PNG stays PNG), upright, no EXIF/XMP/GPS, text and spacing scaled to the photo; no "Save as PDF"; "Hide the digits first" → `/black-out-image/` on all three pages. 1169 unit, Chromium 445 (1 Edit PDF flake), photo spec 10/10 Firefox and WebKit. WebKit PNGs carry an `iCCP` colour profile (not personal) |
-| N7+ | Task page `/remove-author-from-pdf/` | S | Built: `064f12d` — "Remove Author Name from a PDF" (where the name comes from, how to see it, what stays); search "pdf author" → this page. 1177 unit, 284/284 Chromium |
-| N5+ | Retitle "Blur or Black Out Part of a Photo"; task pages `/blur-face-in-photo/`, `/hide-text-in-screenshot/`, `/blur-number-plate/`, `/mask-aadhaar-number-in-photo/` ("hide digits in your copy", never "official masked Aadhaar") | S | Folded into the N5 fix (one gate) |
-| D1 | Decisions batch: "No Uploads" → "Your files stay in your browser" on PDF/image tools, View-Once pages say an encrypted copy is stored until opened, share-image line "Private tools. Nothing leaves your browser unless you send a link."; Page Numbers "of N" = last number printed; Image to PDF Cover stops at the margins (label says so); plain contact line for abuse reports on View-Once / One-Time Note if missing | M | Built: `8b865bd` on `task/d1-decisions` (on N7) — tagline in JSON-LD/manifest/hero/footer/privacy, per-tool share images "Your Files Stay in Your Browser", default share image line as above; Page Numbers total = last number printed (`page-number-layout.ts`); Cover clips at the margin box, button "cover (cut at margins)"; `ReportAbuseLine` → the privacy page's GitHub issues link (no email in the repo). 1188 unit, Chromium 321, 72 on three engines |
-| V2+V4+V5 | One task, built on D1 in `docukit-wt/v2` | — | Built: `1b765fb` — V5 tip under the new link (View-Once + One-Time Note); V4 `/view/<id>` and `/note/<id>` preview "A private link — Docukit / Opens once. Encrypted in your browser." + `/og/private-link.png` (unit test: functions never touch KV; serve-dist can't run Functions — check live); V2 `/send-photo-opens-once-chat/` (24 h), `/private-photo-link-that-expires/` (7 d), `/one-time-id-photo-link/` (password step, 1 h, → black-out + ID watermark), `/self-destructing-screenshot-link/` (6 h). 1190 unit, Chromium 357, Firefox 107, WebKit 106 |
-| V3 | Guide "View Once on WhatsApp vs a view-once link" (first guide; sets up the guide pattern) | S | Built: `708d3d8` — `/guides/whatsapp-view-once-vs-view-once-link/`; guide setup `src/lib/guides.ts` + `GuideLayout.astro` (Article + Breadcrumb JSON-LD, share image, sitemap, footer Guides row, link from View-Once); no index page yet. Sources: WhatsApp Help Center, WhatsApp blog, The Register, SecurityWeek — the Help Center and SecurityWeek claims came partly via search summaries, so **Lakshay to read the WhatsApp section before it ships** |
-| B7 | "Photos to PDF on a phone" pages (iPhone, Android) on Image to PDF | S | Built: `9c3d52d` — `/iphone-photos-to-pdf/` (HEIC as is; names iOS Print for one photo), `/android-photos-to-pdf/` (Gallery/Google Photos/Files; size tip → Compress PDF). Image to PDF has no presets; pages say A4 is preselected. 1190 unit, 133 Chromium |
-| B6 | Signature to Transparent PNG (new tool, shares Sign PDF's F2 extraction) | M | Built: `1940d52` — `/signature-to-transparent-png/` → `name-signature.png`; reuses the shared extraction and `readSignaturePhoto`; re-clean logic + checkerboard moved to `signature-photo/use-ink-extraction.ts` (Sign PDF uses it too). 1190 unit, Chromium 458 + 2 own-spec fixes (5/5 alone), Firefox/WebKit 5/5. Firefox/WebKit PNG encoders add `deBG`/`sBIT`/`iCCP` (allowed) |
-| Batch 1 | N6 + N7 + D1 + V2/V4/V5 rebased onto `f3f4f75` as **`fa134d2`** (14 commits, code identical) — full gate running in `docukit-wt/verify-batch` → push → live check per feature | — | Gating |
-| Batch 2 | V3 guide (needs Lakshay's read) + B7 + B6 — rebase onto main after batch 1, one gate | — | Waiting |
-| V2 | View-Once phrase task pages: "send photo that can only be opened once", "private photo link that expires", "one time link for ID / document photo", "self destructing link for screenshot" — distinct first paragraphs, linked from View-Once and the footer | S | Queued |
-| V4 | Neutral link-preview card for `/view/<id>` and `/note/` links ("Open once. Encrypted in your browser."), reveals nothing about the content. Preview bots confirmed safe by V8 (`GET /view/<id>` only serves static HTML; KV is read only by the JS fetch after Open; bots never get the `#key`) | S | Queued |
-| V5 | After creating a link: "Tell them: it opens once, so don't open it yourself to test" | S | Queued |
-| V3 | Guide: "View Once on WhatsApp vs a view-once link: what each can and cannot stop" (honest; first T10 guide) | S | Queued |
-| V6 | Persian View-Once page (RTL) — **built, then held until Lakshay has a native speaker check the copy** (review sheet `docs/i18n/fa-view-once-review.md`); Hindi after | M | **Built and HELD:** `f0d1d0d` on `task/v6-persian-view-once` — `/fa/view-once-image/` (`lang="fa" dir="rtl"`, hreflang en/fa/x-default both ways, copy in `src/lib/view-once-fa.ts`; `BaseLayout`/`ToolPageLayout` gained `lang`/`dir`/`alternates`). System Persian fonts (no Vazirmatn in repo); English share image (OG font has no Persian glyphs); tool buttons stay English, labels listed in Persian. 1190 unit, Chromium 246, WebKit 4, mobile no-overflow. Ships only after the native-speaker check |
-| Cleanup | Old worktrees `docukit-wt/n6`, `n7`, `d1` (branches `task/n6-…`, `task/n7-…`, `task/d1-…`) are superseded by `task/v2-view-once-growth`; removing them was blocked by the permission check — Lakshay can delete them, or allow it | — | Leftover |
-| V7 | Several images / small PDFs in one View-Once link, honest size caps, encrypted-copy wording updated | M | Agent building on `fa134d2` in `docukit-wt/v7` |
-| B4 | 20 KB / 30 KB image-size pages — **only if** the 50 KB / 100 KB pages show impressions in Search Console (Lakshay to check) | S | Waiting on data |
-| X1 | Draft one "Show HN" / privacy-subreddit post for Lakshay to post himself (we do not post) | S | Done: `docs/outreach/launch-post-draft.md` (Show HN + privacy-subreddit variants, "before you post" checklist) — for Lakshay to post himself. Check V4's preview-bot result before posting |
-| V8 | View-Once delete-on-read is a KV get then delete (not atomic): two near-simultaneous opens could both get the ciphertext. Investigated (V8, read-only): two opens at one location within ms, or from another region within KV's ~60 s delete propagation, both get 200; also a dropped connection after delete loses the view. Options: Durable Object per link (L, needs a separate Worker + binding), **D1 `DELETE … RETURNING`** (M; dashboard: create DB, run schema, add Pages binding `VIEW_ONCE_DB`) — check D1's per-row size limit against 12 MB images first (may need chunking), KV claim-key (narrows, never closes), or state it plainly. **Lakshay, 2026-12-04: "keep it as is for now"** — no storage or copy change; revisit later | M | Parked |
-
-Settled by the approval: ID photo watermark = option on the ID pages; date "4 December 2026" stays; Edit PDF
-drag-to-draw shapes deferred; "sender sees opened" skipped (needs identifying data).
-**Process change:** task-page-only / copy-only changes ship under a **light gate** (typecheck, lint, unit,
-build; Chromium landing-pages + parity + a11y + home-search + workspace + touched tool specs; the touched
-specs on Firefox and WebKit; mobile; visual). New tools or tool-code changes keep the full gate.
-**Exam pages** (N4) go stale yearly: re-check every autumn (Lakshay's calendar).
-| Check: no download before offline opt-in | Done — covered by F11 (production Cache Storage empty without opting in; prefetch now hover-only) |
+Done earlier today and recorded in WORKLOG / below: the product review (R3), the launch-post draft
+(X1, `docs/outreach/launch-post-draft.md` — preview bots confirmed not to use up a view), the V8
+investigation. Settled by Lakshay's approval of the review: ID photo watermark is an option on the ID
+pages; date "4 December 2026" stays; Edit PDF drag-to-draw deferred; "sender sees opened" skipped.
+**Process:** task-page-only / copy-only changes ship under a light gate; new tools and tool-code
+changes keep the full gate; several finished branches may share one full gate on their chain tip, with
+a live check per feature. **Exam pages** (N4) go stale yearly: re-check every autumn.
 
 ### Waiting on Lakshay
 
-- **Cloudflare dashboard:** switch off Web Analytics (Pages project → Metrics → Web Analytics) and the
-  bot-detection script (zone → Security → Bots → Bot Fight Mode / JavaScript detections). Measured on
-  2026-10-26 (F8): a plain homepage visit loads `/cdn-cgi/challenge-platform/.../jsd/main.js`, POSTs to
-  `.../jsd/oneshot/...` and sets `cf_clearance` (`.docukit.uk`, httpOnly, one year). Until it is off,
-  the privacy page says "Docukit's code sets no cookies…"; once it is off, simplify that wording.
-- (Settled 2026-12-04 via the product review: "No Uploads" tagline, Page Numbers "of N", Image to PDF
-  Cover, Edit PDF shapes — see D1 above.)
-- **Search Console check for B4:** do `/compress-image-to-50kb/`-style and 100 KB pages get impressions?
-- **Persian copy (V6):** a native speaker to read the page before it ships.
-- **Abuse contact (from D1):** the "report abuse" line points to public GitHub issues (the only contact
-  in the repo). Want a private address for reports instead?
-- **Phone check for N5 (live now):** draw a box with a finger on `/black-out-image/` — the tests fixed a
-  helper, not the tool; real touch was never tried.
+Lakshay asked (2026-12-04) for every ask to be explained with a recommendation and the effort. Do not
+raise the Cloudflare dashboard settings (analytics, bot detection, Speed Brain, cache TTL) again.
+
+- **Persian page (V6):** ship it after an independent second-agent translation check, or keep it
+  held until he finds a Persian speaker? (Recommendation given 2026-12-04: second-agent check, then ship.)
+- **Abuse-report contact (from D1):** the line points to public GitHub issues — risky, because a
+  reporter may paste the full link including its secret `#` part in public. Options: an
+  `abuse@docukit.uk` address forwarded to his inbox (Cloudflare Email Routing, ~5 min for him once,
+  one-line change for us), or an address he already has (no setup, shown on the site).
 - **Checks only he can do:** try Sign, Image to PDF, Edit PDF and Redact on his phone; open a
-  protected PDF and a digitally signed PDF in Adobe Acrobat.
+  protected PDF and a digitally signed PDF in Adobe Acrobat. (N5 finger drawing: done — works.)
 
 ### 1. Done on 2026-10-24/25 (third session)
 
