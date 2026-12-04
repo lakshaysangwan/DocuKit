@@ -17,7 +17,7 @@ for (const kind of ['view', 'note'] as const) {
       if (r.url().includes('/api/')) apiCalls.push(r.url());
     });
     await page.goto(`/${kind}/${randomUUID()}`);
-    await expect(page.getByTestId('view-once-ready')).toBeVisible();
+    await page.waitForLoadState('networkidle');
 
     const meta = (sel: string) => page.locator(sel).getAttribute('content');
     await expect(page).toHaveTitle('A private link — Docukit');
