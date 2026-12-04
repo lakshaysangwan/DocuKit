@@ -159,15 +159,28 @@ export interface WatermarkPreset {
   spacing: number;
 }
 
-function todayText(): string {
+export function todayText(): string {
   return new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
-function presetSentence(preset: WatermarkPreset, recipient: string, date: string): string {
+export function presetSentence(preset: WatermarkPreset, recipient: string, date: string): string {
   return [preset.purpose, recipient.trim(), date.trim()].filter(Boolean).join(' — ');
 }
 
-export default function WatermarkPdfTool({ preset }: { preset?: WatermarkPreset } = {}) {
+/** What the task pages' empty state takes: a PDF, or a photo of the ID (the same image types the image tools take). */
+const ACCEPT_PDF_OR_PHOTO = [...ACCEPT, ...PDF_IMAGE_ACCEPT];
+
+const isPdfFile = (f: File) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
+
+/**
+ * `onPhoto` is given only by the ID-copy task pages. With it the empty state also takes a
+ * photo, which is handed to `onPhoto` — the page then shows the photo tool instead. Plain
+ * Watermark PDF never passes it and still takes PDFs only.
+ */
+export default function WatermarkPdfTool({
+  preset,
+  onPhoto,
+}: { preset?: WatermarkPreset; onPhoto?: (photo: File) => void } = {}) {
   const [file, setFile] = useState<File | null>(null);
   const { status, doc, pageCount } = usePdfDocument(file);
   const [pageIndex, setPageIndex] = useState(0);
@@ -257,12 +270,16 @@ export default function WatermarkPdfTool({ preset }: { preset?: WatermarkPreset 
     (files: File[]) => {
       const next = files[0];
       if (!next) return;
+      if (onPhoto && !isPdfFile(next)) {
+        onPhoto(next);
+        return;
+      }
       invalidate();
       setFile(next);
       setPageIndex(0);
       setCompare('after');
     },
-    [invalidate],
+    [invalidate, onPhoto],
   );
 
   const removeFile = useCallback(() => {
@@ -1081,7 +1098,14 @@ export default function WatermarkPdfTool({ preset }: { preset?: WatermarkPreset 
     <ToolWorkspace
       toolId="watermark-pdf"
       active={active}
-      empty={<DropZone accept={ACCEPT} multiple={false} onFiles={acceptFile} hint="PDF to watermark" />}
+      empty={
+        <DropZone
+          accept={onPhoto ? ACCEPT_PDF_OR_PHOTO : ACCEPT}
+          multiple={false}
+          onFiles={acceptFile}
+          hint={onPhoto ? 'A photo or a PDF to watermark' : 'PDF to watermark'}
+        />
+      }
       title="Watermark this PDF"
       prompt={prompt}
       promptTone={promptTone}

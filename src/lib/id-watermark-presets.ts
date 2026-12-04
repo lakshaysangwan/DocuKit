@@ -34,3 +34,15 @@ export const ID_WATERMARK_PRESETS: Record<string, WatermarkPreset> = {
 /** Said on every one of these pages, above the tool. */
 export const ID_WATERMARK_NOTE =
   'A watermark across the copy makes it harder to reuse for something else and shows who it was meant for. It does not stop anyone from misusing it, and nobody requires or accepts it as proof. Your original is not changed.';
+
+/** "Hide the digits first": the link (the words) and what follows it, above the tool. */
+export const HIDE_DIGITS_HREF = '/black-out-image/';
+export const HIDE_DIGITS_LINK_TEXT = 'Hide the digits first';
+const HIDE_DIGITS_TAIL =
+  ' if the recipient does not need the whole number, black it out in your photo before you watermark it. This is your own precaution, not an official masked copy.';
+export const HIDE_DIGITS_TAILS: Record<string, string> = {
+  'watermark-id-copy': HIDE_DIGITS_TAIL,
+  'passport-copy-watermark': HIDE_DIGITS_TAIL,
+  'aadhaar-copy-watermark':
+    ' UIDAI suggests masking the first 8 digits of an Aadhaar number. Black them out in your photo before you watermark it. This is your own precaution, not an official masked Aadhaar.',
+};
