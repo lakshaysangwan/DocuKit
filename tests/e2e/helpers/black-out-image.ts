@@ -69,8 +69,8 @@ export function withMetadata(pictures: { png: Buffer; jpg: Buffer }) {
 }
 
 /** Open the tool with an in-memory image and wait until it is drawn. */
-export async function openBlackOut(page: Page, file: { name: string; mimeType: string; buffer: Buffer }) {
-  await page.goto('/black-out-image');
+export async function openBlackOut(page: Page, file: { name: string; mimeType: string; buffer: Buffer }, path = '/black-out-image') {
+  await page.goto(path);
   await uploadBuffer(page, file);
   await expect(page.getByTestId('workspace')).toBeVisible();
   const img = page.getByTestId('compare-before');
@@ -80,6 +80,22 @@ export async function openBlackOut(page: Page, file: { name: string; mimeType: s
 }
 
 async function layerBox(page: Page) {
+  // On a phone the page scrolls: if the picture is partly off screen or under the
+  // sticky header, bring it to the middle first, as a person would before putting a
+  // finger on it. A picture already in plain view is left where it is.
+  await page.getByTestId('overlay-layer').evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    if (r.top < 96 || r.bottom > window.innerHeight) el.scrollIntoView({ block: 'center', inline: 'center' });
+  });
+  let last = '';
+  await expect
+    .poll(async () => {
+      const now = JSON.stringify(await page.getByTestId('overlay-layer').boundingBox());
+      const settled = now === last;
+      last = now;
+      return settled;
+    })
+    .toBe(true);
   const box = await page.getByTestId('overlay-layer').boundingBox();
   if (!box) throw new Error('overlay layer has no box');
   return box;
