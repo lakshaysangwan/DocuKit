@@ -857,6 +857,7 @@ export const LANDING_PAGES: LandingDef[] = [
       'Unlocking gives back the original image, byte for byte',
     ],
     relatedSlugs: ['lock-image', 'view-once-image', 'remove-photo-location', 'compress-image'],
+  }),
   landing({
     slug: 'send-photo-opens-once-chat',
     baseSlug: 'view-once-image',
