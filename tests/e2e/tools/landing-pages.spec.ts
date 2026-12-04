@@ -12,9 +12,9 @@ import {
 import { convertAndDownload, openConvert } from '../helpers/convert-image';
 import { openOrganize, saveAndDownload, filePageOrder, fileRotations } from '../helpers/organize-pages';
 import { openSplit } from '../helpers/split-pdf';
-import { createLink, openViewOnce } from '../helpers/view-once';
 import { openBlackOut } from '../helpers/black-out-image';
 import { readFileSync } from 'node:fs';
+import { createLink, openNote, openViewOnce } from '../helpers/view-once';
 
 /**
  * Task landing pages are existing tools opened with a preset. Two things can
@@ -242,5 +242,39 @@ test.describe('Landing pages — Blur or Black Out task pages', () => {
     await page.goto('/blur-face-in-photo/');
     await expect(page.getByRole('region', { name: 'Related tools' }).getByRole('link', { name: /Blur or Black Out Part of a Photo/ }))
       .toHaveAttribute('href', '/black-out-image/');
+  });
+});
+
+test.describe('Landing pages — One-Time Note presets', () => {
+  const NOTE_PRESETS = [
+    { slug: 'send-password-one-time-link', ttl: 3600 },
+    { slug: 'one-time-password-link', ttl: 86400 },
+    { slug: 'self-destructing-note', ttl: 21600 },
+  ] as const;
+  for (const preset of NOTE_PRESETS) {
+    test(`${preset.slug} starts on its expiry and sends it without touching the picker`, async ({ page }) => {
+      const api = await openNote(page, 'a note', `/${preset.slug}/`);
+      await expect(page.getByTestId(`ttl-${preset.ttl}`)).toHaveAttribute('aria-pressed', 'true');
+      const link = await createLink(page);
+      expect(api.seen.filter((r) => r.method === 'POST').at(-1)!.headers['x-ttl']).toBe(String(preset.ttl));
+      expect(link).toMatch(/\/note\/[0-9a-f-]{36}#/);
+    });
+  }
+
+  test('one-time-password-link leads with the password and the others do not', async ({ page }) => {
+    await openNote(page, 'a note', '/one-time-password-link/');
+    await expect(page.getByTestId('step-prompt')).toContainText('Choose a password');
+    await openNote(page, 'a note', '/self-destructing-note/');
+    await expect(page.getByTestId('step-prompt')).not.toContainText('Choose a password');
+  });
+
+  test('the note task pages and the base tool link to each other', async ({ page }) => {
+    await page.goto('/one-time-note/');
+    const tasks = page.getByRole('region', { name: 'Popular tasks' });
+    await expect(tasks.getByRole('link', { name: 'One-Time Link for a Password' })).toHaveAttribute('href', '/one-time-password-link/');
+    await expect(tasks.getByRole('link', { name: 'Self-Destructing Note' })).toHaveAttribute('href', '/self-destructing-note/');
+    await page.goto('/self-destructing-note/');
+    await expect(page.getByRole('region', { name: 'Related tools' }).getByRole('link', { name: /One-Time Note/ }))
+      .toHaveAttribute('href', '/one-time-note/');
   });
 });

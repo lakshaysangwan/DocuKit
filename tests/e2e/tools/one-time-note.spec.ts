@@ -35,7 +35,7 @@ test.describe('One-Time Note', () => {
     const diag = new PageDiagnostics(page);
     const api = await stubViewOnceApi(page.context());
     await page.goto('/one-time-note/');
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Share a Note That Opens Once');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Send a Password or Note That Opens Once');
     await expect(page.getByTestId('note-input')).toBeVisible();
     await expect(page.getByTestId('tool-action')).toBeDisabled();
     await expect(page.getByTestId('action-hint')).toHaveText('Write a note first');

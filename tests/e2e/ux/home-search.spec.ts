@@ -82,7 +82,7 @@ test.describe('Homepage search', () => {
       ['remove password', '/unlock-pdf/'],
       ['black out pdf', '/redact-pdf/'],
       // The View-Once tool's task pages may outrank the tool itself for its synonyms.
-      ['self-destruct', ['/view-once-image/', '/self-destructing-photo-link/', '/one-time-photo-link/', '/disappearing-photo-link/', '/send-photo-view-once/']],
+      ['self-destruct', ['/view-once-image/', '/self-destructing-photo-link/', '/one-time-photo-link/', '/disappearing-photo-link/', '/send-photo-view-once/', '/self-destructing-note/', '/one-time-note/']],
     ] as const) {
       await input.fill(query);
       const first = page.getByRole('option').first();

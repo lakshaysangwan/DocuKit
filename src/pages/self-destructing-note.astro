@@ -1,0 +1,11 @@
+---
+import ToolPageLayout from '@/components/tool-page/ToolPageLayout.astro';
+import OneTimeNoteTool from '@/components/islands/view-once/OneTimeNoteTool';
+import { getLandingBySlug } from '@/lib/landing-pages';
+
+const tool = getLandingBySlug('self-destructing-note')!;
+---
+
+<ToolPageLayout {tool}>
+  <OneTimeNoteTool client:idle initialTtl={21600} />
+</ToolPageLayout>

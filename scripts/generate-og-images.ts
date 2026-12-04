@@ -243,7 +243,8 @@ async function generateDefault(): Promise<void> {
   const pages = [...TOOLS, ...LANDING_PAGES];
   console.log(`Generating OG images for ${pages.length} pages…`);
   for (const tool of pages) {
-    await generateOgImage(tool.slug, tool.name, tool.shortDescription, tool.category);
+    // One-Time Note is named for the task it does, so its share image leads with that.
+    await generateOgImage(tool.slug, tool.slug === 'one-time-note' ? tool.h1 : tool.name, tool.shortDescription, tool.category);
   }
   await generateDefault();
   console.log('\nDone.');
