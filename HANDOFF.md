@@ -260,6 +260,12 @@ Opens Once (`f3f4f75`) — both logged in `WORKLOG.md`.
 | V8 one-open guarantee | Parked by Lakshay ("keep it as is for now") |
 | B4 20 / 30 KB pages | **Dropped** — Lakshay: the 50 / 100 KB pages get no traction |
 | Search Console, 3 months (AI-features view, shared 2026-12-04) | `/view-once-image/` 706 clicks / 4,197 impr (+ `/view-once-image` 80 / 401); `/lock-image/` 14 / 298 (+ no-slash 2 / 17); home 7 / 151; every other tool ≤ 2 clicks; `/digital-signature-pdf/` 0 / 29 + 1 / 9, `/redact-pdf/` 0 / 22. No-slash URLs already 308 → slash with canonical (checked live) — historical, nothing to fix |
+| Search Console export, 3 months (shared 2026-12-04) | Digest (private, not committed — repo is public): `D:/Project/docukit-wt/data/search-console-2026-12-04/digest.md`. Key: **73% of clicks are on phones** (M1 is top priority); clicks doubled since Nov; View-Once 2,051 of ~2,200 clicks; Lock Image 2,397 impr at pos 8.5 but CTR 3.5%; "what is a jpg vs png" 1,628 impr at pos 6.2 with 0 clicks; redaction "how to permanently…" questions ~110 impr at pos ~20; brand "docukit" at pos 4.4; many AI-mode follow-up queries in many languages cite us; Iran CTR 27.5% at pos 3.4 (supports V6), Indonesia 706 impr with Indonesian View-Once queries. This is also T7's missing `Queries.csv` |
+| G2 Guide: JPG vs PNG | Proposed: 1,628 impressions at position 6 and 0 clicks for "what is a jpg vs png". A plain, honest guide linking Convert Image / Compress Image | S |
+| G3 Guide: permanently redact a PDF | Proposed: "how to permanently remove sensitive text from a pdf" and variants (~110 impr, pos ~20). How to redact properly and check it worked, linking Redact PDF | S |
+| V9 View-Once on Discord page | Proposed: "how to send view once photo on discord" and variants | S |
+| I1 Indonesian View-Once page | Proposed, after the Persian page shows results: Indonesia 706 impr, Indonesian "foto sekali lihat" queries | M |
+| BR Brand position | Proposed: "docukit" ranks 4.4 for our own name — find what outranks us and fix what we can (homepage title/description, Organization JSON-LD) | S |
 | L1 Lock Image task pages | Second-best page by impressions. Same playbook as View-Once: "password protect a photo", "lock a picture before sending", "encrypt an image with a password", sharper tool title. Recommended to Lakshay; queued after M1 unless he says no |
 | C1 "unsee.cc alternative" page | Offered to Lakshay (he was researching "sites like unsee.cc"): honest comparison page for people searching alternatives. Waiting on his yes/no |
 
