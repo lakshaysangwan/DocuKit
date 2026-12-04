@@ -80,7 +80,7 @@ test.describe('Homepage search', () => {
       ['join', '/merge-pdf/'],
       ['esign', '/sign-pdf/'],
       ['remove password', '/unlock-pdf/'],
-      ['black out', '/redact-pdf/'],
+      ['black out pdf', '/redact-pdf/'],
       // The View-Once tool's task pages may outrank the tool itself for its synonyms.
       ['self-destruct', ['/view-once-image/', '/self-destructing-photo-link/', '/one-time-photo-link/', '/disappearing-photo-link/', '/send-photo-view-once/']],
     ] as const) {
@@ -93,7 +93,7 @@ test.describe('Homepage search', () => {
     }
     // The words are not part of the homepage's visible copy either.
     await input.fill('');
-    await expect(page.locator('main')).not.toContainText(/\besign\b|black out|disappearing/i);
+    await expect(page.locator('main')).not.toContainText(/\besign\b|disappearing/i);
   });
 
   test('covers every tool and task page, each linked with a trailing slash', async ({ page }) => {

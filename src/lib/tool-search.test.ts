@@ -178,7 +178,8 @@ describe('search keywords', () => {
       turn: 'rotate-pdf',
       'change format': 'convert-image',
       dimensions: 'resize-image',
-      'black out': 'redact-pdf',
+      'black out': 'black-out-image',
+      'black out pdf': 'redact-pdf',
       censor: 'redact-pdf',
       annotate: 'edit-pdf',
       'add text': 'edit-pdf',
@@ -190,6 +191,8 @@ describe('search keywords', () => {
       gps: 'remove-photo-location',
       metadata: 'remove-photo-location',
       'remove location from photo': 'remove-photo-location',
+      blur: 'black-out-image',
+      pixelate: 'black-out-image',
     };
     for (const [query, slug] of Object.entries(first)) expect(slugs(query)[0], `"${query}"`).toBe(slug);
   });

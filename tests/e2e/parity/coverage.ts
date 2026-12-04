@@ -245,6 +245,17 @@ export const COVERAGE: Record<string, Record<string, Coverage>> = {
     'Batch cleaning: separate downloads or one ZIP': C([T('remove-photo-location')], 'three photos of different formats download as separate files and as clean-photos.zip, with the -clean names and no metadata in any; two photos with the same name are both kept'),
     'Nothing uploaded: cleaned in your browser': C([T('remove-photo-location')], 'every request made while cleaning is recorded; none leaves the page origin and none carries a body'),
   },
+  'black-out-image': {
+    'Draw boxes with a mouse, finger or pen': C([T('black-out-image')], 'boxes are drawn by mouse, touch and pen pointer events and the downloaded file is covered where each was drawn; with Draw boxes switched off the page scrolls instead'),
+    'Move, resize and delete boxes, with the keyboard too': C([T('black-out-image')], 'a box is moved and resized with the keyboard and the downloaded file is covered at the new place, not the old one; a removed box leaves the file uncovered'),
+    'Undo and redo': C([T('black-out-image')], 'a box is removed, undone and redone, and Ctrl+Z undoes a drawn box; the downloaded file follows each step'),
+    'Solid fill in black, white or a colour you pick': C([T('black-out-image')], 'the downloaded PNG and JPEG are decoded and every pixel inside the box is the fill colour (black, white, or a picked red) while pixels outside are unchanged'),
+    'Pixelate and blur with a strength, each marked as possibly reversible': C([T('black-out-image')], 'the downloaded pixels are checked: pixelate is uniform blocks of the chosen size, blur lowers the variance inside the box and changes nothing outside; the reversible note shows for both and not for solid fill'),
+    'The covered pixels are replaced in a new flat image': C([T('black-out-image')], 'the downloaded file is decoded: a solid box holds only the fill colour, so none of the original strokes remain under it'),
+    'Saved without location, date or camera details': C([T('black-out-image')], 'a PNG and a JPEG seeded with GPS, camera, caption, XMP, IPTC, thumbnail and colour profile are covered; the downloaded bytes are parsed and hold no such segments or strings, and the page reads the new file again and finds nothing'),
+    'Before and after comparison': C([T('black-out-image')], 'after covering, the stage switches to comparing the original with the copy'),
+    'Nothing uploaded: covered in your browser': C([T('black-out-image')], 'every request made while covering is recorded; none leaves the page origin and none carries a body'),
+  },
   'view-once-image': {
     'End-to-end encrypted before upload': C([T('view-once-image')], 'the upload is intercepted: its body is AES-GCM ciphertext (image size + type header + 16-byte tag) containing no run of the image bytes, and it decrypts with the key from the link to the exact image'),
     'Decryption key only in the URL fragment': C([T('view-once-image')], 'the key appears only after the #; no request (upload or fetch) carries it in its URL, headers or body'),

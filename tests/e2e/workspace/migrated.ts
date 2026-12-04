@@ -20,6 +20,8 @@ import { openResize, openOptions as openResizeOptions } from '../helpers/resize-
 import { openConvert } from '../helpers/convert-image';
 import { openLock, typePasswords } from '../helpers/lock-image';
 import { openViewOnce } from '../helpers/view-once';
+import { readFileSync } from 'node:fs';
+import { openBlackOut, drawBox } from '../helpers/black-out-image';
 import { openRemoveLocation } from '../helpers/remove-photo-location';
 
 /**
@@ -293,6 +295,14 @@ export const MIGRATED: MigratedTool[] = [
     slug: 'remove-photo-location',
     name: 'Remove Photo Location',
     enter: (page) => openRemoveLocation(page, FIXTURE.jpgGps),
+  },
+  {
+    // An image tool with boxes drawn over the picture. The action needs at
+    // least one box, so `makeReady` draws one.
+    slug: 'black-out-image',
+    name: 'Black Out Part of a Photo',
+    enter: (page) => openBlackOut(page, { name: 'photo.jpg', mimeType: 'image/jpeg', buffer: readFileSync(FIXTURE.jpg) }),
+    makeReady: (page) => drawBox(page, { x: 0.2, y: 0.25, width: 0.5, height: 0.4 }),
   },
   {
     // An image tool whose result is a link, not a file: the done state's one
