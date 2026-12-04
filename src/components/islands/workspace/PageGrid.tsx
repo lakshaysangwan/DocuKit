@@ -234,7 +234,7 @@ export default function PageGrid<T extends { id: string }>({
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-auto overscroll-contain p-2 sm:p-4">
+      <div className="min-h-0 flex-1 overflow-auto md:overscroll-contain p-2 sm:p-4">
         <DndContext
           sensors={sensors}
           collisionDetection={closestCenter}

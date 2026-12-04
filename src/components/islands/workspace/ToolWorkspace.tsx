@@ -151,8 +151,15 @@ export default function ToolWorkspace({
     wasOpen.current = open;
     if (!active) return;
     if (typeof matchMedia !== 'function' || !matchMedia(PHONE).matches) return;
-    if (open) optionsRef.current?.scrollIntoView({ block: 'nearest' });
-    else if (changed) frameRef.current?.scrollIntoView({ block: 'start' });
+    // Only when the visitor opens them: scrolling on load pushed the stage under the header.
+    const el = optionsRef.current;
+    if (open && changed && el) {
+      const { top, height } = el.getBoundingClientRect();
+      // A short panel comes fully into view. A tall one (the page scrolls, not the
+      // panel) starts at the middle of the screen, so the document stays above it.
+      if (height <= innerHeight * 0.6) el.scrollIntoView({ block: 'nearest' });
+      else if (top > innerHeight * 0.45) window.scrollBy({ top: top - innerHeight * 0.45 });
+    } else if (changed) frameRef.current?.scrollIntoView({ block: 'start' });
   }, [active, open]);
 
   // Safari lets the keyboard scroll a region only if focus can get into it. The

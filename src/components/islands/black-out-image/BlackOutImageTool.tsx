@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { isCoarsePointer, isPhone } from '@/lib/viewport';
 import { PenLine, Redo2, Trash2, Undo2 } from 'lucide-react';
 import DropZone from '@/components/islands/shared/DropZone';
 import NextStep from '@/components/islands/shared/NextStep';
@@ -63,7 +64,7 @@ interface Result extends CoveredImage {
   originalSize: number;
 }
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const plural = (n: number, word: string, many = `${word}s`) => `${n} ${n === 1 ? word : many}`;
 
 function formatNote(format: CoveredImage['format'], mime: string | null): string {
   if (mime === 'image/heic' || mime === 'image/heif' || mime === 'image/avif') return 'Saved as a JPEG (quality 95).';
@@ -89,9 +90,10 @@ export default function BlackOutImageTool({ initialMode = 'solid' }: { initialMo
   const boxes = history.value;
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [freshId, setFreshId] = useState<string | null>(null);
-  const [drawMode, setDrawMode] = useState(true);
+  // Drawing with a finger is an explicit choice: by default a swipe scrolls the page.
+  const [drawMode, setDrawMode] = useState(() => !isCoarsePointer());
   const [style, setStyle] = useState<Style>({ mode: initialMode, color: DEFAULT_COLOR, strength: DEFAULT_STRENGTH });
-  const [optionsOpen, setOptionsOpen] = useState(true);
+  const [optionsOpen, setOptionsOpen] = useState(() => !isPhone());
   const [announcement, setAnnouncement] = useState('');
   const [resultUrl, setResultUrl] = useState<string | null>(null);
   const wide = useMediaQuery('(min-width: 1024px)');
@@ -128,7 +130,7 @@ export default function BlackOutImageTool({ initialMode = 'solid' }: { initialMo
       setInfo(null);
       setMime(null);
       setFailed(false);
-      setOptionsOpen(true);
+      setOptionsOpen(!isPhone());
       setFile(next);
       next.slice(0, 64).arrayBuffer().then(
         (buf) => setMime(sniffImageMime(new Uint8Array(buf)) ?? ''),
@@ -291,7 +293,7 @@ export default function BlackOutImageTool({ initialMode = 'solid' }: { initialMo
     else if (!info || mime === null) stageStatus = 'Reading the image…';
     else if (running) stageStatus = 'Covering…';
     else if (result) stageStatus = `${result.name}: ${result.width} × ${result.height} px · ${formatBytes(result.blob.size)}`;
-    else stageStatus = `Your image (${typeName}, ${info.width} × ${info.height} px, ${formatBytes(file.size)}). ${plural(boxes.length, 'box')} drawn.`;
+    else stageStatus = `Your image (${typeName}, ${info.width} × ${info.height} px, ${formatBytes(file.size)}). ${plural(boxes.length, 'box', 'boxes')} drawn.`;
   }
 
   const swatchClass = (on: boolean) =>
@@ -589,8 +591,8 @@ export default function BlackOutImageTool({ initialMode = 'solid' }: { initialMo
     prompt = 'Compare your image with the covered copy, then download it.';
     promptTone = 'success';
   } else if (boxes.length === 0) {
-    if (!drawMode) prompt = 'Turn on Draw boxes to drag over what to cover, or press Add box.';
-    else if (coarse) prompt = 'Drag a finger over what you want to cover.';
+    if (!drawMode) prompt = coarse ? 'Tap Draw boxes, then drag a finger over what to cover. Or press Add box.' : 'Turn on Draw boxes to drag over what to cover, or press Add box.';
+    else if (coarse) prompt = 'Drag a finger over what you want to cover. Turn off Draw boxes to scroll the page again.';
     else prompt = 'Drag across what you want to cover.';
   } else if (selected) prompt = 'Drag the box to move it, pull a corner to resize it, or draw another.';
   else if (closed) prompt = 'Open Options to choose how each box covers, then press Cover the boxes.';
@@ -636,7 +638,7 @@ export default function BlackOutImageTool({ initialMode = 'solid' }: { initialMo
           runningLabel="Covering…"
           onRun={cover}
           disabledReason={disabledReason}
-          hint={`${plural(boxes.length, 'box')} will be covered in a new copy (name-covered); your original is not changed.${weak ? ' Pixelate and blur can sometimes be undone.' : ''}`}
+          hint={`${plural(boxes.length, 'box', 'boxes')} will be covered in a new copy (name-covered); your original is not changed.${weak ? ' Pixelate and blur can sometimes be undone.' : ''}`}
           progressLabel={run.progressLabel}
           onCancel={run.cancel}
           download={

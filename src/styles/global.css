@@ -378,9 +378,6 @@ html[data-ws="active"] .tool-shell {
 .ws-options {
   display: none;
   flex: none;
-  max-height: 60dvh;
-  overflow-y: auto;
-  overscroll-behavior: contain;
   /* Opening the panel scrolls it into view above the pinned action bar. */
   scroll-margin-bottom: calc(var(--ws-action-height) + 0.5rem);
 }
@@ -418,6 +415,10 @@ html[data-ws="active"] .tool-shell {
     flex: 0 1 auto;
     min-height: 0;
     max-height: 45dvh;
+    /* Only where the options sit under a fixed-height frame: on a phone a swipe
+       on them must scroll the page. */
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
   .ws-action {
     position: static;
@@ -481,5 +482,15 @@ html[data-ws="active"] .tool-shell {
     border-right: 1px solid var(--color-border);
     border-top: 1px solid var(--color-border);
     background: var(--color-background);
+  }
+}
+
+/* iOS Safari zooms the page when a field under 16px is focused. Unlayered, so it wins
+   over the size utilities (text-xs, text-sm) on every text field in every tool. */
+@media (max-width: 767px) {
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"], [type="button"], [type="submit"]),
+  textarea,
+  select {
+    font-size: 16px;
   }
 }

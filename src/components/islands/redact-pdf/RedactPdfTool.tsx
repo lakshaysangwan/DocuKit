@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { isCoarsePointer, isPhone } from '@/lib/viewport';
 import { Minus, PenLine, Plus, Redo2, Search, SquarePlus, Trash2, Undo2 } from 'lucide-react';
 import DropZone from '@/components/islands/shared/DropZone';
 import ToolWorkspace from '@/components/islands/workspace/ToolWorkspace';
@@ -224,7 +225,8 @@ export default function RedactPdfTool() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   // The mark just added, until it is first changed: it alone carries the how-to tag.
   const [freshId, setFreshId] = useState<string | null>(null);
-  const [drawMode, setDrawMode] = useState(true);
+  // Drawing with a finger is an explicit choice: by default a swipe scrolls the page.
+  const [drawMode, setDrawMode] = useState(() => !isCoarsePointer());
   const [confirmed, setConfirmed] = useState(false);
   const [stripMetadata, setStripMetadata] = useState(false);
   const [query, setQuery] = useState('');
@@ -233,7 +235,7 @@ export default function RedactPdfTool() {
   const [phrases, setPhrases] = useState<string[]>([]);
   const [announcement, setAnnouncement] = useState('');
   const [compare, setCompare] = useState<'after' | 'before'>('after');
-  const [optionsOpen, setOptionsOpen] = useState(true);
+  const [optionsOpen, setOptionsOpen] = useState(() => !isPhone());
   const [progress, setProgress] = useState(0);
   const [pageGeom, setPageGeom] = useState<{ doc: unknown; pageIndex: number; geom: PageGeometry } | null>(null);
   const [verification, setVerification] = useState<{ result: RedactResult; value: Verification | null } | null>(null);
@@ -317,7 +319,7 @@ export default function RedactPdfTool() {
       const next = files[0];
       if (!next) return;
       resetAll();
-      setOptionsOpen(true);
+      setOptionsOpen(!isPhone());
       setFile(next);
     },
     [resetAll],
@@ -535,8 +537,8 @@ export default function RedactPdfTool() {
   } else if (status !== 'ready') {
     prompt = 'Opening your PDF…';
   } else if (markCount === 0) {
-    if (!drawMode) prompt = 'Turn on Draw marks to drag over what to remove, or press Add mark.';
-    else if (coarse) prompt = 'Drag a finger over what you want to remove, or find it by its text in Options.';
+    if (!drawMode) prompt = coarse ? 'Tap Draw marks, then drag a finger over what to remove, or find it by its text in Options.' : 'Turn on Draw marks to drag over what to remove, or press Add mark.';
+    else if (coarse) prompt = 'Drag a finger over what you want to remove. Turn off Draw marks to scroll the page again.';
     else prompt = `Drag across what you want to remove, or find it by its text ${beside}.`;
   } else if (selected) {
     prompt = 'Drag the mark to move it, pull a corner to resize it, or draw another.';

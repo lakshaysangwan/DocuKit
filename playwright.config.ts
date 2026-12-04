@@ -12,7 +12,7 @@ import { defineConfig, devices } from '@playwright/test';
  * Specs that only make sense on a phone: everything under a `mobile/` folder,
  * and the tool workspace's own phone spec, which lives beside its desktop one.
  */
-const MOBILE_ONLY = ['**/mobile/**', '**/workspace/mobile.spec.ts'];
+const MOBILE_ONLY = ['**/mobile/**', '**/workspace/mobile.spec.ts', '**/workspace/touch-scroll.spec.ts'];
 
 export default defineConfig({
   testDir: './tests/e2e',
