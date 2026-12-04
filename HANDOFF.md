@@ -250,7 +250,37 @@ Dropped: workspace step 1c (splitting `pdf-worker.ts`) — it only served parall
 | N6 Watermark an ID copy | Built: `efab03f` on `task/n6-id-copy-watermark` — `/watermark-id-copy/`, `/aadhaar-copy-watermark/`, `/passport-copy-watermark/` (Watermark PDF + optional preset: recipient + date fields rebuild "For verification only — … — …", tiled, 35%, −30°); 1169 unit, 207 Chromium, new spec 6/6 Firefox and WebKit. Ships after N5 → rebase → gate |
 | N7 PDF metadata remover | Built: `4f60027` on `task/n7-pdf-metadata` — `/remove-pdf-metadata/` deletes the Info dictionary and catalog XMP (no Producer/ModDate added back), reports page/image XMP, attachments, comment authors, form values, JavaScript, PieceInfo and file ID as "not removed", re-reads the output; encrypted → Unlock PDF. 1177 unit, 376 Chromium, new spec 8/8 on three engines. Search: "metadata" now ranks it first (Remove Photo Location test uses "photo metadata"). Ships after N6 |
 | R3 Product review | Lakshay asked (2026-12-04) for a senior product review of our picks, aimed at more traction: agent writing `docs/research/product-review-2026-12.md` in `docukit-wt/r3` (read-only on code) |
-| Ship order | N5 → N6 → N7 → N2 (N2 waits for the decision above), each rebased onto the one before and gated on the rebased commit |
+| Ship order | N5 → N2 → N6 → N7 (N2 moved up by the product review), each rebased onto the one before and gated on the rebased commit |
+
+### Approved from the product review (Lakshay: "agreed to all", 2026-12-04)
+
+Source: `docs/research/product-review-2026-12.md` (R3). His approval also settles the pending decisions it answered (below).
+Additions to built branches go in **before** their gate, so each ships once.
+
+| ID | Task | Size | State |
+|---|---|---|---|
+| N2+ | Retitle One-Time Note "Send a Password or Note That Opens Once"; task pages `/one-time-password-link/`, `/self-destructing-note/` (also covers review build #2) | S | Agent building on `task/n2-one-time-note` |
+| N6+ | ID watermark pages accept a **photo** directly (option on the three pages, not a new tool); "Hide the digits first" link to N5 | M | Before N6's gate |
+| N7+ | Task page `/remove-author-from-pdf/` | S | Before N7's gate |
+| N5+ | Retitle "Blur or Black Out Part of a Photo"; task pages `/blur-face-in-photo/`, `/hide-text-in-screenshot/`, `/blur-number-plate/`, `/mask-aadhaar-number-in-photo/` ("hide digits in your copy", never "official masked Aadhaar") | S | After N5 ships (light gate) |
+| D1 | Decisions batch: "No Uploads" → "Your files stay in your browser" on PDF/image tools, View-Once pages say an encrypted copy is stored until opened, share-image line "Private tools. Nothing leaves your browser unless you send a link."; Page Numbers "of N" = last number printed; Image to PDF Cover stops at the margins (label says so); plain contact line for abuse reports on View-Once / One-Time Note if missing | M | Queued |
+| V2 | View-Once phrase task pages: "send photo that can only be opened once", "private photo link that expires", "one time link for ID / document photo", "self destructing link for screenshot" — distinct first paragraphs, linked from View-Once and the footer | S | Queued |
+| V4 | Neutral link-preview card for `/view/<id>` and `/note/` links ("Open once. Encrypted in your browser."), reveals nothing about the content | S | Queued |
+| V5 | After creating a link: "Tell them: it opens once, so don't open it yourself to test" | S | Queued |
+| V3 | Guide: "View Once on WhatsApp vs a view-once link: what each can and cannot stop" (honest; first T10 guide) | S | Queued |
+| V6 | Persian View-Once page (RTL) — **built, then held until Lakshay has a native speaker check the copy**; Hindi after | M | Queued |
+| B6 | Transparent signature PNG (reuse Sign PDF's signature extraction) | M | Queued |
+| B7 | "Photos to PDF on a phone" task pages on Image to PDF | S | Queued |
+| V7 | Several images / small PDFs in one View-Once link, honest size caps, encrypted-copy wording updated | M | After the above |
+| B4 | 20 KB / 30 KB image-size pages — **only if** the 50 KB / 100 KB pages show impressions in Search Console (Lakshay to check) | S | Waiting on data |
+| X1 | Draft one "Show HN" / privacy-subreddit post for Lakshay to post himself (we do not post) | S | Queued, doc agent |
+
+Settled by the approval: ID photo watermark = option on the ID pages; date "4 December 2026" stays; Edit PDF
+drag-to-draw shapes deferred; "sender sees opened" skipped (needs identifying data).
+**Process change:** task-page-only / copy-only changes ship under a **light gate** (typecheck, lint, unit,
+build; Chromium landing-pages + parity + a11y + home-search + workspace + touched tool specs; the touched
+specs on Firefox and WebKit; mobile; visual). New tools or tool-code changes keep the full gate.
+**Exam pages** (N4) go stale yearly: re-check every autumn (Lakshay's calendar).
 | Check: no download before offline opt-in | Done — covered by F11 (production Cache Storage empty without opting in; prefetch now hover-only) |
 
 ### Waiting on Lakshay
@@ -260,14 +290,10 @@ Dropped: workspace step 1c (splitting `pdf-worker.ts`) — it only served parall
   2026-10-26 (F8): a plain homepage visit loads `/cdn-cgi/challenge-platform/.../jsd/main.js`, POSTs to
   `.../jsd/oneshot/...` and sets `cf_clearance` (`.docukit.uk`, httpOnly, one year). Until it is off,
   the privacy page says "Docukit's code sets no cookies…"; once it is off, simplify that wording.
-- **Question from F8:** should the site-wide "No Uploads" taglines (default share image, manifest,
-  WebSite JSON-LD, meta descriptions) be qualified for View-Once, or stay short?
-- **Decisions:** Page Numbers "Page X of N" with a start number (start 3 on 5 pages ends "Page 7 of
-  5" — should N be the last number printed?); Image to PDF "Cover" crops past the margins on one side
-  — keep, or stop at the margins?; Edit PDF — bring back drag-to-draw shapes?
-- **From N6 (2026-12-04):** Watermark PDF takes PDFs only, so an ID *photo* must go through Image to
-  PDF first. Build a direct "watermark an image" tool? (A new tool — his call.) Also: the ID watermark
-  date reads "4 December 2026" (en-GB) — fine?
+- (Settled 2026-12-04 via the product review: "No Uploads" tagline, Page Numbers "of N", Image to PDF
+  Cover, Edit PDF shapes — see D1 above.)
+- **Search Console check for B4:** do `/compress-image-to-50kb/`-style and 100 KB pages get impressions?
+- **Persian copy (V6):** a native speaker to read the page before it ships.
 - **Checks only he can do:** try Sign, Image to PDF, Edit PDF and Redact on his phone; open a
   protected PDF and a digitally signed PDF in Adobe Acrobat.
 
