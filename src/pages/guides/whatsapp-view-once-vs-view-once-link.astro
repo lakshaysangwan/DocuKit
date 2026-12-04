@@ -13,7 +13,7 @@ import GuideLayout from '@/components/layout/GuideLayout.astro';
   <p>
     You choose View Once for each photo, video or voice message you send. The recipient can open it one time. After
     that it disappears from the chat and cannot be opened again. The recipient cannot take a screenshot of it, and it
-    is not saved to their photo gallery. WhatsApp says the media is end-to-end encrypted.
+    is not saved to their photo gallery. WhatsApp says View Once media is protected by end-to-end encryption, so WhatsApp cannot see it.
   </p>
 
   <h2>What WhatsApp says it cannot stop</h2>
@@ -25,19 +25,19 @@ import GuideLayout from '@/components/layout/GuideLayout.astro';
     </li>
     <li>You see that it was opened only if the recipient has read receipts turned on.</li>
     <li>Encrypted media may stay on WhatsApp's servers for a few weeks after you send it.</li>
-    <li>If the recipient reports the media, WhatsApp is given a copy.</li>
+    <li>If the recipient reports the media, it is shared with WhatsApp.</li>
     <li>WhatsApp advises sending View Once only to people you trust.</li>
   </ul>
 
   <h2>Reported bypasses</h2>
   <p>
-    In 2024, researchers at Zengo reported that View Once could be got around in the WhatsApp web app: a rogue browser
-    extension could keep a copy of the media. WhatsApp rolled out a first fix in September 2024 that the researchers
-    found incomplete, and said in December 2024 that an update had resolved the problem. Press reports also describe
-    later bypasses that rely on a modified WhatsApp app, which Meta was reported as not planning to patch because it
-    involves a modified client. These are reports about specific versions at a point in time; check the sources below
-    for details and dates. The general lesson is the same as WhatsApp's own advice: View Once depends on the
-    recipient's app and device behaving as intended.
+    Researchers at Zengo reported in 2024 that View Once could be got around in the WhatsApp web app: a rogue browser
+    extension could keep a copy of the media. The Register says WhatsApp shipped a quick fix in September 2024 that
+    was less than perfect, and reported in December 2024 that WhatsApp had then fixed the flaw. In March 2026,
+    SecurityWeek reported another bypass that uses a modified WhatsApp client; it says Meta told the researcher the
+    issue falls outside its security model and that it will not patch it. These are reports about specific versions
+    at a point in time. The general lesson is the same as WhatsApp's own advice: View Once depends on the recipient's
+    app and device behaving as intended.
   </p>
 
   <h2>What a Docukit view-once link does</h2>
@@ -116,16 +116,16 @@ import GuideLayout from '@/components/layout/GuideLayout.astro';
   <h2>Sources</h2>
   <ul>
     <li>
-      <a href="https://faq.whatsapp.com/1077018839582332/" rel="noopener">WhatsApp Help Center: About view once</a>
+      <a href="https://faq.whatsapp.com/1077018839582332/" rel="noopener">WhatsApp Help Center: About view once</a> (WhatsApp, undated, read 4 December 2026)
     </li>
     <li>
-      <a href="https://blog.whatsapp.com/view-once-photos-and-videos-on-whatsapp" rel="noopener">WhatsApp blog: View Once photos and videos on WhatsApp</a>
+      <a href="https://blog.whatsapp.com/view-once-photos-and-videos-on-whatsapp" rel="noopener">WhatsApp blog: View Once photos and videos on WhatsApp</a> (WhatsApp, 3 August 2021)
     </li>
     <li>
-      <a href="https://www.theregister.com/2024/12/10/whatsapp_view_once/" rel="noopener">The Register, 10 December 2024: the web app bypass and WhatsApp's fix</a>
+      <a href="https://www.theregister.com/2024/12/10/whatsapp_view_once/" rel="noopener">"WhatsApp finally fixes View Once flaw that allowed theft of supposedly vanishing pics"</a> (The Register, 10 December 2024)
     </li>
     <li>
-      <a href="https://www.securityweek.com/researcher-discovers-4th-whatsapp-view-once-bypass-meta-wont-patch/" rel="noopener">SecurityWeek: a fourth View Once bypass that Meta does not plan to patch</a>
+      <a href="https://www.securityweek.com/researcher-discovers-4th-whatsapp-view-once-bypass-meta-wont-patch/" rel="noopener">"Researcher Discovers 4th WhatsApp View Once Bypass; Meta Won't Patch"</a> (SecurityWeek, 18 March 2026)
     </li>
   </ul>
 </GuideLayout>
