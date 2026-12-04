@@ -185,6 +185,8 @@ test.describe('Landing pages — View-Once presets', () => {
     { slug: 'private-photo-link-that-expires', ttl: 604800, label: '7 days' },
     { slug: 'one-time-id-photo-link', ttl: 3600, label: '1 hour' },
     { slug: 'self-destructing-screenshot-link', ttl: 21600, label: '6 hours' },
+    { slug: 'view-once-photo-discord', ttl: 86400, label: '24 hours' },
+    { slug: 'unsee-alternative', ttl: 3600, label: '1 hour' },
   ] as const;
   for (const preset of VIEW_ONCE_PRESETS) {
     test(`${preset.slug} starts on ${preset.label} and sends that expiry without touching the picker`, async ({ page }) => {
@@ -220,6 +222,8 @@ test.describe('Landing pages — View-Once presets', () => {
       ['Private Photo Link That Expires', '/private-photo-link-that-expires/'],
       ['One-Time Link for an ID or Document Photo', '/one-time-id-photo-link/'],
       ['Self-Destructing Link for a Screenshot', '/self-destructing-screenshot-link/'],
+      ['Send a View-Once Photo on Discord', '/view-once-photo-discord/'],
+      ['An Alternative to unsee.cc for Photo Links', '/unsee-alternative/'],
     ] as const) {
       await expect(tasks.getByRole('link', { name })).toHaveAttribute('href', href);
       await expect(page.locator('footer').getByRole('link', { name }).first()).toHaveAttribute('href', href);
