@@ -1,0 +1,19 @@
+---
+import ToolPageLayout from '@/components/tool-page/ToolPageLayout.astro';
+import WatermarkPdfTool from '@/components/islands/watermark-pdf/WatermarkPdfTool';
+import { getLandingBySlug } from '@/lib/landing-pages';
+import { ID_WATERMARK_NOTE, ID_WATERMARK_PRESETS } from '@/lib/id-watermark-presets';
+
+const tool = getLandingBySlug('passport-copy-watermark')!;
+const preset = ID_WATERMARK_PRESETS['passport-copy-watermark']!;
+---
+
+<ToolPageLayout {tool}>
+  <p
+    class="mb-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 text-sm text-[var(--color-text-secondary)]"
+    data-testid="id-watermark-note"
+  >
+    {ID_WATERMARK_NOTE}
+  </p>
+  <WatermarkPdfTool client:idle preset={preset} />
+</ToolPageLayout>

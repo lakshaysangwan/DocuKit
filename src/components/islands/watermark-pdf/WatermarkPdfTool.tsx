@@ -144,19 +144,44 @@ function centreOn(geometry: PageGeometry, options: WatermarkLayoutOptions): Wate
   return p ? { x: p.rect.x + p.rect.width / 2, y: p.rect.y + p.rect.height / 2 } : null;
 }
 
-export default function WatermarkPdfTool() {
+/**
+ * A task page opens the tool on a ready-made sentence: "<purpose> — <who it is for> — <date>",
+ * tiled across the page. The visitor fills in who it is for; the date starts as today. The
+ * text box stays editable, so the sentence is a starting point, not a limit.
+ */
+export interface WatermarkPreset {
+  purpose: string;
+  recipientLabel: string;
+  recipientPlaceholder: string;
+  fontSize: number;
+  opacity: number;
+  rotation: number;
+  spacing: number;
+}
+
+function todayText(): string {
+  return new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+function presetSentence(preset: WatermarkPreset, recipient: string, date: string): string {
+  return [preset.purpose, recipient.trim(), date.trim()].filter(Boolean).join(' — ');
+}
+
+export default function WatermarkPdfTool({ preset }: { preset?: WatermarkPreset } = {}) {
   const [file, setFile] = useState<File | null>(null);
   const { status, doc, pageCount } = usePdfDocument(file);
   const [pageIndex, setPageIndex] = useState(0);
 
   const [type, setType] = useState<WatermarkType>('text');
-  const [text, setText] = useState('CONFIDENTIAL');
+  const [text, setText] = useState(preset ? presetSentence(preset, '', '') : 'CONFIDENTIAL');
+  const [recipient, setRecipient] = useState('');
+  const [dateText, setDateText] = useState('');
   const [font, setFont] = useState<WatermarkFont>('Helvetica-Bold');
-  const [fontSize, setFontSize] = useState(DEFAULT_FONT_SIZE);
+  const [fontSize, setFontSize] = useState(preset?.fontSize ?? DEFAULT_FONT_SIZE);
   const [color, setColor] = useState('#000000');
-  const [opacity, setOpacity] = useState(30);
-  const [rotation, setRotation] = useState(-45);
-  const [placement, setPlacement] = useState<Placement>('single');
+  const [opacity, setOpacity] = useState(preset?.opacity ?? 30);
+  const [rotation, setRotation] = useState(preset?.rotation ?? -45);
+  const [placement, setPlacement] = useState<Placement>(preset ? 'tiled' : 'single');
   const [position, setPosition] = useState<WatermarkPositionChoice>('center');
   /** Where it was dragged to (used while `position` is `custom`), as fractions of the page. */
   const [centre, setCentre] = useState<WatermarkCentre>({ x: 0.5, y: 0.5 });
@@ -166,7 +191,7 @@ export default function WatermarkPdfTool() {
   const [positionNote, setPositionNote] = useState('');
   const [pageGeom, setPageGeom] = useState<{ doc: unknown; index: number; geom: PageGeometry } | null>(null);
   const [margin, setMargin] = useState(DEFAULT_MARGIN);
-  const [spacing, setSpacing] = useState(DEFAULT_SPACING);
+  const [spacing, setSpacing] = useState(preset?.spacing ?? DEFAULT_SPACING);
   const [imageScale, setImageScale] = useState(50);
   const [image, setImage] = useState<WatermarkImage | null>(null);
   const [imageError, setImageError] = useState<string | null>(null);
@@ -207,6 +232,25 @@ export default function WatermarkPdfTool() {
         invalidate();
       },
     [invalidate],
+  );
+
+  // Today's date is read in the browser, so a page built days ago still shows today.
+  useEffect(() => {
+    if (!preset) return;
+    const today = todayText();
+    setDateText(today);
+    setText(presetSentence(preset, '', today));
+  }, [preset]);
+
+  const editSentence = useCallback(
+    (nextRecipient: string, nextDate: string) => {
+      if (!preset) return;
+      setRecipient(nextRecipient);
+      setDateText(nextDate);
+      setText(presetSentence(preset, nextRecipient, nextDate));
+      invalidate();
+    },
+    [preset, invalidate],
   );
 
   const acceptFile = useCallback(
@@ -606,6 +650,35 @@ export default function WatermarkPdfTool() {
 
       {type === 'text' ? (
         <section className="flex flex-col gap-4" aria-label="Text">
+          {preset && (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor="wm-recipient" className="mb-1 block text-sm font-medium text-[var(--color-text-primary)]">
+                  {preset.recipientLabel}
+                </label>
+                <input
+                  id="wm-recipient"
+                  type="text"
+                  value={recipient}
+                  placeholder={preset.recipientPlaceholder}
+                  onChange={(e) => editSentence(e.target.value, dateText)}
+                  className="w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-background)] px-4 py-2.5 text-sm outline-none focus:border-[var(--color-primary)]"
+                />
+              </div>
+              <div>
+                <label htmlFor="wm-date" className="mb-1 block text-sm font-medium text-[var(--color-text-primary)]">
+                  Date
+                </label>
+                <input
+                  id="wm-date"
+                  type="text"
+                  value={dateText}
+                  onChange={(e) => editSentence(recipient, e.target.value)}
+                  className="w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-background)] px-4 py-2.5 text-sm outline-none focus:border-[var(--color-primary)]"
+                />
+              </div>
+            </div>
+          )}
           <div>
             <label htmlFor="wm-text" className="mb-1 block text-sm font-medium text-[var(--color-text-primary)]">
               Watermark Text
