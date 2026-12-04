@@ -9,28 +9,32 @@
  * where OffscreenCanvas is missing (older Safari, some WebKit builds).
  */
 import { createCanvas2D } from './canvas-2d';
+import {
+  LARGE_PHOTO_PIXELS,
+  classifyPhotoSize,
+  currentCanvasAreaLimit,
+  downscaledSize,
+  tooLargeMessage,
+  type TooLargeReason,
+} from './large-photo';
 
 export type ImageFormat = 'jpeg' | 'png' | 'webp' | 'avif';
 
-/**
- * Photos above this many megapixels are refused by the tools that decode them
- * to raw pixels: 40 MP is 160 MB of RGBA before any copy, enough to freeze or
- * crash a tab on a phone or an older laptop. Resize Image is exempt: it is how
- * a photo gets smaller.
- */
-export const MAX_SAFE_MEGAPIXELS = 40;
 /** How much of a file is enough to find its pixel size. */
 export const SIZE_PEEK_BYTES = 512 * 1024;
 
-/** A photo larger than `MAX_SAFE_MEGAPIXELS`. The message is fit to show the visitor. */
+/**
+ * A photo this browser cannot open at full size: over its canvas limit, or the
+ * decode actually failed. It can still be opened shrunk (`decodeToBitmap`'s
+ * `shrinkTo`). The message is fit to show the visitor.
+ */
 export class ImageTooLargeError extends Error {
   constructor(
     readonly width: number,
     readonly height: number,
+    readonly reason: TooLargeReason = 'canvas-limit',
   ) {
-    super(
-      `This photo is ${Math.round((width * height) / 1e6)} megapixels (${width} × ${height} px). Photos over ${MAX_SAFE_MEGAPIXELS} megapixels can freeze or crash the page on many devices. Make it smaller with Resize Image first, then use it here.`,
-    );
+    super(tooLargeMessage(width, height, reason));
     this.name = 'ImageTooLargeError';
   }
 }
@@ -82,10 +86,9 @@ export function peekImageSize(bytes: Uint8Array): { width: number; height: numbe
   return null;
 }
 
-/** Throws `ImageTooLargeError` when the file's first bytes say it is over the limit. Unknown formats pass. */
-export async function assertSafeImageSize(blob: Blob): Promise<void> {
-  const size = peekImageSize(new Uint8Array(await blob.slice(0, SIZE_PEEK_BYTES).arrayBuffer()));
-  if (size && size.width * size.height > MAX_SAFE_MEGAPIXELS * 1e6) throw new ImageTooLargeError(size.width, size.height);
+/** Stored pixel size of a file, read from its first bytes; null when unknown. */
+export async function peekBlobSize(blob: Blob): Promise<{ width: number; height: number } | null> {
+  return peekImageSize(new Uint8Array(await blob.slice(0, SIZE_PEEK_BYTES).arrayBuffer()));
 }
 
 /** Encode raw pixels to the target format. `quality` is 0–100 (ignored for PNG). */
@@ -130,8 +133,30 @@ export async function decodeHeic(blob: Blob): Promise<ImageBitmap> {
  * falls back to a codec: AVIF (some WebKit builds) through libavif, HEIC/HEIF
  * through libheif.
  */
-export async function decodeToBitmap(blob: Blob, opts: { allowHuge?: boolean } = {}): Promise<ImageBitmap> {
-  if (!opts.allowHuge) await assertSafeImageSize(blob);
+export async function decodeToBitmap(
+  blob: Blob,
+  opts: { allowHuge?: boolean; shrinkTo?: number } = {},
+): Promise<ImageBitmap> {
+  const size = opts.allowHuge && !opts.shrinkTo ? null : await peekBlobSize(blob);
+  if (size && opts.shrinkTo && size.width * size.height > opts.shrinkTo) {
+    const to = downscaledSize(size.width, size.height, opts.shrinkTo);
+    return createImageBitmap(blob, { resizeWidth: to.width, resizeHeight: to.height, resizeQuality: 'high' });
+  }
+  if (size && !opts.shrinkTo) {
+    if (classifyPhotoSize(size.width, size.height, currentCanvasAreaLimit()) === 'needs-downscale') {
+      throw new ImageTooLargeError(size.width, size.height, 'canvas-limit');
+    }
+    try {
+      return await decodeToBitmapUnchecked(blob);
+    } catch (err) {
+      if (size.width * size.height > LARGE_PHOTO_PIXELS) throw new ImageTooLargeError(size.width, size.height, 'failed');
+      throw err;
+    }
+  }
+  return decodeToBitmapUnchecked(blob);
+}
+
+async function decodeToBitmapUnchecked(blob: Blob): Promise<ImageBitmap> {
   try {
     // Handles JPEG/PNG/WebP/GIF/BMP and (in most browsers) AVIF natively.
     return await createImageBitmap(blob);

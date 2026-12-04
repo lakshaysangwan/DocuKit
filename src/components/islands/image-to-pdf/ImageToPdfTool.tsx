@@ -10,6 +10,10 @@ import OutputPagePreview from '@/components/islands/workspace/OutputPagePreview'
 import { useToolRun } from '@/components/islands/workspace/use-tool-run';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { downloadBlob } from '@/lib/download';
+import { toast } from 'sonner';
+import { ImageTooLargeError } from '@/lib/image-codec';
+import { currentCanvasAreaLimit, shrinkLabel, shrinkTargetPixels } from '@/lib/large-photo';
+import { noticeLargePhoto } from '@/components/islands/workspace/large-photo-notice';
 import { PDF_IMAGE_ACCEPT, prepareImageForPdf, type PreparedImage } from '@/lib/image-for-pdf';
 import {
   FIT_DEFAULT_DPI,
@@ -161,6 +165,36 @@ export default function ImageToPdfTool() {
     urls.current.delete(id);
   }, []);
 
+  /** Read one photo into the list; a photo this browser cannot open at full size offers a shrunk copy. */
+  const prepare = useCallback(async (id: string, file: File, shrinkTo?: number): Promise<void> => {
+    const done = await noticeLargePhoto(file);
+    try {
+      const image = await prepareImageForPdf(file, { shrinkTo });
+      if (!alive.current.has(id)) return;
+      const url = URL.createObjectURL(image.blob);
+      urls.current.set(id, url);
+      setItems((prev) => prev.map((i) => (i.id === id ? { ...i, status: 'ready', image, url } : i)));
+    } catch (err) {
+      const error = err instanceof Error ? err.message : 'This image could not be read.';
+      setItems((prev) => prev.map((i) => (i.id === id ? { ...i, status: 'error', error } : i)));
+      if (err instanceof ImageTooLargeError && !shrinkTo) {
+        const limit = currentCanvasAreaLimit();
+        toast.error(`${file.name}: ${error}`, {
+          duration: 15000,
+          action: {
+            label: shrinkLabel(limit),
+            onClick: () => {
+              setItems((prev) => prev.map((i) => (i.id === id ? { ...i, status: 'reading', error: undefined } : i)));
+              void prepare(id, file, shrinkTargetPixels(limit));
+            },
+          },
+        });
+      }
+    } finally {
+      done();
+    }
+  }, []);
+
   const addFiles = useCallback(
     (files: File[]) => {
       if (files.length === 0) return;
@@ -180,20 +214,11 @@ export default function ImageToPdfTool() {
       void (async () => {
         for (const { id, file } of batch) {
           if (!alive.current.has(id)) continue;
-          try {
-            const image = await prepareImageForPdf(file);
-            if (!alive.current.has(id)) continue;
-            const url = URL.createObjectURL(image.blob);
-            urls.current.set(id, url);
-            setItems((prev) => prev.map((i) => (i.id === id ? { ...i, status: 'ready', image, url } : i)));
-          } catch (err) {
-            const error = err instanceof Error ? err.message : 'This image could not be read.';
-            setItems((prev) => prev.map((i) => (i.id === id ? { ...i, status: 'error', error } : i)));
-          }
+          await prepare(id, file);
         }
       })();
     },
-    [invalidate],
+    [invalidate, prepare],
   );
 
   const reorder = useCallback(

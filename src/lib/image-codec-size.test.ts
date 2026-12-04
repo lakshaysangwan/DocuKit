@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { assertSafeImageSize, ImageTooLargeError, peekImageSize } from './image-codec';
+import { peekBlobSize, peekImageSize } from './image-codec';
 
 function png(width: number, height: number): Uint8Array<ArrayBuffer> {
   const b = new Uint8Array(33);
@@ -39,16 +39,11 @@ describe('peekImageSize', () => {
   it('gives up on unknown bytes', () => expect(peekImageSize(new Uint8Array(40))).toBeNull());
 });
 
-describe('assertSafeImageSize', () => {
-  it('lets a 12 MP photo through', async () => {
-    await expect(assertSafeImageSize(new Blob([jpeg(4000, 3000)]))).resolves.toBeUndefined();
+describe('peekBlobSize', () => {
+  it('reads a 48 MP photo without refusing it', async () => {
+    expect(await peekBlobSize(new Blob([jpeg(8000, 6000)]))).toEqual({ width: 8000, height: 6000 });
   });
-  it('refuses a 63 MP photo with a message naming the size', async () => {
-    const err = await assertSafeImageSize(new Blob([jpeg(9000, 7000)])).catch((e: unknown) => e);
-    expect(err).toBeInstanceOf(ImageTooLargeError);
-    expect((err as Error).message).toContain('63 megapixels');
-  });
-  it('lets unknown formats through', async () => {
-    await expect(assertSafeImageSize(new Blob([new Uint8Array(40)]))).resolves.toBeUndefined();
+  it('is null for unknown formats', async () => {
+    expect(await peekBlobSize(new Blob([new Uint8Array(40)]))).toBeNull();
   });
 });

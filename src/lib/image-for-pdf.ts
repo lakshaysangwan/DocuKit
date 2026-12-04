@@ -18,7 +18,8 @@
  * bytes that will be embedded, so a preview drawn from it cannot differ from
  * the file.
  */
-import { assertSafeImageSize, decodeToBitmap } from './image-codec';
+import { decodeToBitmap, ImageTooLargeError, peekImageSize } from './image-codec';
+import { classifyPhotoSize, currentCanvasAreaLimit } from './large-photo';
 
 /** JPEG quality used whenever an image has to be re-encoded (canvas scale, 0–1). */
 export const REENCODE_JPEG_QUALITY = 0.92;
@@ -318,10 +319,24 @@ async function reencode(decoded: Decoded, as: EmbedMime | 'auto'): Promise<{ blo
  * Make `file` embeddable. Rejects with a message fit to show the visitor when
  * the image cannot be read at all.
  */
-export async function prepareImageForPdf(file: Blob): Promise<PreparedImage> {
+export async function prepareImageForPdf(file: Blob, opts: { shrinkTo?: number } = {}): Promise<PreparedImage> {
   const head = new Uint8Array(await file.slice(0, HEAD_BYTES).arrayBuffer());
   const type = sniffImageType(head);
-  await assertSafeImageSize(new Blob([head]));
+  const size = peekImageSize(head);
+  if (opts.shrinkTo) {
+    // The visitor accepted a smaller copy: decode it shrunk and embed that.
+    const bitmap = await decodeToBitmap(file, { shrinkTo: opts.shrinkTo });
+    const { width, height } = bitmap;
+    try {
+      const { blob, mime } = await reencode({ source: bitmap, width, height, release: () => {} }, 'auto');
+      return { blob, mime, width, height, reencoded: true, turned: false };
+    } finally {
+      bitmap.close();
+    }
+  }
+  if (size && classifyPhotoSize(size.width, size.height, currentCanvasAreaLimit()) === 'needs-downscale') {
+    throw new ImageTooLargeError(size.width, size.height, 'canvas-limit');
+  }
   const prepared = await prepareBytes(file, head, type);
   const dpi = type === 'jpeg' ? readJpegInfo(head).dpi : type === 'png' ? readPngDpi(head) : undefined;
   return dpi === undefined ? prepared : { ...prepared, dpi };
