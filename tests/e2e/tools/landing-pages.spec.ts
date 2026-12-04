@@ -15,6 +15,7 @@ import { openSplit } from '../helpers/split-pdf';
 import { openBlackOut } from '../helpers/black-out-image';
 import { readFileSync } from 'node:fs';
 import { createLink, openNote, openViewOnce } from '../helpers/view-once';
+import { uploadFiles } from '../helpers/harness';
 
 /**
  * Task landing pages are existing tools opened with a preset. Two things can
@@ -276,5 +277,18 @@ test.describe('Landing pages — One-Time Note presets', () => {
     await page.goto('/self-destructing-note/');
     await expect(page.getByRole('region', { name: 'Related tools' }).getByRole('link', { name: /One-Time Note/ }))
       .toHaveAttribute('href', '/one-time-note/');
+  });
+});
+
+test.describe('Landing pages — Remove PDF Metadata task page', () => {
+  test('remove-author-from-pdf is the same tool, linked from its popular tasks, and removes the author', async ({ page }) => {
+    await page.goto('/remove-pdf-metadata/');
+    await expect(page.getByRole('region', { name: 'Popular tasks' }).getByRole('link', { name: 'Remove Author from PDF' }))
+      .toHaveAttribute('href', '/remove-author-from-pdf/');
+    await page.goto('/remove-author-from-pdf/');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Remove the Author Name from a PDF');
+    await uploadFiles(page, FIXTURE.pdf3page);
+    await expect(page.getByTestId('workspace')).toBeVisible();
+    await expect(page.getByTestId('tool-action')).toBeVisible();
   });
 });

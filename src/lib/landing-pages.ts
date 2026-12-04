@@ -299,6 +299,38 @@ export const LANDING_PAGES: LandingDef[] = [
     ],
   }),
 
+  landing({
+    slug: 'remove-author-from-pdf',
+    baseSlug: 'remove-pdf-metadata',
+    name: 'Remove Author from PDF',
+    howToName: 'Remove the Author Name from a PDF',
+    shortDescription: 'Take your name out of a PDF\'s properties',
+    longDescription: 'Open a PDF\'s Properties and your name may be in the Author box. It usually comes from the user name set in Word or another Office program, or from the scanner software that made the file, and it is saved when the PDF is made. This page shows the author and the other details stored in the file, then saves a copy with them removed. Comment author names and the other things the tool lists as "not removed" stay.',
+    primaryKeyword: 'remove author name from pdf',
+    searchKeywords: ['pdf shows my name', 'pdf author', 'author in pdf properties', 'delete author', 'change author'],
+    pageTitle: 'Remove Author Name from a PDF | Docukit',
+    metaDescription: 'See the author name in a PDF\'s properties and save a copy without it, in your browser. Comment author names are listed but not removed. Nothing is uploaded.',
+    h1: 'Remove the Author Name from a PDF',
+    faqs: [
+      { q: 'Where does the author name in a PDF come from?', a: 'Usually from the program that made it. Word and other Office programs put the user name set in the program into the Author field when you save or export a PDF, and scanner or print-to-PDF software can add a name too. It is stored inside the file, so it travels with every copy you send.' },
+      { q: 'How can I see it?', a: 'Open the PDF in a viewer and choose Document Properties (in many viewers, File then Properties). The Author line is there, next to the title, the program and the dates. This page also lists them as soon as you add the file, before anything is changed.' },
+      { q: 'What does this remove?', a: 'The Author field, along with the rest of the document information: Title, Subject, Keywords, Creator, Producer and the dates. It also removes the XMP metadata, a second copy of these details that many programs add. They are deleted from the file, not just emptied.' },
+      { q: 'Will it remove names on comments?', a: 'No. Names on comments and notes belong to the comments, so the tool lists them as "not removed" and leaves them. The same goes for embedded files, metadata attached to a single page or image, values typed into form fields, JavaScript, private data saved by the program that made the file, and the file ID. A name written on a page stays too.' },
+      { q: 'Is my original changed?', a: 'No. The clean copy is saved with -clean added to the name, so report.pdf becomes report-clean.pdf. Copies you already sent keep their author name.' },
+      { q: 'Are my files uploaded?', a: 'No. The PDF is read and rewritten in your browser, and the clean copy is saved straight to your device.' },
+    ],
+    howToSteps: [
+      { title: 'Add your PDF', description: 'Drop a PDF. The author and the other details it carries are listed straight away.' },
+      { title: 'Press "Remove metadata"', description: 'A clean copy is made in your browser. The result says what was removed and what the file still holds that this tool does not remove, such as comment author names.' },
+      { title: 'Download the clean copy', description: 'report.pdf comes out as report-clean.pdf, so your original is untouched.' },
+    ],
+    features: [
+      'Shows the author, title, dates, software and XMP metadata a PDF holds',
+      'Removes the document information and the XMP metadata',
+      'Says what it finds but does not remove: attachments, comment authors, form values, JavaScript, page metadata',
+      'Nothing uploaded: cleaned in your browser',
+    ],
+  }),
   // ─── IMAGE ─────────────────────────────────────────────────────────────
   landing({
     slug: 'png-to-jpg',

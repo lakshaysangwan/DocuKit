@@ -193,7 +193,7 @@ describe('search keywords', () => {
       'photo metadata': 'remove-photo-location',
       metadata: 'remove-pdf-metadata',
       'remove metadata from pdf': 'remove-pdf-metadata',
-      'pdf author': 'remove-pdf-metadata',
+      'pdf author': 'remove-author-from-pdf', // the task page is named for it
       'remove location from photo': 'remove-photo-location',
       blur: 'black-out-image',
       pixelate: 'black-out-image',
