@@ -583,6 +583,45 @@ export const TOOLS: ToolDef[] = [
     ],
   },
 
+  {
+    slug: 'remove-pdf-metadata',
+    name: 'Remove PDF Metadata',
+    shortDescription: 'Remove author, dates and software from a PDF',
+    longDescription: 'Clear the document information a PDF carries: title, author, subject, keywords, the program that made it and its dates, plus the XMP metadata. See what the file holds first, then save a clean copy and see what was and was not removed. The pages are copied as they are. Nothing is uploaded.',
+    category: 'pdf',
+    icon: '/icons/tools/remove-pdf-metadata.svg',
+    primaryKeyword: 'remove metadata from pdf',
+    searchKeywords: ['metadata', 'author', 'properties', 'strip', 'scrub', 'document info', 'xmp'],
+    pageTitle: 'Remove Metadata from PDF — Delete Author & Properties | Docukit',
+    metaDescription: 'Remove the author, title, dates and software details from a PDF in your browser. See what the file holds, save a clean copy, and see what was and was not removed. Nothing is uploaded.',
+    h1: 'Remove Metadata from a PDF',
+    relatedSlugs: ['remove-photo-location', 'redact-pdf', 'protect-pdf'],
+    wasmDeps: ['pdf-lib', 'pdfjs'],
+    faqs: [
+      { q: 'What does it remove?', a: 'The document information: Title, Author, Subject, Keywords, Creator, Producer, the creation and modified dates, and any other field stored in that block. It also removes the XMP metadata, a second copy of such details that many programs add. Both are deleted from the file, not just emptied.' },
+      { q: 'What does it not remove?', a: 'Anything that belongs to the document itself. The tool lists what it finds and says "not removed" for each: metadata attached to a single page or image, embedded files (attachments), names on comments and notes, values typed into form fields, JavaScript, private data saved by the program that made the file, and the file ID. The visible text and pictures are untouched too, so a name written on a page stays.' },
+      { q: 'How do I know it worked?', a: 'After cleaning, the tool reads the new file again, with the same reader it used on your original, and says what is in it. It should say "Nothing left". That check is only as good as the reader, so you can also look at the Properties of the clean file in any PDF viewer.' },
+      { q: 'Are the pages changed?', a: 'No. Every page, image and font is copied as it is and nothing is drawn again, so the file looks the same. Only the two metadata blocks are cut out, and the file is written again, so its size can differ a little.' },
+      { q: 'Can it clean a PDF with a password?', a: 'Not directly. A PDF that asks for a password, or has restrictions, has to be unlocked first with Unlock PDF; then clean the unlocked copy here.' },
+      { q: 'What about copies I already sent?', a: 'They still have their metadata. This tool cleans a copy on your device; it cannot reach files you already shared or uploaded. Your original file is not changed either, so keep track of which one you send.' },
+      { q: 'Are my files uploaded?', a: 'No. The PDF is read and rewritten in your browser, and the clean copy is saved straight to your device.' },
+    ],
+    howToSteps: [
+      { title: 'Add your PDF', description: 'Drop a PDF. It is read at once, and what it carries is listed: the author, title, dates, the program that made it and any XMP metadata.' },
+      { title: 'Press "Remove metadata"', description: 'A clean copy is made in your browser. The result lists what was removed, what the file still holds that this tool does not remove, and confirms what is left.' },
+      { title: 'Download the clean copy', description: 'report.pdf comes out as report-clean.pdf, so your original is untouched.' },
+    ],
+    features: [
+      'Shows the author, title, dates, software and XMP metadata a PDF holds',
+      'Removes the document information and the XMP metadata',
+      'Says what it finds but does not remove: attachments, comment authors, form values, JavaScript, page metadata',
+      'Reads the clean file again to confirm what is left',
+      'Pages copied as they are, not drawn again',
+      'Password-protected PDFs: unlock them first with Unlock PDF',
+      'Nothing uploaded: cleaned in your browser',
+    ],
+  },
+
   // ─── IMAGE TOOLS ────────────────────────────────────────────────────────
   {
     slug: 'compress-image',
@@ -826,7 +865,7 @@ export const TOOLS: ToolDef[] = [
     pageTitle: 'Remove Location from Photo — Delete EXIF & GPS Data | Docukit',
     metaDescription: 'Remove the GPS location, date and camera details from your photos in the browser. See what each photo holds first, then save clean copies. Nothing is uploaded.',
     h1: 'Remove Location and EXIF Data from Photos',
-    relatedSlugs: ['lock-image', 'view-once-image', 'compress-image'],
+    relatedSlugs: ['lock-image', 'view-once-image', 'remove-pdf-metadata'],
     wasmDeps: ['image-wasm'],
     faqs: [
       { q: 'What is removed from my photo?', a: 'The data stored inside the file next to the picture: the GPS position (and altitude), the date and time, the phone or camera model and its settings, serial numbers, the software that saved it, any name or caption, an embedded preview picture and extra data some phones append. The tool lists what it finds in your photo before you start, and lists it again as "Removed" afterwards.' },

@@ -1,0 +1,11 @@
+---
+import ToolPageLayout from '@/components/tool-page/ToolPageLayout.astro';
+import RemovePdfMetadataTool from '@/components/islands/remove-pdf-metadata/RemovePdfMetadataTool';
+import { getToolBySlug } from '@/lib/tools-registry';
+
+const tool = getToolBySlug('remove-pdf-metadata')!;
+---
+
+<ToolPageLayout {tool}>
+  <RemovePdfMetadataTool client:idle />
+</ToolPageLayout>

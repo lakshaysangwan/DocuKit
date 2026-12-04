@@ -23,6 +23,7 @@ import { openViewOnce } from '../helpers/view-once';
 import { readFileSync } from 'node:fs';
 import { openBlackOut, drawBox } from '../helpers/black-out-image';
 import { openRemoveLocation } from '../helpers/remove-photo-location';
+import { openRemoveMetadata } from '../helpers/remove-pdf-metadata';
 
 /**
  * The tools that live in the shared workspace.
@@ -303,6 +304,14 @@ export const MIGRATED: MigratedTool[] = [
     name: 'Blur or Black Out Part of a Photo',
     enter: (page) => openBlackOut(page, { name: 'photo.jpg', mimeType: 'image/jpeg', buffer: readFileSync(FIXTURE.jpg) }),
     makeReady: (page) => drawBox(page, { x: 0.2, y: 0.25, width: 0.5, height: 0.4 }),
+  },
+  {
+    // A PDF tool whose controls only describe the file: what it carries, in plain
+    // words. The action is available as soon as the file is read, so there is no
+    // `makeReady`.
+    slug: 'remove-pdf-metadata',
+    name: 'Remove PDF Metadata',
+    enter: (page) => openRemoveMetadata(page, FIXTURE.pdfMetaBasic),
   },
   {
     // An image tool whose result is a link, not a file: the done state's one

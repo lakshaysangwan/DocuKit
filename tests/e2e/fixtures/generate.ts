@@ -15,6 +15,7 @@ import { makeMaskedImagesPdf, makeOnlyMaskedPdf, makeSoftMaskedPdf } from './mas
 import { makeDuplicateImagesPdf } from './duplicate-images';
 import { makeMarkerAvif } from './image-fixtures';
 import { exifTiff, FIXTURE_XMP, jpegWith, pngWith, webpWith } from './photo-metadata';
+import { makeMetadataPdf } from './pdf-metadata';
 import { makeCropOffsetPdf, makeMarkerPng, makeMixedPagesPdf, makeRotatedPdf, makeUnbalancedPdf, signaturePhotoScript } from './sign-fixtures';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -57,6 +58,12 @@ export const FIXTURE = {
   // graphic.png and image.webp with the same kind of metadata spliced in.
   pngGps: path.join(FIXTURES_DIR, 'graphic-gps.png'),
   webpGps: path.join(FIXTURES_DIR, 'image-gps.webp'),
+  // Remove PDF Metadata: two pages with the Info dictionary, XMP, a page-level XMP,
+  // an attachment, a signed comment and a filled form field; -basic has only the
+  // Info dictionary and catalog XMP; -plain has neither.
+  pdfMeta: path.join(FIXTURES_DIR, 'doc-metadata.pdf'),
+  pdfMetaBasic: path.join(FIXTURES_DIR, 'doc-metadata-basic.pdf'),
+  pdfMetaPlain: path.join(FIXTURES_DIR, 'doc-metadata-plain.pdf'),
   // A 12-megapixel photo, 4000×3000, stating no density (a canvas JPEG's JFIF
   // is an aspect ratio only): "Fit Image" must not make it a 1.4 m page.
   jpgLarge: path.join(FIXTURES_DIR, 'photo-large.jpg'),
@@ -245,6 +252,10 @@ export async function generateFixtures(): Promise<void> {
   await writeFile(FIXTURE.jpgGpsRotated, jpegWith(photoJpg, { tiff: exifTiff({ gps: true, orientation: 6 }) }));
   await writeFile(FIXTURE.pngGps, pngWith(Buffer.from(encoded.png, 'base64'), { tiff: exifTiff({ gps: true }), text: true, time: true, icc: true }));
   await writeFile(FIXTURE.webpGps, webpWith(Buffer.from(encoded.webp, 'base64'), { tiff: exifTiff({ gps: true }), xmp: true }));
+  //    Remove PDF Metadata                                                     
+  await writeFile(FIXTURE.pdfMeta, await makeMetadataPdf());
+  await writeFile(FIXTURE.pdfMetaBasic, await makeMetadataPdf({ extras: false }));
+  await writeFile(FIXTURE.pdfMetaPlain, await makeMetadataPdf({ plain: true }));
   // CJK/RTL need a font with those glyphs. Generated when one is present on the
   // host; the corpus tests skip themselves when the fixture is absent rather
   // than pretending to cover a script they never rendered.

@@ -265,6 +265,15 @@ export const COVERAGE: Record<string, Record<string, Coverage>> = {
     'Configurable expiry: 1h, 6h, 24h, or 7 days': { state: 'partial', specs: [T('one-time-note')], units: ['functions/api/view-once/view-once.test.ts'], note: 'each choice is sent as X-TTL in the intercepted upload; the stub applies the same four values as the function, which is what clamps anything else (unit-tested); the real expiry in KV is not reachable from the browser suite' },
     'Notes up to 5,000 characters, shown as plain text': C([T('one-time-note')], 'a 5,000-character note goes through and decrypts exactly, 5,001 and an empty note are refused before anything is sent; a crafted link holding script and HTML is shown as text with no element created and no script run, and other types are refused'),
   },
+  'remove-pdf-metadata': {
+    'Shows the author, title, dates, software and XMP metadata a PDF holds': CU(['src/lib/pdf-metadata.test.ts'], 'the reader is unit-tested on a seeded PDF (every Info field, a custom field, dates in plain words, XMP details); the spec checks the list on the same file', [T('remove-pdf-metadata')]),
+    'Removes the document information and the XMP metadata': C([T('remove-pdf-metadata')], 'the downloaded PDF is parsed: no Info entries, no catalog /Metadata, no Producer or ModDate that the save could have added, and none of the seeded title, author, tool or company strings anywhere in the bytes'),
+    'Says what it finds but does not remove: attachments, comment authors, form values, JavaScript, page metadata': CU(['src/lib/pdf-metadata.test.ts'], 'the unit test finds each kind in seeded files (JavaScript in its own test); the spec checks the page lists attachment, comment author, form value and page metadata as not removed before and after, and that they are still in the downloaded file', [T('remove-pdf-metadata')]),
+    'Reads the clean file again to confirm what is left': C([T('remove-pdf-metadata')], 'the result says it read the new file again and finds nothing (data-left 0); the spec parses the downloaded file itself to agree'),
+    'Pages copied as they are, not drawn again': C([T('remove-pdf-metadata')], 'the downloaded file has the same page count and the same page content streams, byte for byte, as the original'),
+    'Password-protected PDFs: unlock them first with Unlock PDF': C([T('remove-pdf-metadata')], 'a PDF encrypted with qpdf is recognised on upload, the action is disabled and the page links to Unlock PDF'),
+    'Nothing uploaded: cleaned in your browser': C([T('remove-pdf-metadata')], 'every request made while cleaning is recorded; none leaves the page origin and none carries a body'),
+  },
   'view-once-image': {
     'End-to-end encrypted before upload': C([T('view-once-image')], 'the upload is intercepted: its body is AES-GCM ciphertext (image size + type header + 16-byte tag) containing no run of the image bytes, and it decrypts with the key from the link to the exact image'),
     'Decryption key only in the URL fragment': C([T('view-once-image')], 'the key appears only after the #; no request (upload or fetch) carries it in its URL, headers or body'),
