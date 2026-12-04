@@ -9,6 +9,7 @@ import { pageCardButtonClass } from '@/components/islands/workspace/PageCard';
 import { useToolRun } from '@/components/islands/workspace/use-tool-run';
 import { useHistory } from '@/hooks/use-history';
 import { useMediaQuery } from '@/hooks/use-media-query';
+import { useNearViewport } from '@/hooks/use-near-viewport';
 import { usePageThumb } from '@/hooks/use-page-thumb';
 import { usePdfDocument } from '@/hooks/use-pdf-document';
 import type { PdfDocHandle } from '@/lib/pdf/doc-handle';
@@ -79,11 +80,13 @@ function TurnedPage({
   alt: string;
   testId: string;
 }) {
-  const src = usePageThumb(doc, pageIndex, longEdge);
+  const view = useNearViewport();
+  const src = usePageThumb(doc, pageIndex, longEdge, { enabled: view.near, priority: view.priority });
   const aspect = turnedAspect(baseAspect, turn);
   const sideways = turn === 90 || turn === 270;
   return (
     <div
+      ref={view.ref}
       className="relative w-full overflow-hidden bg-white ring-1 ring-black/15"
       style={{ aspectRatio: String(aspect) }}
       data-turn={turn}

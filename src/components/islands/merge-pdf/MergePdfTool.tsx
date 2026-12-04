@@ -24,6 +24,7 @@ import WorkspaceFileBar from '@/components/islands/workspace/WorkspaceFileBar';
 import PageGrid, { type PageGridSize, type PageGridView } from '@/components/islands/workspace/PageGrid';
 import { useToolRun } from '@/components/islands/workspace/use-tool-run';
 import { useMediaQuery } from '@/hooks/use-media-query';
+import { useNearViewport } from '@/hooks/use-near-viewport';
 import { usePageThumb } from '@/hooks/use-page-thumb';
 import { usePdfDocument } from '@/hooks/use-pdf-document';
 import { openPdf, PdfPasswordError, type PdfDocHandle } from '@/lib/pdf/doc-handle';
@@ -100,9 +101,11 @@ function PageThumb({
   aspect: number;
   alt: string;
 }) {
-  const src = usePageThumb(doc, pageIndex, longEdge);
+  const view = useNearViewport();
+  const src = usePageThumb(doc, pageIndex, longEdge, { enabled: view.near, priority: view.priority });
   return src ? (
     <img
+      ref={view.ref}
       src={src}
       alt={alt}
       draggable={false}
@@ -112,6 +115,7 @@ function PageThumb({
     />
   ) : (
     <div
+      ref={view.ref}
       className="flex w-full items-center justify-center bg-white text-xs text-[#52525b] ring-1 ring-black/15"
       style={{ aspectRatio: String(aspect) }}
     >
