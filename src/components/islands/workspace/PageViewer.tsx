@@ -34,6 +34,14 @@ export interface PageViewerProps {
   padding?: number;
 }
 
+/**
+ * A touch tablet: a whole page fitted to the stage is too small to read or to place
+ * a signature on, and pinching zooms the browser page, not the document. Start at
+ * "Fit width" there; a phone and a desktop keep "Fit page".
+ */
+const isTablet = () =>
+  typeof matchMedia === 'function' && matchMedia('(pointer: coarse) and (min-width: 600px)').matches;
+
 type Fit = { mode: 'page' } | { mode: 'width' } | { mode: 'zoom'; scale: number };
 
 /** CSS pixels per PDF point at "100%". */
@@ -82,7 +90,7 @@ export default function PageViewer({
 }: PageViewerProps) {
   const paneRef = useRef<HTMLDivElement>(null);
   const [pane, setPane] = useState({ width: 0, height: 0 });
-  const [fit, setFit] = useState<Fit>({ mode: 'page' });
+  const [fit, setFit] = useState<Fit>(() => ({ mode: isTablet() ? 'width' : 'page' }));
   const [geometry, setGeometry] = useState<{ doc: PdfDocHandle; pageIndex: number; geom: PageGeometry } | null>(null);
   const [rendered, setRendered] = useState<Rendered | null>(null);
   const [loaded, setLoaded] = useState<string | null>(null);
