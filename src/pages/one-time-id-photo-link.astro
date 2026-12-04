@@ -1,0 +1,21 @@
+---
+import ToolPageLayout from '@/components/tool-page/ToolPageLayout.astro';
+import ViewOnceImageTool from '@/components/islands/view-once/ViewOnceImageTool';
+import { getLandingBySlug } from '@/lib/landing-pages';
+import { HIDE_DIGITS_HREF, HIDE_DIGITS_LINK_TEXT } from '@/lib/id-watermark-presets';
+
+const tool = getLandingBySlug('one-time-id-photo-link')!;
+---
+
+<ToolPageLayout {tool}>
+  <p
+    class="mb-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 text-sm text-[var(--color-text-secondary)]"
+    data-testid="hide-digits-note"
+  >
+    <a href={HIDE_DIGITS_HREF} class="font-medium text-[var(--color-primary)] underline">{HIDE_DIGITS_LINK_TEXT}</a>
+    if the recipient does not need the whole number, then make the link from the result. You can also mark the copy
+    with <a href="/watermark-id-copy/" class="font-medium text-[var(--color-primary)] underline">Watermark an ID Copy</a>
+    first. These are your own precautions, not something an office requires.
+  </p>
+  <ViewOnceImageTool client:idle askPassword initialTtl={3600} />
+</ToolPageLayout>

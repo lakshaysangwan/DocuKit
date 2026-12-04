@@ -1,0 +1,11 @@
+---
+import ToolPageLayout from '@/components/tool-page/ToolPageLayout.astro';
+import ViewOnceImageTool from '@/components/islands/view-once/ViewOnceImageTool';
+import { getLandingBySlug } from '@/lib/landing-pages';
+
+const tool = getLandingBySlug('private-photo-link-that-expires')!;
+---
+
+<ToolPageLayout {tool}>
+  <ViewOnceImageTool client:idle initialTtl={604800} />
+</ToolPageLayout>

@@ -1,0 +1,18 @@
+---
+import ToolPageLayout from '@/components/tool-page/ToolPageLayout.astro';
+import ViewOnceImageTool from '@/components/islands/view-once/ViewOnceImageTool';
+import { getLandingBySlug } from '@/lib/landing-pages';
+
+const tool = getLandingBySlug('self-destructing-screenshot-link')!;
+---
+
+<ToolPageLayout {tool}>
+  <p
+    class="mb-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 text-sm text-[var(--color-text-secondary)]"
+    data-testid="hide-text-note"
+  >
+    <a href="/black-out-image/" class="font-medium text-[var(--color-primary)] underline">Hide names or numbers first</a>
+    if the screenshot shows more than the recipient needs, then make the link from the result.
+  </p>
+  <ViewOnceImageTool client:idle initialTtl={21600} />
+</ToolPageLayout>

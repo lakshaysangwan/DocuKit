@@ -181,6 +181,10 @@ test.describe('Landing pages — View-Once presets', () => {
     { slug: 'one-time-photo-link', ttl: 86400, label: '24 hours' },
     { slug: 'disappearing-photo-link', ttl: 21600, label: '6 hours' },
     { slug: 'send-photo-view-once', ttl: 86400, label: '24 hours' },
+    { slug: 'send-photo-opens-once-chat', ttl: 86400, label: '24 hours' },
+    { slug: 'private-photo-link-that-expires', ttl: 604800, label: '7 days' },
+    { slug: 'one-time-id-photo-link', ttl: 3600, label: '1 hour' },
+    { slug: 'self-destructing-screenshot-link', ttl: 21600, label: '6 hours' },
   ] as const;
   for (const preset of VIEW_ONCE_PRESETS) {
     test(`${preset.slug} starts on ${preset.label} and sends that expiry without touching the picker`, async ({ page }) => {
@@ -198,6 +202,27 @@ test.describe('Landing pages — View-Once presets', () => {
     await expect(page.getByTestId('password')).toBeVisible();
     await openViewOnce(page, FIXTURE.png, '/one-time-photo-link/');
     await expect(page.getByTestId('step-prompt')).not.toContainText('Choose a password');
+  });
+
+  test('the ID photo page opens on the password step and links to hiding digits and the ID watermark', async ({ page }) => {
+    await openViewOnce(page, FIXTURE.png, '/one-time-id-photo-link/');
+    await expect(page.getByTestId('step-prompt')).toContainText('Choose a password');
+    await expect(page.getByRole('link', { name: 'Hide the digits first' })).toHaveAttribute('href', '/black-out-image/');
+    await expect(page.getByRole('link', { name: 'Watermark an ID Copy' })).toHaveAttribute('href', '/watermark-id-copy/');
+  });
+
+  test('the new View-Once task pages are listed under the base tool and in the footer', async ({ page }) => {
+    await page.goto('/view-once-image/');
+    const tasks = page.getByRole('region', { name: 'Popular tasks' });
+    for (const [name, href] of [
+      ['Send a Photo in a Chat That Opens Once', '/send-photo-opens-once-chat/'],
+      ['Private Photo Link That Expires', '/private-photo-link-that-expires/'],
+      ['One-Time Link for an ID or Document Photo', '/one-time-id-photo-link/'],
+      ['Self-Destructing Link for a Screenshot', '/self-destructing-screenshot-link/'],
+    ] as const) {
+      await expect(tasks.getByRole('link', { name })).toHaveAttribute('href', href);
+      await expect(page.locator('footer').getByRole('link', { name }).first()).toHaveAttribute('href', href);
+    }
   });
 
   test('the View-Once task pages and the base tool link to each other', async ({ page }) => {
