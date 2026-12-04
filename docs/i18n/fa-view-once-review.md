@@ -72,3 +72,39 @@ Other: link "English version" (to the English page).
 - **Word "free"** is deliberately not used anywhere.
 - The tool buttons and messages are still English (no i18n built yet); the page says so near the top.
 - Header, footer and the tool itself stay English and left-to-right inside the right-to-left page.
+
+## Second check (2026-12-04)
+
+An independent reviewer read the Persian cold (back-translated before seeing the English or this sheet), then compared. The tables above show the first draft; the current text is in `src/lib/view-once-fa.ts`. No overclaims or meaning errors were found against the English page (once-only link, no screenshot protection, encrypted copy on the server until opened, key after `#` never sent, optional password). No Arabic ي/ك and no Latin digits in the Persian text. Register is consistently «شما» + polite imperative. 19 changes:
+
+**Naturalness / register (13)**
+- Intro «اختیاری هم می‌توانید ... بگذارید» → «در صورت تمایل می‌توانید ... هم بگذارید» (the old adverb use of «اختیاری» sounded machine-made).
+- Intro «با پایان مهلت لینک پاک می‌شود» → «با پایان مهلت آن، نسخهٔ ذخیره‌شده از سرور پاک می‌شود» (old text said the link, not the stored copy, is deleted).
+- Intro «همان لحظه‌ای که ... باز شود» → «به‌محض اینکه ... باز شود» (smoother).
+- Tool note «دکمه‌ها و برچسب‌هایی که می‌بینید این‌ها هستند» → «معنی دکمه‌ها و برچسب‌های آن این است» (stiff/unclear), «فقط انگلیسی» → «فقط به انگلیسی».
+- Steps heading «چطور ... بفرستیم» (first-person "we", clashes with «شما») → «ارسال عکس یک بار مصرف در سه مرحله».
+- Step 1: «را بکشید و رها کنید یا انتخاب کنید» (two «کنید» clauses, "select" without object) → «را در کادر رها کنید یا از دستگاه خود انتخاب کنید».
+- Step 2 «اگر خواستید» (colloquial) → «در صورت تمایل».
+- Step 3 repeated «برای یک نفر» → «برای گیرنده».
+- Honest 1 «بار دوم فقط پیام می‌دهد» (unclear subject) → «اگر دوباره باز شود، فقط پیامی نشان داده می‌شود ...».
+- Honest 5 «اگر بگذارید» → «اگر رمز بگذارید», plus «برای گیرنده».
+- FAQ 1 «پس سرور چیزی دارد که نمی‌تواند بخواند» (awkward) → «پس آنچه روی سرور است برای خود سرور قابل خواندن نیست»; «مهلتی ... آپلود می‌شود» gets «همراه با».
+- FAQ 2 «پاکش می‌کند» (colloquial) → «آن را پاک می‌کند»; two chained «و» split with «؛».
+- FAQ 3 «به کسی بفرستید ...» (object missing) → «عکس را فقط برای کسی بفرستید ...»; «از صفحه» → «از صفحهٔ نمایش».
+
+**Meaning / precision (3)**
+- «مهلت لینک» (label for "Link expires after") → «مهلت اعتبار لینک».
+- «(دکمهٔ گیرنده)» → «(دکمهٔ مخصوص گیرنده)».
+- «کلید در بخش بعد از # در لینک است» → «کلید در لینک و بعد از علامت # قرار دارد» (also avoids a bidi-confusing bare «#»); FAQ 6 «کلید جایی ذخیره نمی‌شود» («somewhere», ambiguous) → «در هیچ‌جا ذخیره نمی‌شود».
+
+**Digits (2)**: durations written as words in the steps/FAQ («یک ساعت، شش ساعت ... هفت روز») → «۱ ساعت، ۶ ساعت، ۲۴ ساعت یا ۷ روز», so digits are Persian everywhere and match the English «1 hour, 6 hours...».
+
+**Search phrase / ZWNJ (1 change applied in 7 places)**: «یک‌بار مصرف» (ZWNJ) → «یک بار مصرف» (space) in title, H1, labels, honest line, so the exact phrase Iranians type («لینک عکس یک بار مصرف») appears. «یک بار» (once) is unchanged.
+
+ZWNJ checked and correct: می‌شود, رمزگذاری‌شده, اسکرین‌شات, می‌تواند, نمی‌شود, پرسش‌های, دکمهٔ, نسخهٔ. Punctuation (، ؛ «» ؟) correct.
+
+**Unsure**
+- «یک بار مصرف» vs Academy «یک‌بارمصرف»: both are seen; the spaced form was chosen to match search typing.
+- «ارسال عکس یکبار دیدنی» was NOT used: «دیدنی» reads as "worth seeing" and sounds odd; «یک‌بار مشاهده» (WhatsApp's wording) would be an alternative if the owner wants it.
+- «آپلود» was kept over «بارگذاری» (more common in everyday Iranian web use).
+- «رمز عبور» kept over «گذرواژه» (Academy), matching Iranian web tools.
