@@ -239,13 +239,42 @@ async function generateDefault(): Promise<void> {
   console.log('✓  og-default.png');
 }
 
+// The share image for /view/<id> and /note/<id> links. It is the same for every
+// link and says nothing about what is inside, so a pasted preview reveals nothing.
+async function generatePrivateLink(): Promise<void> {
+  const text = (children: string, style: Record<string, string | number>) => ({ type: 'div', props: { style, children } });
+  const svg = await satori(
+    {
+      type: 'div',
+      props: {
+        style: {
+          display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+          width: '1200px', height: '630px', background: '#0F172A', gap: '24px', fontFamily: 'Inter',
+        },
+        children: [
+          text('Docukit', { fontSize: '40px', fontWeight: 800, color: '#94A3B8', letterSpacing: '-0.02em' }),
+          text('A private link', { fontSize: '84px', fontWeight: 800, color: '#F1F5F9', letterSpacing: '-0.03em' }),
+          text('Opens once. Encrypted in your browser.', { fontSize: '34px', color: '#94A3B8', textAlign: 'center', maxWidth: '900px' }),
+        ],
+      },
+    },
+    { width: 1200, height: 630, fonts },
+  );
+  const pngBuffer = await sharp(Buffer.from(svg)).png().toBuffer();
+  writeFileSync(join(__dirname, '..', 'public', 'og', 'private-link.png'), pngBuffer);
+  console.log('✓  private-link.png');
+}
+
 (async () => {
-  const pages = [...TOOLS, ...LANDING_PAGES];
+  // Slugs on the command line limit the run to those pages ("private-link" is the neutral link-preview image).
+  const only = process.argv.slice(2);
+  const pages = [...TOOLS, ...LANDING_PAGES].filter((p) => only.length === 0 || only.includes(p.slug));
   console.log(`Generating OG images for ${pages.length} pages…`);
   for (const tool of pages) {
     // One-Time Note is named for the task it does, so its share image leads with that.
     await generateOgImage(tool.slug, tool.slug === 'one-time-note' ? tool.h1 : tool.name, tool.shortDescription, tool.category);
   }
-  await generateDefault();
+  if (only.length === 0) await generateDefault();
+  if (only.length === 0 || only.includes('private-link')) await generatePrivateLink();
   console.log('\nDone.');
 })();

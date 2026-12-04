@@ -5,11 +5,14 @@ import Footer from '@/components/layout/Footer.astro';
 import ViewOnceRecipient from '@/components/islands/view-once/ViewOnceRecipient';
 
 // Static page — Cloudflare Pages rewrites /note/:id → /note via _redirects
+// The title, description and share image are neutral on purpose: this page serves every
+// link, and a preview in a chat app must not say whether it holds an image or a note.
 ---
 
 <BaseLayout
-  title="One-Time Note — Docukit"
-  description="Open an encrypted note sent with Docukit One-Time Note. The link opens once."
+  title="A private link — Docukit"
+  description="Opens once. Encrypted in your browser."
+  ogImage="/og/private-link.png"
   noIndex={true}
 >
   <Header />
