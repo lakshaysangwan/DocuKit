@@ -99,7 +99,7 @@ export default function WorkspaceFileBar({
                   onClick={() => inputRef.current?.click()}
                   disabled={disabled}
                   data-testid="add-files"
-                  className="h-8 rounded-lg border border-[var(--color-border)] px-2.5 text-xs font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-background)] disabled:opacity-50 md:hidden"
+                  className="h-8 pointer-coarse:h-11 rounded-lg border border-[var(--color-border)] px-2.5 text-xs font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-background)] disabled:opacity-50 md:hidden"
                 >
                   Add {nouns}
                 </button>
@@ -112,7 +112,7 @@ export default function WorkspaceFileBar({
                 disabled={disabled}
                 aria-label={`Remove all ${nouns}`}
                 data-testid="remove-file"
-                className="h-8 rounded-lg border border-[var(--color-border)] px-2.5 text-xs font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-background)] disabled:opacity-50"
+                className="h-8 pointer-coarse:h-11 rounded-lg border border-[var(--color-border)] px-2.5 text-xs font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-background)] disabled:opacity-50"
               >
                 Remove all
               </button>
@@ -160,7 +160,7 @@ export default function WorkspaceFileBar({
                 onClick={() => inputRef.current?.click()}
                 disabled={disabled}
                 data-testid="change-file"
-                className="h-8 rounded-lg border border-[var(--color-border)] px-2.5 text-xs font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-background)] disabled:opacity-50"
+                className="h-8 pointer-coarse:h-11 rounded-lg border border-[var(--color-border)] px-2.5 text-xs font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-background)] disabled:opacity-50"
               >
                 Change file
               </button>
@@ -173,7 +173,7 @@ export default function WorkspaceFileBar({
               disabled={disabled}
               aria-label="Remove file"
               data-testid="remove-file"
-              className="flex size-8 items-center justify-center rounded-lg text-[var(--color-text-muted)] hover:bg-[var(--color-background)] hover:text-[var(--color-text-primary)] disabled:opacity-50"
+              className="flex size-8 pointer-coarse:size-11 items-center justify-center rounded-lg text-[var(--color-text-muted)] hover:bg-[var(--color-background)] hover:text-[var(--color-text-primary)] disabled:opacity-50"
             >
               <X className="size-4" aria-hidden="true" />
             </button>

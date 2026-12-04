@@ -179,7 +179,7 @@ export default function ActionBar({
                 type="button"
                 onClick={onEditAgain}
                 data-testid="edit-again"
-                className="shrink-0 rounded font-medium text-[var(--color-primary)] underline underline-offset-2 hover:opacity-80"
+                className="inline-flex shrink-0 items-center rounded font-medium pointer-coarse:min-h-11 pointer-coarse:px-2 text-[var(--color-primary)] underline underline-offset-2 hover:opacity-80"
               >
                 {editAgainLabel}
               </button>

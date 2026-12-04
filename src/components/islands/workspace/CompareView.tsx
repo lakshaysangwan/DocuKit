@@ -68,7 +68,7 @@ const GAP = 8;
 const KEY_STEP = 0.05;
 
 const toolButton =
-  'inline-flex h-8 min-w-8 items-center justify-center rounded-md px-2 text-xs font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] disabled:cursor-not-allowed disabled:opacity-40';
+  'inline-flex h-8 min-w-8 pointer-coarse:h-11 pointer-coarse:min-w-11 items-center justify-center rounded-md px-2 text-xs font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] disabled:cursor-not-allowed disabled:opacity-40';
 const pressed = 'bg-[var(--color-primary)]/10 font-semibold text-[var(--color-primary)]';
 const chip =
   'pointer-events-none absolute top-2 z-10 rounded bg-black/65 px-1.5 py-0.5 text-[11px] font-medium leading-tight text-white';

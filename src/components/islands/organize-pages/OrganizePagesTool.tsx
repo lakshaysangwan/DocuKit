@@ -413,7 +413,6 @@ export default function OrganizePagesTool() {
             onSizeChange={setGridSize}
             caption={`Your new PDF, read back from the saved file · ${plural(outCount, 'page')}`}
             label="Pages of the saved PDF"
-            largeTouchTargets
           />
         ) : (
           <div className="flex h-full items-center justify-center text-sm text-[var(--color-text-secondary)]">
@@ -462,7 +461,6 @@ export default function OrganizePagesTool() {
             toolbarExtra={undoRedo}
             disabled={busy}
             label={`Pages of ${file?.name ?? 'the PDF'}`}
-            largeTouchTargets
           />
         ) : (
           <div className="absolute inset-0 flex flex-col">

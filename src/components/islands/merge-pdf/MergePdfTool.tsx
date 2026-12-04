@@ -640,7 +640,7 @@ export default function MergePdfTool() {
             disabled={busy || sortedNow}
             data-testid="reset-order"
             title="Files in their order, each file's pages in page order"
-            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-[var(--color-border)] px-2.5 text-xs font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-background)] disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex h-8 pointer-coarse:h-11 pointer-coarse:min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[var(--color-border)] px-2.5 text-xs font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-background)] disabled:cursor-not-allowed disabled:opacity-50"
           >
             <RotateCcw className="size-3.5" aria-hidden="true" />
             <span className="max-sm:sr-only">Reset order</span>

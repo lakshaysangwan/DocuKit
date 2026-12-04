@@ -384,7 +384,7 @@ export default function CompressImageTool({ initialTargetKb, initialFormat = 'we
               onClick={preview.request}
               disabled={preview.status === 'working' || preview.current}
               data-testid="preview-quality"
-              className="inline-flex h-9 shrink-0 items-center rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-background)] disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-9 pointer-coarse:h-11 shrink-0 items-center rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-background)] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {preview.status === 'working' ? 'Making preview…' : 'Preview'}
             </button>

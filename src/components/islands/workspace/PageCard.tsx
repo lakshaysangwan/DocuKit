@@ -74,8 +74,6 @@ export interface PageCardProps {
    * `pageCardButtonClass`.
    */
   actions?: ReactNode;
-  /** Make every button on the card at least 44px square on a touch screen. */
-  largeTouchTargets?: boolean;
 }
 
 /**
@@ -130,7 +128,6 @@ export default function PageCard({
   select,
   showName = true,
   actions,
-  largeTouchTargets = false,
 }: PageCardProps) {
   const cardButton = pageCardButtonClass;
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
@@ -143,7 +140,7 @@ export default function PageCard({
   const width = Math.min(1, aspect / CARD_FRAME_ASPECT) * 100;
   const dragByPage =
     sortable && !disabled ? (listeners?.onPointerDown as PointerEventHandler<HTMLDivElement> | undefined) : undefined;
-  const buttonSize = cn(compact ? 'size-7' : 'size-8', largeTouchTargets && 'pointer-coarse:size-11');
+  const buttonSize = cn(compact ? 'size-7' : 'size-8', 'pointer-coarse:size-11');
 
   return (
     <div
@@ -174,7 +171,7 @@ export default function PageCard({
         className={cn(
           'flex min-h-0 items-center justify-between',
           // Big touch targets may not fit one row on a narrow card: wrap rather than overflow.
-          largeTouchTargets && 'flex-wrap',
+          'pointer-coarse:flex-wrap',
           compact ? 'gap-0.5 p-1' : 'gap-1 p-1.5',
         )}
       >
@@ -211,7 +208,7 @@ export default function PageCard({
         ) : (
           <span aria-hidden="true" />
         )}
-        <div className={cn('flex', largeTouchTargets && 'flex-wrap', compact ? 'gap-0.5' : 'gap-1')}>
+        <div className={cn('flex', 'pointer-coarse:flex-wrap', compact ? 'gap-0.5' : 'gap-1')}>
           {onOpen && (
             <button
               type="button"

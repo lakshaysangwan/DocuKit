@@ -81,8 +81,6 @@ export interface PageGridProps<T extends { id: string }> {
   showNames?: boolean;
   /** More buttons on each card, in a row under the page (see `PageCard`'s `actions`). */
   renderActions?: (item: T, index: number) => ReactNode;
-  /** Every card button at least 44px square on a touch screen. */
-  largeTouchTargets?: boolean;
   /**
    * The enlarged page lays itself out in the dialog's whole area: `renderPage`
    * with view `'large'` then draws its own zoom and scrolling. See
@@ -146,7 +144,6 @@ export default function PageGrid<T extends { id: string }>({
   renderDivider,
   showNames = true,
   renderActions,
-  largeTouchTargets = false,
   previewFill = false,
 }: PageGridProps<T>) {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -222,7 +219,7 @@ export default function PageGrid<T extends { id: string }>({
               title={option.name}
               data-testid={`grid-size-${option.value}`}
               className={cn(
-                'flex size-8 items-center justify-center rounded-lg border text-xs font-semibold transition-colors',
+                'flex size-8 pointer-coarse:size-11 items-center justify-center rounded-lg border text-xs font-semibold transition-colors',
                 size === option.value
                   ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/5 text-[var(--color-primary)]'
                   : 'border-[var(--color-border)] text-[var(--color-text-secondary)] hover:bg-[var(--color-background)]',
@@ -292,7 +289,6 @@ export default function PageGrid<T extends { id: string }>({
                         }
                         showName={showNames}
                         actions={renderActions?.(item, index)}
-                        largeTouchTargets={largeTouchTargets}
                       >
                         {renderPage(item, index, 'card')}
                       </PageCard>
