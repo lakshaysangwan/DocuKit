@@ -14,11 +14,15 @@ Read sections 1–5 before spawning anything. Section 6 is the queue.
 
 - **Production** is `https://docukit.uk`, deployed by Cloudflare Pages from `main`. Builds now start
   up to ~10 minutes after a push; allow 15 minutes before calling a deploy stuck.
-- **`main` is `88c907c`** plus the documentation commits after it. Everything in `WORKLOG.md` through T3
-  (2026-10-26) is pushed, verified in a clean worktree and checked on the live site. CI is green.
-- **Nothing in flight:** no task branches, no worktrees besides the main checkout. Empty leftover
-  folders `D:\Project\docukit-wt\verify` and `ci1` were held open by Windows — harmless; verify agents
-  used `verify-<task>` folders instead.
+- **`main` is `f8ea433`** (2026-12-04). Everything in `WORKLOG.md` through N4 (2026-11-28) is pushed,
+  verified in a clean worktree and checked on the live site.
+- **In flight (fifth session, started 2026-12-04)** — see section 6 "Now":
+  - N2 One-Time Note — committed `fd3d07d` on `task/n2-one-time-note` (worktree `docukit-wt/n2`),
+    based on the pre-N4 `abe536e`; being rebased onto `main` and re-tested, then the gate.
+  - N5 Black out / blur a photo — was uncommitted in `docukit-wt/n5` (`task/n5-black-out-image`);
+    being finished, tested and committed, then the gate.
+- Empty leftover folders under `D:\Project\docukit-wt\` (`verify`, `ci1`, `*-out`) are harmless;
+  verify agents use `verify-<task>` folders.
 - **The main tree** at `D:\Project\DocuKit` shows only `.claude/settings.local.json` in `git status`
   (never stage it). Since F8 the generated fixtures under `tests/e2e/fixtures/files/` are git-ignored. `remediation/phases-0-3` is an old unused branch.
 - **CI** (`.github/workflows/ci.yml`): job `ci` = typecheck, lint, unit tests, build, Lighthouse
@@ -45,8 +49,10 @@ Read sections 1–5 before spawning anything. Section 6 is the queue.
    step-by-step instructions for anything he has to do in a dashboard.
 6. Commit messages: a short imperative subject that says what changed for the user, a body that says
    why, ending with the `Co-Authored-By:` line the session supplies.
-7. **One sub-agent at a time.** On 2026-10-11: "let's do one after another no multiple subagents. too
-   much token consumption." See section 4.
+7. **At most two sub-agents at a time** (since 2026-11-27: "you can run 2 agents in parallel"; it was
+   one at a time from 2026-10-11 for token cost). Build and verify agents run on Sonnet. See section 4.
+8. **Keep the notes current** (2026-12-04): log what is to be done and what is done here (section 6)
+   and in `WORKLOG.md` as the work moves — when a task starts, when it ships, when something is queued.
 
 Lakshay tests the live site himself and reports what he finds, usually with a screenshot or one of his
 own files. Those reports are where T4, T14 and most of the current queue came from. The practice so
@@ -180,11 +186,13 @@ These are the rules in force (Lakshay's, as of 2026-10-23).
 - **The coordinator does no work itself.** It briefs and spawns sub-agents, reads their reports,
   rebases/merges and pushes to `main`, logs in `WORKLOG.md`, keeps section 6 current, and talks to
   Lakshay.
-- **One sub-agent at a time.** No parallel agents of any kind (token cost).
+- **At most two sub-agents at once** (e.g. two task agents on separate worktrees and server ports, or
+  a task agent plus a verify agent). Treat WebKit download timeouts during overlapping runs as load
+  until re-run alone.
 - **Per task:** task agent (own worktree and branch) → a **fresh** verify agent runs the gate in a
   clean worktree → coordinator pushes to `main` → **the same** verify agent checks the live site →
-  coordinator logs it in `WORKLOG.md` → next task.
-- **Effort:** medium at most. Task agents medium; verify and doc agents low.
+  coordinator logs it in `WORKLOG.md` and updates section 6 → next task.
+- **Effort and model:** medium at most, Sonnet. Task agents medium; verify and doc agents low.
 - **Keep going through the queue until Lakshay says stop.** There is no self-initiated handoff at
   half context; that rule is gone. If Lakshay raises something while an agent runs, queue it.
 - **Worktrees** under `D:/Project/docukit-wt/<task-id>`, never under `%TEMP%`.
@@ -233,6 +241,16 @@ Dropped: workspace step 1c (splitting `pdf-worker.ts`) — it only served parall
 
 ## 6. Queue
 
+### Now (updated 2026-12-04)
+
+| Task | State |
+|---|---|
+| N2 One-Time Note | Built (`fd3d07d`); rebasing onto `main` and re-testing → gate → ship |
+| N5 Black out / blur a photo | Finishing the half-built tool → commit → gate → ship |
+| N6 Watermark an ID copy | Next |
+| N7 PDF metadata remover | After N6 |
+| Check: no download before offline opt-in | Small, after N7 (from N3 notes) |
+
 ### Waiting on Lakshay
 
 - **Cloudflare dashboard:** switch off Web Analytics (Pages project → Metrics → Web Analytics) and the
@@ -273,7 +291,7 @@ Search Console (28 days to 2026-11-27): 820 clicks / 7.81k impressions, 756 of t
 - **N2** — One-time note link: text / a password that opens once, reusing the View-Once encrypted backend; says plainly the server holds an encrypted copy and the recipient can copy the text.
 - **N3** — Photo location remover: strip GPS / camera EXIF in the browser, losslessly (segment strip) where possible.
 - **N4** — India exam / government form photo & signature presets (SSC, UPSC, NEET, PAN…) as task pages on resize/compress image, each citing the official notice; needs yearly re-checking.
-- Status 2026-11-28: N1, N3, N4 shipped; N2 in progress. Lakshay then picked from the catalogue:
+- Status 2026-11-28: N1, N3, N4 shipped; N2 in progress. Lakshay then picked from the catalogue (status in "Now" above):
 - **N5** — Black out / blur part of a photo or screenshot (solid fill by default; blur can sometimes be reversed), fresh encode with metadata removed.
 - **N6** — Watermark an ID copy ("For verification only — <recipient> — <date>") as task pages on Watermark, PDF and image; deters misuse, does not prevent it.
 - **N7** — PDF metadata remover (author, dates, creator, producer, XMP), showing what was and was not cleared.

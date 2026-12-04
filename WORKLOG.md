@@ -403,3 +403,16 @@ off.
 N4 notes: IBPS's 10 KB signature minimum is often unreachable at 140×60 px (a clean scan compresses
 smaller); the tool says "Under the 10 KB minimum" instead of padding. JEE Main bulletin: one date line
 looked odd to the agent — worth Lakshay's glance. Requirements change yearly: re-check each notice.
+
+---
+
+## 2026-12-04 — fifth coordinator session
+
+Restarted the queue in coordinator mode, two Sonnet sub-agents at a time. Found in flight: N2 One-Time
+Note committed (`fd3d07d`) on the pre-N4 base and not yet verified; N5 Black out / blur a photo
+half-built and uncommitted. Both handed to task agents (N2: rebase onto `f8ea433` and re-test; N5:
+finish, test, commit). Then N6, N7. Lakshay asked that the to-do and done lists be kept current in
+HANDOFF.md section 6 and here as work moves.
+
+| Commit | What shipped | Verified |
+|---|---|---|
