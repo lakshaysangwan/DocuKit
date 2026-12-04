@@ -6,10 +6,18 @@
  * the filled primary button. Hidden until the service worker answers, so it never
  * shows where service workers are unavailable (or on a page the worker has no list
  * for). The size is worked out at build time (scripts/offline) and read from there.
+ *
+ * `needsConnection` is for the two tools whose real work is a server call (View-Once
+ * Image, One-Time Note): only the page itself is kept, and the control says so
+ * instead of "Works offline."
  */
+interface Props {
+  needsConnection?: boolean;
+}
+const { needsConnection = false } = Astro.props;
 ---
 
-<div class="mx-auto max-w-6xl px-4 pb-6 pt-2 sm:px-6" data-offline-control hidden>
+<div class="mx-auto max-w-6xl px-4 pb-6 pt-2 sm:px-6" data-offline-control data-needs-connection={needsConnection ? '' : undefined} hidden>
   <p class="text-center text-xs text-[var(--color-text-muted)]">
     <span data-testid="offline-status" role="status" aria-live="polite"></span>
     <button
@@ -26,6 +34,7 @@
     if (!root || !('serviceWorker' in navigator)) return;
     const text = root.querySelector('[data-testid="offline-status"]');
     const btn = root.querySelector('[data-testid="offline-action"]');
+    const needsConnection = root.hasAttribute('data-needs-connection');
     let bytes = 0;
     const path = location.pathname;
 
@@ -55,13 +64,14 @@
       btn.onclick = null;
       if (state === 'idle') {
         text.textContent = '';
-        btn.textContent = 'Make this tool work offline (\u2248' + mb() + ' MB)';
+        btn.textContent =
+          (needsConnection ? 'Make this page load offline (≈' : 'Make this tool work offline (≈') + mb() + ' MB)';
         btn.onclick = start;
       } else if (state === 'working') {
         text.textContent = 'Saving for offline use' + (extra ? ' \u2014 ' + extra : '') + '.';
         btn.hidden = true;
       } else if (state === 'ready') {
-        text.textContent = 'Works offline.';
+        text.textContent = needsConnection ? 'The page loads offline. Creating or opening a link needs a connection.' : 'Works offline.';
         btn.textContent = 'Remove';
         btn.setAttribute('aria-label', 'Remove this tool\u2019s offline files');
         btn.onclick = remove;

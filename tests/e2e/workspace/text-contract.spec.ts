@@ -12,6 +12,7 @@ import { TEXT_TOOLS } from './text-tools';
  *   • a labelled text box, and the action disabled, with a reason, until there is text;
  *   • exactly one filled button, once there is text;
  *   • headings: one h1, then h2 or deeper, never skipping a level;
+ *   • the primary action is on screen without scrolling (1366x768 and phones), pinned while the page scrolls;
  *   • the skip links move focus to the options and to the input;
  *   • narrow screens: no sideways scroll, the frame as wide as the page column;
  *   • no serious accessibility violations.
@@ -51,6 +52,19 @@ for (const tool of TEXT_TOOLS) {
           .map((el) => el.getAttribute('data-testid') ?? el.textContent?.trim());
       });
       expect(filled).toEqual(['tool-action']);
+    });
+
+    test('the primary action is in view without scrolling, and stays pinned', async ({ page }, info) => {
+      if (info.project.name === 'chromium') await page.setViewportSize({ width: 1366, height: 768 });
+      await tool.enter(page);
+      const vh = () => page.evaluate(() => window.innerHeight);
+      const action = page.getByTestId('tool-action');
+      await expect(action).toBeInViewport({ ratio: 1 });
+      const box = (await action.boundingBox())!;
+      expect(box.y + box.height).toBeLessThanOrEqual(await vh());
+      // Scrolling down through the options keeps it pinned on screen.
+      await page.evaluate(() => window.scrollBy(0, 300));
+      await expect(action).toBeInViewport({ ratio: 1 });
     });
 
     test('headings start at h2 under the h1 and never skip a level', async ({ page }) => {

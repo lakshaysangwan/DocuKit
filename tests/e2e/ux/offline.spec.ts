@@ -103,14 +103,16 @@ async function waitUntilSaved(page: Page, route: string) {
     .toBe('saved');
 }
 
+const PAGE_ONLY = 'The page loads offline. Creating or opening a link needs a connection.';
+
 const control = (page: Page) => page.getByTestId('offline-action');
 const status = (page: Page) => page.getByTestId('offline-status');
 
 /** Click "Make this tool work offline" and wait until it says so and the files are kept. */
-async function makeOffline(page: Page, route: string) {
-  await expect(control(page)).toContainText('Make this tool work offline', { timeout: 30_000 });
+async function makeOffline(page: Page, route: string, label = 'Make this tool work offline', saved = 'Works offline.') {
+  await expect(control(page)).toContainText(label, { timeout: 30_000 });
   await control(page).click();
-  await expect(status(page)).toHaveText('Works offline.', { timeout: 120_000 });
+  await expect(status(page)).toHaveText(saved, { timeout: 120_000 });
   await waitUntilSaved(page, route);
 }
 
@@ -250,7 +252,7 @@ test.describe('Offline', () => {
     const { context, page } = await visitor(browser, proxy.url);
     try {
       await page.goto('/view-once-image/');
-      await makeOffline(page, '/view-once-image/');
+      await makeOffline(page, '/view-once-image/', 'Make this page load offline', PAGE_ONLY);
       const call = () => page.evaluate(() => fetch('/api/view-once/ping', { cache: 'no-store' }).then((r) => r.json(), () => 'unreachable'));
       expect(await call()).toEqual({ n: 1 });
       expect(await call()).toEqual({ n: 2 });
@@ -277,13 +279,38 @@ test.describe('Offline', () => {
     const { context, page } = await visitor(browser, proxy.url);
     try {
       await page.goto('/view-once-image/');
-      await makeOffline(page, '/view-once-image/');
+      await makeOffline(page, '/view-once-image/', 'Make this page load offline', PAGE_ONLY);
       await goOffline(context, proxy);
 
       await page.reload();
       await expect(page.getByTestId('view-once-offline')).toContainText('You are offline');
       await expect(page.getByTestId('view-once-offline')).toContainText('needs a connection');
       await expect(page.getByTestId('dropzone')).toBeVisible();
+      // The control keeps saying only the page is kept.
+      await expect(status(page)).toHaveText(PAGE_ONLY, { timeout: 30_000 });
+    } finally {
+      await context.close();
+      await proxy.close();
+    }
+  });
+
+  test('One-Time Note offline: the control claims only the page, and creating a link says it needs a connection', async ({ browser }) => {
+    const proxy = await startProxy();
+    const { context, page } = await visitor(browser, proxy.url);
+    try {
+      await page.goto('/one-time-note/');
+      await makeOffline(page, '/one-time-note/', 'Make this page load offline', PAGE_ONLY);
+      await expect(status(page)).not.toHaveText('Works offline.');
+      await goOffline(context, proxy);
+
+      await page.reload();
+      await expect(page.getByTestId('view-once-offline')).toContainText('You are offline');
+      await expect(page.getByTestId('view-once-offline')).toContainText('needs a connection');
+      await page.getByTestId('note-input').fill('Door code: 4821');
+      await expect(page.getByTestId('step-prompt')).toContainText('needs a connection');
+      await expect(page.getByTestId('tool-action')).toBeDisabled();
+      await expect(page.getByTestId('tool-action')).toHaveAccessibleDescription(/offline.*needs a connection/);
+      await expect(status(page)).toHaveText(PAGE_ONLY);
     } finally {
       await context.close();
       await proxy.close();
@@ -318,5 +345,7 @@ test.describe('Offline', () => {
     expect(text).toMatch(/[0-9]+ MB/);
     expect(text.toLowerCase().split(' ')).not.toContain('free');
     expect(text).toMatch(/View-Once Image and One-Time Note are the\s+exception/);
+    expect(text).toContain('Make this page load offline');
+    expect(text).toMatch(/Creating or opening a link needs a\s+connection/);
   });
 });

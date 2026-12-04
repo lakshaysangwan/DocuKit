@@ -17,7 +17,9 @@ import StepPrompt, { type PromptTone } from './StepPrompt';
  *   • `result` appears under them once there is one, `data-testid="result-panel"`.
  *   • `action` is the one action slot, normally an <ActionBar>; the frame gives
  *     it a fixed height so nothing moves when the button is replaced by the
- *     download or copy button.
+ *     download or copy button, and pins it to the bottom of the viewport
+ *     (`data-testid="ws-action"`, sticky) so the primary action is always on
+ *     screen, however long the options are.
  *   • Two skip links ("Skip to options", "Skip to input") appear on focus.
  *   • Headings start at h2 (the page has the h1) and never skip a level.
  *   • `busy` makes the input and controls inert while a run is in flight.
@@ -69,7 +71,7 @@ export default function TextToolFrame({
       <section
         aria-label={label}
         data-testid="text-frame"
-        className="overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]"
+        className="overflow-clip rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]"
       >
         <div className="flex gap-3 px-3 pt-1 empty:hidden sm:px-4">
           <a href={`#${controlsId}`} onClick={skipTo(controlsRef)} className={skipLink}>
@@ -112,7 +114,12 @@ export default function TextToolFrame({
           </div>
         )}
 
-        <div className="h-36 border-t border-[var(--color-border)]">{action}</div>
+        <div
+          data-testid="ws-action"
+          className="sticky bottom-0 z-10 h-36 border-t border-[var(--color-border)] bg-[var(--color-surface)]"
+        >
+          {action}
+        </div>
       </section>
     </div>
   );
