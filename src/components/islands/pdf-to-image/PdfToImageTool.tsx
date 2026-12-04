@@ -20,6 +20,7 @@ import { loadPdfDocument } from '@/lib/pdfjs';
 import { checkPages, describePages, plural } from '@/lib/split-plan';
 import { cn, formatBytes } from '@/lib/utils';
 import ExportPreview from './ExportPreview';
+import { etaLabel, lowerDpi, shouldSuggestLowerDpi, SLOW_PAGE_MS } from './convert-eta';
 import { exportPixelSize, renderAsExported, type ExportDpi, type PageSizePt } from './export-render';
 
 type OutputFormat = ImageFormat;
@@ -91,6 +92,7 @@ export default function PdfToImageTool({ initialFormat = 'png' }: { initialForma
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [progress, setProgress] = useState(0);
   const [progressLabel, setProgressLabel] = useState('');
+  const [slowPageMs, setSlowPageMs] = useState<number | null>(null);
   const anchor = useRef<number | null>(null);
   const job = useRef<AbortController | null>(null);
 
@@ -253,14 +255,18 @@ export default function PdfToImageTool({ initialFormat = 'png' }: { initialForma
     const controller = new AbortController();
     job.current = controller;
     setProgress(0);
+    setSlowPageMs(null);
     setProgressLabel(`Converting page ${plan[0].index + 1}…`);
     void start(async () => {
       const pdf = await getExportDoc();
       const files: MultiFile[] = [];
+      const startedAt = performance.now();
       for (let k = 0; k < plan.length; k++) {
         if (controller.signal.aborted) return null;
         const p = plan[k];
-        setProgressLabel(`Converting page ${p.index + 1} (${k + 1} of ${plan.length})…`);
+        const eta = etaLabel(k, plan.length, performance.now() - startedAt);
+        setProgressLabel(`Converting page ${p.index + 1}: ${k} of ${plan.length} done${eta ? `, ${eta}` : ''}…`);
+        const pageStart = performance.now();
         const image = await renderAsExported(pdf, p.index, p.size, settings.dpi, settings.format, settings.quality, controller.signal).catch(
           (err: unknown) => {
             if (controller.signal.aborted) return null;
@@ -270,6 +276,7 @@ export default function PdfToImageTool({ initialFormat = 'png' }: { initialForma
         if (!image) return null;
         files.push({ name: p.name, blob: image.blob, label: `Page ${p.index + 1}`, width: image.width, height: image.height });
         setProgress(Math.round(((k + 1) / plan.length) * 100));
+        if (k === 0) setSlowPageMs(performance.now() - pageStart);
       }
       return { files, pages: plan.map((p) => p.index) };
     });
@@ -296,6 +303,16 @@ export default function PdfToImageTool({ initialFormat = 'png' }: { initialForma
   const closed = phone && !optionsOpen;
   const beside = closed ? 'in Options' : wide ? 'on the right' : 'below';
   const formatName = format.toUpperCase();
+  const suggestDpi = lowerDpi(dpi);
+  const suggestLower =
+    !done &&
+    suggestDpi !== null &&
+    shouldSuggestLowerDpi({
+      pages: pages.length,
+      dpi,
+      cores: typeof navigator === 'undefined' ? undefined : navigator.hardwareConcurrency,
+      slowPageMs,
+    });
 
   // On a phone the button shares its row with Options, so the count is left to the hint above it.
   const actionLabel =
@@ -457,6 +474,25 @@ export default function PdfToImageTool({ initialFormat = 'png' }: { initialForma
             </button>
           ))}
         </div>
+        {suggestLower && suggestDpi !== null && (
+          <p className={note} data-testid="p2i-slow-hint">
+            {slowPageMs !== null && slowPageMs > SLOW_PAGE_MS
+              ? `Pages are taking about ${Math.round(slowPageMs / 100) / 10} s each on this device.`
+              : 'This device looks slow for a long PDF.'}{' '}
+            {suggestDpi} DPI converts faster.{' '}
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                stale();
+                setDpi(suggestDpi);
+              }}
+              className="font-medium text-[var(--color-primary)] underline disabled:opacity-60"
+            >
+              Use {suggestDpi} DPI
+            </button>
+          </p>
+        )}
       </section>
 
       {format !== 'png' && (
