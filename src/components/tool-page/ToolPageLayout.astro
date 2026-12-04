@@ -16,8 +16,9 @@ import { getSiblingLandings, type LandingDef } from '@/lib/landing-pages';
 
 interface Props {
   tool: ToolDef | LandingDef;
+  alternates?: { hreflang: string; href: string }[];
 }
-const { tool } = Astro.props;
+const { tool, alternates } = Astro.props;
 const relatedTools = getRelatedTools(tool);
 const popularTasks = getSiblingLandings(tool);
 // Landing pages carry a verb phrase for headings where the bare name reads badly
@@ -70,6 +71,7 @@ const howToSchema = JSON.stringify({
   description={tool.metaDescription}
   canonical={`https://docukit.uk/${tool.slug}/`}
   ogImage={`/og/${tool.slug}.png`}
+  alternates={alternates}
 >
   <!-- JSON-LD structured data -->
   <script type="application/ld+json" set:html={softwareAppSchema} slot="head" />

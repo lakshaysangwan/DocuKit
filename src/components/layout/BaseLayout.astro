@@ -9,6 +9,11 @@ interface Props {
   ogImage?: string;
   canonical?: string;
   noIndex?: boolean;
+  /** Document language and direction; English LTR unless a page says otherwise. */
+  lang?: string;
+  dir?: 'ltr' | 'rtl';
+  /** hreflang alternates (absolute URLs) for pages that exist in more than one language. */
+  alternates?: { hreflang: string; href: string }[];
 }
 
 const {
@@ -17,6 +22,9 @@ const {
   ogImage = '/og-default.png',
   canonical,
   noIndex = false,
+  lang = 'en',
+  dir = 'ltr',
+  alternates = [],
 } = Astro.props;
 
 // Canonical URLs always use the trailing-slash form. Astro builds directory-style
@@ -32,7 +40,7 @@ const ogImageUrl = new URL(ogImage, siteOrigin).href;
 ---
 
 <!doctype html>
-<html lang="en" class="h-full">
+<html lang={lang} dir={dir} class="h-full">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -40,6 +48,7 @@ const ogImageUrl = new URL(ogImage, siteOrigin).href;
     <meta name="description" content={description} />
     {noIndex && <meta name="robots" content="noindex" />}
     <link rel="canonical" href={canonicalUrl} />
+    {alternates.map((a) => <link rel="alternate" hreflang={a.hreflang} href={a.href} />)}
 
     <!-- Open Graph -->
     <meta property="og:title" content={title} />

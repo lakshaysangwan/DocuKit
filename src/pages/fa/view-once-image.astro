@@ -1,0 +1,115 @@
+---
+import BaseLayout from '@/components/layout/BaseLayout.astro';
+import Header from '@/components/layout/Header.astro';
+import Footer from '@/components/layout/Footer.astro';
+import ViewOnceImageTool from '@/components/islands/view-once/ViewOnceImageTool';
+import { FA } from '@/lib/view-once-fa';
+
+// Persian page for View-Once Image. The tool island is the same English one; only the
+// page around it is Persian. Header, footer and the tool stay English and left-to-right.
+const alternates = [
+  { hreflang: 'en', href: 'https://docukit.uk/view-once-image/' },
+  { hreflang: 'fa', href: 'https://docukit.uk/fa/view-once-image/' },
+  { hreflang: 'x-default', href: 'https://docukit.uk/view-once-image/' },
+];
+const faqJsonLd = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: FA.faqs.map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
+});
+---
+
+<BaseLayout
+  title={FA.title}
+  description={FA.description}
+  canonical="https://docukit.uk/fa/view-once-image/"
+  ogImage="/og/view-once-image.png"
+  lang="fa"
+  dir="rtl"
+  {alternates}
+>
+  <script type="application/ld+json" set:html={faqJsonLd} slot="head" />
+
+  <div dir="ltr" lang="en" class="contents"><Header /></div>
+
+  <main id="main-content" class="fa-page flex-1">
+    <div class="px-4 pb-6 pt-10 sm:px-6 sm:pt-14">
+      <div class="mx-auto max-w-6xl">
+        <h1 class="text-2xl font-bold text-[var(--color-text-primary)] sm:text-3xl">{FA.h1}</h1>
+        <p class="mt-3 max-w-2xl text-sm text-[var(--color-text-secondary)] sm:text-base">{FA.intro}</p>
+        <div class="mt-5 max-w-2xl rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 text-sm text-[var(--color-text-secondary)]" data-testid="fa-tool-note">
+          <p><strong class="text-[var(--color-text-primary)]">{FA.toolNoteTitle}.</strong> {FA.toolNote}</p>
+          <ul class="mt-2 space-y-1">
+            {FA.toolLabels.map((l) => (
+              <li><bdi dir="ltr" lang="en" class="font-medium text-[var(--color-text-primary)]">{l.en}</bdi> = {l.fa}</li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- The tool: English UI, so left-to-right. -->
+    <div class="tool-shell mx-auto max-w-6xl px-4 py-6 sm:px-6" dir="ltr" lang="en">
+      <ViewOnceImageTool client:idle />
+    </div>
+
+    <section class="bg-[var(--color-surface)] px-4 py-12 sm:px-6" aria-labelledby="fa-howto">
+      <div class="mx-auto max-w-4xl">
+        <h2 id="fa-howto" class="text-xl font-semibold text-[var(--color-text-primary)]">{FA.stepsTitle}</h2>
+        <ol class="mt-8 grid gap-6 sm:grid-cols-3" role="list">
+          {FA.steps.map((step, i) => (
+            <li class="flex gap-4">
+              <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary)] text-sm font-bold text-white" aria-hidden="true">
+                {['۱', '۲', '۳'][i]}
+              </div>
+              <div>
+                <h3 class="font-medium text-[var(--color-text-primary)]">{step.title}</h3>
+                <p class="mt-1 text-sm text-[var(--color-text-secondary)]">{step.description}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+
+    <section class="px-4 py-12 sm:px-6" aria-labelledby="fa-honest">
+      <div class="mx-auto max-w-4xl">
+        <h2 id="fa-honest" class="text-xl font-semibold text-[var(--color-text-primary)]">{FA.honestTitle}</h2>
+        <ul class="mt-6 list-disc space-y-3 ps-6 text-sm text-[var(--color-text-secondary)] sm:text-base">
+          {FA.honest.map((line) => <li>{line}</li>)}
+        </ul>
+      </div>
+    </section>
+
+    <section class="px-4 pb-12 sm:px-6" aria-labelledby="fa-faq">
+      <div class="mx-auto max-w-4xl">
+        <h2 id="fa-faq" class="text-xl font-semibold text-[var(--color-text-primary)]">{FA.faqTitle}</h2>
+        <div class="mt-8 space-y-4">
+          {FA.faqs.map(({ q, a }) => (
+            <details class="group rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]">
+              <summary class="flex cursor-pointer items-center justify-between gap-4 px-5 py-4 text-sm font-medium text-[var(--color-text-primary)] marker:hidden [&::-webkit-details-marker]:hidden">
+                <span>{q}</span>
+                <svg class="h-4 w-4 shrink-0 text-[var(--color-text-muted)] transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                </svg>
+              </summary>
+              <div class="border-t border-[var(--color-border)] px-5 py-4 text-sm text-[var(--color-text-secondary)]">{a}</div>
+            </details>
+          ))}
+        </div>
+        <p class="mt-8 text-sm"><a class="text-[var(--color-primary)] underline" href="/view-once-image/" hreflang="en" lang="en">{FA.englishPageLabel}</a></p>
+      </div>
+    </section>
+  </main>
+
+  <div dir="ltr" lang="en" class="contents"><Footer /></div>
+</BaseLayout>
+
+<style is:global>
+  /* System fonts only (the CSP allows no font CDN): Vazirmatn if the visitor has it, then
+     Persian-capable system faces on Windows, macOS, Android and Linux. */
+  .fa-page {
+    font-family: Vazirmatn, 'Segoe UI', Tahoma, 'Noto Naskh Arabic', 'Noto Sans Arabic', 'Geeza Pro', system-ui, sans-serif;
+    line-height: 1.9;
+  }
+</style>

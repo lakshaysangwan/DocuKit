@@ -4,8 +4,14 @@ import ViewOnceImageTool from '@/components/islands/view-once/ViewOnceImageTool'
 import { getToolBySlug } from '@/lib/tools-registry';
 
 const tool = getToolBySlug('view-once-image')!;
+// The Persian page (src/pages/fa/view-once-image.astro) is its alternate, and the other way round.
+const alternates = [
+  { hreflang: 'en', href: 'https://docukit.uk/view-once-image/' },
+  { hreflang: 'fa', href: 'https://docukit.uk/fa/view-once-image/' },
+  { hreflang: 'x-default', href: 'https://docukit.uk/view-once-image/' },
+];
 ---
 
-<ToolPageLayout {tool}>
+<ToolPageLayout {tool} {alternates}>
   <ViewOnceImageTool client:idle />
 </ToolPageLayout>
