@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { TOOLS } from '../../../src/lib/tools-registry';
+import { GUIDES } from '../../../src/lib/guides';
 import { collectHeadingSkips } from '../helpers/harness';
 
 /**
@@ -13,6 +14,7 @@ const routes = [
   { route: '/', name: 'Home' },
   ...TOOLS.map((t) => ({ route: `/${t.slug}`, name: t.name })),
   { route: '/privacy', name: 'Privacy' },
+  ...GUIDES.map((g) => ({ route: `/guides/${g.slug}`, name: g.name })),
 ];
 
 test.describe('P4.2 — heading hierarchy', () => {

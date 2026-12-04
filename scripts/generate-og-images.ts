@@ -11,6 +11,7 @@ import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { TOOLS } from '../src/lib/tools-registry.ts';
 import { LANDING_PAGES } from '../src/lib/landing-pages.ts';
+import { GUIDES } from '../src/lib/guides.ts';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const OUT_DIR = join(__dirname, '..', 'public', 'og');
@@ -39,6 +40,7 @@ const CATEGORY_COLORS: Record<string, string> = {
  * claim that nothing is uploaded.
  */
 function taglineFor(slug: string): string {
+  if (slug.startsWith('guide-')) return 'Encrypted in Your Browser · Link Opens Once';
   const page = LANDING_PAGES.find((l) => l.slug === slug);
   return ['view-once-image', 'one-time-note'].includes(slug) || ['view-once-image', 'one-time-note'].includes(page?.baseSlug ?? '')
     ? 'Encrypted in Your Browser · Link Opens Once'
@@ -47,7 +49,7 @@ function taglineFor(slug: string): string {
 
 async function generateOgImage(slug: string, name: string, description: string, category: string): Promise<void> {
   const accent = CATEGORY_COLORS[category] ?? '#1A56DB';
-  const categoryLabel = category === 'pdf' ? 'PDF Tools' : 'Image Tools';
+  const categoryLabel = category === 'pdf' ? 'PDF Tools' : category === 'guide' ? 'Guide' : 'Image Tools';
 
   const svg = await satori(
     {
@@ -273,6 +275,10 @@ async function generatePrivateLink(): Promise<void> {
   for (const tool of pages) {
     // One-Time Note is named for the task it does, so its share image leads with that.
     await generateOgImage(tool.slug, tool.slug === 'one-time-note' ? tool.h1 : tool.name, tool.shortDescription, tool.category);
+  }
+  for (const guide of GUIDES) {
+    if (only.length > 0 && !only.includes(`guide-${guide.slug}`)) continue;
+    await generateOgImage(`guide-${guide.slug}`, guide.h1, guide.description, 'guide');
   }
   if (only.length === 0) await generateDefault();
   if (only.length === 0 || only.includes('private-link')) await generatePrivateLink();

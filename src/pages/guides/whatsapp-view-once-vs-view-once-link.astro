@@ -1,0 +1,131 @@
+---
+import GuideLayout from '@/components/layout/GuideLayout.astro';
+---
+
+<GuideLayout slug="whatsapp-view-once-vs-view-once-link">
+  <p>
+    WhatsApp's View Once and a view-once link both aim at the same thing: you send a picture, the other person sees it
+    once, and it is not left lying around. They work differently, and neither can stop everything. This guide says what
+    each does and does not do, so you can pick the one that fits.
+  </p>
+
+  <h2>What WhatsApp's View Once does</h2>
+  <p>
+    You choose View Once for each photo, video or voice message you send. The recipient can open it one time. After
+    that it disappears from the chat and cannot be opened again. The recipient cannot take a screenshot of it, and it
+    is not saved to their photo gallery. WhatsApp says the media is end-to-end encrypted.
+  </p>
+
+  <h2>What WhatsApp says it cannot stop</h2>
+  <p>WhatsApp's own help page is open about the limits:</p>
+  <ul>
+    <li>
+      Someone can still photograph or film the screen with a camera or another device, and the page says there are
+      other ways the media can be saved or recorded.
+    </li>
+    <li>You see that it was opened only if the recipient has read receipts turned on.</li>
+    <li>Encrypted media may stay on WhatsApp's servers for a few weeks after you send it.</li>
+    <li>If the recipient reports the media, WhatsApp is given a copy.</li>
+    <li>WhatsApp advises sending View Once only to people you trust.</li>
+  </ul>
+
+  <h2>Reported bypasses</h2>
+  <p>
+    In 2024, researchers at Zengo reported that View Once could be got around in the WhatsApp web app: a rogue browser
+    extension could keep a copy of the media. WhatsApp rolled out a first fix in September 2024 that the researchers
+    found incomplete, and said in December 2024 that an update had resolved the problem. Press reports also describe
+    later bypasses that rely on a modified WhatsApp app, which Meta was reported as not planning to patch because it
+    involves a modified client. These are reports about specific versions at a point in time; check the sources below
+    for details and dates. The general lesson is the same as WhatsApp's own advice: View Once depends on the
+    recipient's app and device behaving as intended.
+  </p>
+
+  <h2>What a Docukit view-once link does</h2>
+  <p>
+    The <a href="/view-once-image/">View-Once Image</a> tool does not need an account or a chat app. You add a picture
+    and get a link to send by any route you like.
+  </p>
+  <ul>
+    <li>The picture is encrypted in your browser before anything is uploaded.</li>
+    <li>
+      The decryption key is in the part of the link after the <code>#</code>. Browsers do not send that part to a
+      server, so the server cannot read what it stores.
+    </li>
+    <li>
+      The server keeps only the encrypted copy. It deletes it the first time the link is opened, or when the expiry you
+      chose passes if nobody opens it. The choices are 1 hour, 6 hours, 24 hours or 7 days.
+    </li>
+    <li>
+      You can add a password. The link alone then cannot open the picture, and a wrong password does not use up the one
+      view. Send the password by a different route from the link.
+    </li>
+    <li>Images up to 10 MB are accepted.</li>
+    <li>
+      The recipient opens the picture by pressing a button on the page, so a link preview in a chat app does not use up
+      the view.
+    </li>
+  </ul>
+
+  <h2>What a view-once link cannot stop</h2>
+  <ul>
+    <li>
+      <strong>Screenshots and photos of the screen.</strong> A web page cannot block them. Once the picture is on
+      someone's screen, they can capture it, as with WhatsApp's own limit above.
+    </li>
+    <li>
+      <strong>Whoever opens the link first.</strong> The link is the key. If it is forwarded, or someone sees it before
+      the person you meant, they get the one view. A password reduces this, because the link alone is not enough.
+    </li>
+    <li>
+      <strong>A recipient you should not trust.</strong> Neither method protects you from a person who is determined to
+      keep the picture.
+    </li>
+  </ul>
+
+  <h2>Side by side</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th scope="col"></th><th scope="col">WhatsApp View Once</th><th scope="col">Docukit view-once link</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Where it works</th><td>Inside WhatsApp chats</td><td>Any app, email or message: it is a link</td></tr>
+        <tr><th scope="row">Screenshot on the device</th><td>Blocked by the app</td><td>Cannot be blocked by a web page</td></tr>
+        <tr><th scope="row">Photographing the screen</th><td>Cannot be stopped</td><td>Cannot be stopped</td></tr>
+        <tr><th scope="row">After the first view</th><td>Disappears from the chat</td><td>Encrypted copy is deleted from the server</td></tr>
+        <tr><th scope="row">If never opened</th><td>Encrypted media may stay on WhatsApp servers for a few weeks</td><td>Deleted when the expiry passes (1 hour to 7 days)</td></tr>
+        <tr><th scope="row">Who holds the key</th><td>WhatsApp's end-to-end encryption between the apps</td><td>Only the link: the server never receives it</td></tr>
+        <tr><th scope="row">Password</th><td>No</td><td>Optional</td></tr>
+        <tr><th scope="row">Needs an account</th><td>A WhatsApp account on both sides</td><td>No account</td></tr>
+        <tr><th scope="row">Knowing it was opened</th><td>Only with read receipts on</td><td>Not shown to the sender</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>When to use which</h2>
+  <p>
+    If you are already chatting with someone you trust on WhatsApp, its View Once is the simplest choice, and it blocks
+    casual screenshots. Use a view-once link when you are not on WhatsApp, when the other person uses a different app
+    or only email, when you want a password as a second step, or when you want the file to expire on a schedule you
+    pick. Either way, send only what you would be comfortable with the recipient photographing. For an ID photo or
+    document, consider <a href="/black-out-image/">covering the parts that are not needed</a> first.
+  </p>
+
+  <p>Ready to try it? <a href="/view-once-image/">Make a view-once link</a>.</p>
+
+  <h2>Sources</h2>
+  <ul>
+    <li>
+      <a href="https://faq.whatsapp.com/1077018839582332/" rel="noopener">WhatsApp Help Center: About view once</a>
+    </li>
+    <li>
+      <a href="https://blog.whatsapp.com/view-once-photos-and-videos-on-whatsapp" rel="noopener">WhatsApp blog: View Once photos and videos on WhatsApp</a>
+    </li>
+    <li>
+      <a href="https://www.theregister.com/2024/12/10/whatsapp_view_once/" rel="noopener">The Register, 10 December 2024: the web app bypass and WhatsApp's fix</a>
+    </li>
+    <li>
+      <a href="https://www.securityweek.com/researcher-discovers-4th-whatsapp-view-once-bypass-meta-wont-patch/" rel="noopener">SecurityWeek: a fourth View Once bypass that Meta does not plan to patch</a>
+    </li>
+  </ul>
+</GuideLayout>
