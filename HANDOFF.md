@@ -245,10 +245,11 @@ Dropped: workspace step 1c (splitting `pdf-worker.ts`) — it only served parall
 
 | Task | State |
 |---|---|
-| N2 One-Time Note | Built (`fd3d07d`); rebasing onto `main` and re-testing → gate → ship |
-| N5 Black out / blur a photo | Finishing the half-built tool → commit → gate → ship |
-| N6 Watermark an ID copy | Next |
-| N7 PDF metadata remover | After N6 |
+| N2 One-Time Note | Rebased onto `f8ea433` as `949c56c` (one conflict in `landing-pages.ts`, both kept); task checks 1173 unit, 218/218 Chromium. Gate on `949c56c` FAILED on Chromium (979 pass, 2 real): `/one-time-note` heading skip h1→h3, and `one-time-note` missing from `workspace/migrated.ts`. Heading fix done (uncommitted in `docukit-wt/n2`: section `h3`→`h2`). **Blocked on Lakshay:** the workspace contract needs a dropzone + workspace, and One-Time Note is text entry — rebuild it in the workspace, or add a named text-tool exemption to `contract.spec.ts` (relaxes a test; his call) |
+| N5 Black out / blur a photo | Built: `7d57295` on `task/n5-black-out-image` — new tool `/black-out-image/` (solid fill / pixelate / blur boxes, fresh encode without metadata); 1174 unit, 289 Chromium, new spec 28/28 Firefox+WebKit. Search tests now use "black out pdf" for Redact PDF. Waits for N2 to ship → rebase → gate |
+| N6 Watermark an ID copy | Built: `efab03f` on `task/n6-id-copy-watermark` — `/watermark-id-copy/`, `/aadhaar-copy-watermark/`, `/passport-copy-watermark/` (Watermark PDF + optional preset: recipient + date fields rebuild "For verification only — … — …", tiled, 35%, −30°); 1169 unit, 207 Chromium, new spec 6/6 Firefox and WebKit. Ships after N5 → rebase → gate |
+| N7 PDF metadata remover | Task agent building `/remove-pdf-metadata/` in `docukit-wt/n7` |
+| Ship order | N5 → N6 → N7 → N2 (N2 waits for the decision above), each rebased onto the one before and gated on the rebased commit |
 | Check: no download before offline opt-in | Small, after N7 (from N3 notes) |
 
 ### Waiting on Lakshay
@@ -263,6 +264,9 @@ Dropped: workspace step 1c (splitting `pdf-worker.ts`) — it only served parall
 - **Decisions:** Page Numbers "Page X of N" with a start number (start 3 on 5 pages ends "Page 7 of
   5" — should N be the last number printed?); Image to PDF "Cover" crops past the margins on one side
   — keep, or stop at the margins?; Edit PDF — bring back drag-to-draw shapes?
+- **From N6 (2026-12-04):** Watermark PDF takes PDFs only, so an ID *photo* must go through Image to
+  PDF first. Build a direct "watermark an image" tool? (A new tool — his call.) Also: the ID watermark
+  date reads "4 December 2026" (en-GB) — fine?
 - **Checks only he can do:** try Sign, Image to PDF, Edit PDF and Redact on his phone; open a
   protected PDF and a digitally signed PDF in Adobe Acrobat.
 
