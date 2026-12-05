@@ -18,6 +18,7 @@
  * tool runs again on its own output to confirm nothing remains.
  */
 import { describeExif, orientationOnlyTiff, type MetaItem } from './photo-exif';
+import { suffixedName } from './output-name';
 
 export type { MetaItem } from './photo-exif';
 
@@ -68,8 +69,7 @@ const EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', '
 
 /** "IMG_1234.JPG" + JPEG → "IMG_1234-clean.jpg". HEIC and other formats come out as JPEG. */
 export function cleanFileName(inputName: string, outputMime: string): string {
-  const base = inputName.replace(/\.[^./\\]+$/, '') || 'photo';
-  return `${base}-clean.${EXT[outputMime] ?? 'jpg'}`;
+  return suffixedName(inputName, 'clean', EXT[outputMime] ?? 'jpg', 'photo');
 }
 
 /* ── JPEG ───────────────────────────────────────────────────────────────── */

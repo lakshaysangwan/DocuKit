@@ -15,6 +15,7 @@ import { PDF_IMAGE_ACCEPT, prepareImageForPdf, type EmbedMime } from '@/lib/imag
 import { parsePageRange } from '@/lib/pdf-page-range';
 import { notifyPdfLoadError } from '@/lib/notify';
 import { downloadBlob } from '@/lib/download';
+import { suffixedName } from '@/lib/output-name';
 import { formatBytes, cn } from '@/lib/utils';
 import {
   DEFAULT_FONT_SIZE,
@@ -430,7 +431,7 @@ export default function WatermarkPdfTool({
 
   /* ── The run ──────────────────────────────────────────────────────────── */
 
-  const outputName = `${(file?.name ?? 'document').replace(/\.pdf$/i, '')}-watermarked.pdf`;
+  const outputName = suffixedName(file?.name ?? 'document', 'watermarked', 'pdf');
 
   let disabledReason: string | null = null;
   if (status !== 'ready') disabledReason = 'Opening your PDF…';

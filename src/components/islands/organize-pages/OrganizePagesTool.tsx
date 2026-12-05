@@ -14,6 +14,7 @@ import { usePageThumb } from '@/hooks/use-page-thumb';
 import { usePdfDocument } from '@/hooks/use-pdf-document';
 import type { PdfDocHandle } from '@/lib/pdf/doc-handle';
 import { downloadBlob } from '@/lib/download';
+import { suffixedName } from '@/lib/output-name';
 import { notifyPdfLoadError } from '@/lib/notify';
 import {
   BLANK,
@@ -623,7 +624,7 @@ export default function OrganizePagesTool() {
 
   /* ── Result ────────────────────────────────────────────────────────────── */
 
-  const outName = file ? `${file.name.replace(/\.pdf$/i, '')}-organized.pdf` : 'organized.pdf';
+  const outName = suffixedName(file?.name ?? 'document', 'organized', 'pdf');
   const result =
     done && run.result ? (
       <div className="flex flex-col gap-3 p-4" data-testid="organize-result">

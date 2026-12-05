@@ -31,6 +31,7 @@ import {
 } from '@/lib/sign/stamp-groups';
 import { formatPageRange, parsePageRange } from '@/lib/pdf-page-range';
 import { downloadBlob } from '@/lib/download';
+import { suffixedName } from '@/lib/output-name';
 import { notifyPdfLoadError } from '@/lib/notify';
 import { cn, formatBytes, generateId } from '@/lib/utils';
 import type { VisualAnnotation } from '@/types/worker-messages';
@@ -662,7 +663,7 @@ export default function SignPdfTool() {
     return () => window.removeEventListener('keydown', onKey);
   }, [active, editing, undo, redo]);
 
-  const outputName = `${(file?.name ?? 'document').replace(/\.pdf$/i, '')}-signed.pdf`;
+  const outputName = suffixedName(file?.name ?? 'document', 'signed', 'pdf');
 
   const apply = useCallback(() => {
     if (!doc || !file) return;

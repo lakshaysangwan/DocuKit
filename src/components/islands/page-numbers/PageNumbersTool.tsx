@@ -11,6 +11,7 @@ import { usePdfDocument } from '@/hooks/use-pdf-document';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { notifyPdfLoadError } from '@/lib/notify';
 import { downloadBlob } from '@/lib/download';
+import { suffixedName } from '@/lib/output-name';
 import { formatBytes, cn } from '@/lib/utils';
 import {
   DEFAULT_PAGE_NUMBER_OPTIONS,
@@ -145,7 +146,7 @@ export default function PageNumbersTool() {
 
   /* ── The run ──────────────────────────────────────────────────────────── */
 
-  const outputName = `${(file?.name ?? 'document').replace(/\.pdf$/i, '')}-numbered.pdf`;
+  const outputName = suffixedName(file?.name ?? 'document', 'numbered', 'pdf');
 
   let disabledReason: string | null = null;
   if (status !== 'ready') disabledReason = 'Opening your PDF…';

@@ -64,7 +64,7 @@ export async function createAndDownload(page: Page): Promise<Buffer> {
   await expect(page.getByTestId('download-button')).toBeVisible({ timeout: 45_000 });
   const { bytes, name } = await expectDownload(page, () => page.getByTestId('download-button').click());
   assertPdf(bytes);
-  expect(name).toBe('images.pdf');
+  expect(name).toMatch(/\.pdf$/);
   return bytes;
 }
 

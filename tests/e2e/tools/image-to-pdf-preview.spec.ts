@@ -736,7 +736,7 @@ test.describe('Image to PDF — one action, and a result that never goes stale',
 
     await expect(page.getByTestId('step-prompt')).toHaveText('Your PDF is ready. Download it, or make changes.');
     await expect(page.getByTestId('download-button')).toHaveText(/Download PDF/);
-    await expect(page.getByTestId('result-summary')).toHaveText(/^images\.pdf · [\d.]+ [KM]B · 2 pages$/);
+    await expect(page.getByTestId('result-summary')).toHaveText(/^photo\.pdf · [\d.]+ [KM]B · 2 pages$/);
     await expect(page.getByTestId('result-panel')).toContainText('PDF created!');
     // The options are replaced by the result; the pages stay on show.
     await expect(page.getByRole('spinbutton')).toHaveCount(0);

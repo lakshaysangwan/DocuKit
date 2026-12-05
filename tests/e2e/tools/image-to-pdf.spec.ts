@@ -45,7 +45,7 @@ test.describe('Image to PDF', () => {
 
     const { bytes, name } = await expectDownload(page, () => page.getByTestId('download-button').click());
     assertPdf(bytes);
-    expect(name).toBe('images.pdf');
+    expect(name).toBe('photo.pdf');
     expect(countPdfPages(bytes)).toBe(2);
     expect(diag.allErrors, `errors: ${diag.allErrors.join(' | ')}`).toEqual([]);
   });

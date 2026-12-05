@@ -26,7 +26,7 @@ test.describe('P5.1 — toast is distinct from the persistent result panel', () 
     const prompt = page.getByTestId('step-prompt');
     await expect(prompt).toHaveAttribute('role', 'status');
     await expect(prompt).toHaveText('Your PDF is ready. Download it, or make changes.');
-    await expect(page.getByTestId('result-summary')).toContainText('images.pdf');
+    await expect(page.getByTestId('result-summary')).toContainText('photo.pdf');
     await expect(prompt).not.toContainText('PDF created!');
 
     await expect(page.locator('[data-sonner-toast]')).toHaveCount(0);

@@ -21,6 +21,8 @@
  * `unlockImage` is the same decryption as the script in the file, for tests.
  */
 
+import { suffixedName } from './output-name';
+
 export const LOCK_VERSION = 2;
 /** OWASP's current figure for PBKDF2-HMAC-SHA-256. */
 export const LOCK_ITERATIONS = 600_000;
@@ -142,8 +144,7 @@ export async function unlockImage(locked: Locked, password: string): Promise<Uin
 
 /** `holiday.jpg` → `holiday-locked.html`. */
 export function lockedFileName(name: string): string {
-  const stem = name.replace(/\.[^./\\]+$/, '') || 'image';
-  return `${stem}-locked.html`;
+  return suffixedName(name, 'locked', 'html', 'image');
 }
 
 /** JSON that is safe inside a `<script>` element. */

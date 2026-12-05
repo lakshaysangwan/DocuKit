@@ -14,6 +14,7 @@ import { useHistory } from '@/hooks/use-history';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { notifyPdfLoadError } from '@/lib/notify';
 import { downloadBlob, triggerDownload } from '@/lib/download';
+import { suffixedName } from '@/lib/output-name';
 import { cn, formatBytes } from '@/lib/utils';
 import { generateSelfSignedCert, loadP12, signPdfWithPkcs7, certificateName } from '@/lib/pdf-sign';
 import { checkSignedPdf, type SignatureCheck } from '@/lib/pdf-sign-check';
@@ -386,7 +387,7 @@ export default function DigitalSignatureTool({ initialCertSource = 'generate' }:
 
   /* ── The run ──────────────────────────────────────────────────────────── */
 
-  const outputName = `${(file?.name ?? 'document').replace(/\.pdf$/i, '')}-signed.pdf`;
+  const outputName = suffixedName(file?.name ?? 'document', 'signed', 'pdf');
   const signerPreview =
     certSource === 'generate' ? toWinAnsi(certInfo.cn.trim()) || 'Your name' : certLoaded ? toWinAnsi(loaded!.cn) : 'Name on your certificate';
   const today = new Date().toISOString().slice(0, 10);

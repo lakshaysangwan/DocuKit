@@ -6,6 +6,7 @@
  * what the visitor is shown is what they get.
  */
 import { formatPageRange } from './pdf-page-range';
+import { baseNameOf as ownBaseName } from './output-name';
 
 export type SplitMode = 'extract' | 'remove' | 'ranges' | 'every-n' | 'each';
 
@@ -96,7 +97,7 @@ export function checkEveryN(text: string): { ok: true; n: number } | { ok: false
 
 /** `report.PDF` → `report`. */
 export function baseNameOf(fileName: string): string {
-  return fileName.replace(/\.pdf$/i, '') || 'document';
+  return ownBaseName(fileName, 'document');
 }
 
 /**

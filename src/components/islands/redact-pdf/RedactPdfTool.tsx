@@ -33,6 +33,7 @@ import { getPdfjs, PDFJS_DOC_ASSETS } from '@/lib/pdfjs';
 import { createCanvas2D, canvasToBlob } from '@/lib/canvas-2d';
 import { findPhraseWithMupdf, redactWithMupdf } from '@/lib/redact-with-mupdf';
 import { downloadBlob } from '@/lib/download';
+import { suffixedName } from '@/lib/output-name';
 import { notifyPdfLoadError } from '@/lib/notify';
 import { cn, formatBytes, generateId } from '@/lib/utils';
 
@@ -458,7 +459,7 @@ export default function RedactPdfTool() {
     return () => window.removeEventListener('keydown', onKey);
   }, [active, editing, undo, redo]);
 
-  const outputName = `${(file?.name ?? 'document').replace(/\.pdf$/i, '')}-redacted.pdf`;
+  const outputName = suffixedName(file?.name ?? 'document', 'redacted', 'pdf');
 
   const apply = useCallback(() => {
     if (!doc || !file || committed.length === 0 || !confirmed) return;

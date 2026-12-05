@@ -63,7 +63,7 @@ export async function mergeAndDownload(page: Page, timeout = 45_000): Promise<Bu
   await expect(page.getByTestId('download-button')).toBeVisible({ timeout });
   const { bytes, name } = await expectDownload(page, () => page.getByTestId('download-button').click(), { timeout });
   assertPdf(bytes);
-  expect(name).toBe('merged.pdf');
+  expect(name).toMatch(/-merged\.pdf$/);
   return bytes;
 }
 

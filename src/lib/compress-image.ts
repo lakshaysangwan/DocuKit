@@ -8,6 +8,7 @@
  * of the file that downloads. Pure, so it is unit-tested.
  */
 import { formatBytes } from './utils';
+import { suffixedName } from './output-name';
 import type { CompressImageFormat, CompressImageStats } from '../types/worker-messages';
 
 /** Lowest and highest quality the target-size search tries. */
@@ -85,8 +86,7 @@ export const formatLabel = (format: CompressImageFormat) => NAME[FORMAT_MIME[for
 
 /** "holiday.png" + WebP bytes → "holiday-compressed.webp". */
 export function outputFileName(inputName: string, mime: string): string {
-  const base = inputName.replace(/\.[^./\\]+$/, '') || 'image';
-  return `${base}-compressed.${extForMime(mime)}`;
+  return suffixedName(inputName, 'compressed', extForMime(mime), 'image');
 }
 
 /** Make names unique, as a ZIP and a folder need: the second "a.jpg" becomes "a (2).jpg". */

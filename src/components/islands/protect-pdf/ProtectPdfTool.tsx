@@ -19,6 +19,7 @@ import { useMediaQuery } from '@/hooks/use-media-query';
 import { PdfPasswordError } from '@/lib/pdf/doc-handle';
 import { notifyPdfLoadError } from '@/lib/notify';
 import { downloadBlob } from '@/lib/download';
+import { suffixedName } from '@/lib/output-name';
 import { formatBytes, cn } from '@/lib/utils';
 import { readEncryptionInfo, type EncryptionInfo } from '@/lib/pdf-encryption-info';
 import {
@@ -186,7 +187,7 @@ export default function ProtectPdfTool() {
 
   /* ── The run ──────────────────────────────────────────────────────────── */
 
-  const outputName = `${(file?.name ?? 'document').replace(/\.pdf$/i, '')}-protected.pdf`;
+  const outputName = suffixedName(file?.name ?? 'document', 'protected', 'pdf');
 
   let disabledReason: string | null = null;
   if (hasPassword) disabledReason = 'This PDF already has a password. Remove it with Unlock PDF first.';

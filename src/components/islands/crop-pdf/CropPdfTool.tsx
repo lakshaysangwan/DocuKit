@@ -11,6 +11,7 @@ import { usePdfDocument } from '@/hooks/use-pdf-document';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { notifyPdfLoadError } from '@/lib/notify';
 import { downloadBlob } from '@/lib/download';
+import { suffixedName } from '@/lib/output-name';
 import { formatBytes, cn } from '@/lib/utils';
 import { flattenCrop } from '@/lib/pdf-flatten-crop';
 import type { PageGeometry } from '@/lib/pdf/page-geometry';
@@ -148,7 +149,7 @@ export default function CropPdfTool() {
 
   /* ── The run ──────────────────────────────────────────────────────────── */
 
-  const outputName = `${(file?.name ?? 'document').replace(/\.pdf$/i, '')}-cropped.pdf`;
+  const outputName = suffixedName(file?.name ?? 'document', 'cropped', 'pdf');
 
   let disabledReason: string | null = null;
   if (status !== 'ready') disabledReason = 'Opening your PDF…';

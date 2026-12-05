@@ -1,6 +1,7 @@
 import type { RectNorm } from '@/lib/pdf/page-geometry';
 import { bufferToImageData, encodeImageData } from './image-codec';
 import { sniffImageMime } from './compress-image';
+import { suffixedName } from './output-name';
 
 /**
  * Cover parts of a photo or screenshot, and write the result as a new image.
@@ -207,8 +208,7 @@ export function saveFormatFor(inputMime: string | null): SaveFormat {
 
 /** "screenshot.png" becomes "screenshot-covered.png". */
 export function outputName(inputName: string, format: SaveFormat): string {
-  const base = inputName.replace(/\.[^./\\]+$/, '') || 'image';
-  return `${base}-covered.${EXT[format]}`;
+  return suffixedName(inputName, 'covered', EXT[format], 'image');
 }
 
 export interface CoveredImage {

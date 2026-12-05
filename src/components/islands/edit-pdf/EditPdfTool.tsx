@@ -64,6 +64,7 @@ import {
 } from '@/lib/edit-pdf/objects';
 import type { SaveMode } from '@/lib/edit-pdf/write';
 import { downloadBlob } from '@/lib/download';
+import { suffixedName } from '@/lib/output-name';
 import { notifyPdfLoadError } from '@/lib/notify';
 import { cn, formatBytes, generateId } from '@/lib/utils';
 import ObjectPreview from './ObjectPreview';
@@ -523,7 +524,7 @@ export default function EditPdfTool() {
     if (selectedId && !objects.some((o) => o.id === selectedId)) setSelectedId(null);
   }, [objects, selectedId]);
 
-  const outputName = `${(file?.name ?? 'document').replace(/\.pdf$/i, '')}-edited.pdf`;
+  const outputName = suffixedName(file?.name ?? 'document', 'edited', 'pdf');
 
   const apply = useCallback(() => {
     if (!doc || !file) return;

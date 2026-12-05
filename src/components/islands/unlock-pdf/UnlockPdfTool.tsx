@@ -20,6 +20,7 @@ import { PdfPasswordError } from '@/lib/pdf/doc-handle';
 import { readEncryptionInfo, type EncryptionInfo } from '@/lib/pdf-encryption-info';
 import { NOT_A_PDF_MESSAGE, WRONG_PASSWORD_MESSAGE } from '@/lib/pdf-protect';
 import { downloadBlob } from '@/lib/download';
+import { suffixedName } from '@/lib/output-name';
 import { formatBytes, cn } from '@/lib/utils';
 
 /**
@@ -122,7 +123,7 @@ export default function UnlockPdfTool() {
 
   /* ── The run ──────────────────────────────────────────────────────────── */
 
-  const outputName = `${(file?.name ?? 'document').replace(/\.pdf$/i, '')}-unlocked.pdf`;
+  const outputName = suffixedName(file?.name ?? 'document', 'unlocked', 'pdf');
 
   let disabledReason: string | null = null;
   if (unreadable) disabledReason = NOT_A_PDF_MESSAGE;

@@ -12,6 +12,7 @@ import { usePdfDocument } from '@/hooks/use-pdf-document';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { notifyPdfLoadError } from '@/lib/notify';
 import { downloadBlob } from '@/lib/download';
+import { suffixedName } from '@/lib/output-name';
 import { inspectPdfMetadata, removePdfMetadata, removableCount, type MetaField, type PdfMetaReport } from '@/lib/pdf-metadata';
 import { formatBytes, cn } from '@/lib/utils';
 
@@ -134,7 +135,7 @@ export default function RemovePdfMetadataTool() {
 
   /* ── The run ──────────────────────────────────────────────────────────── */
 
-  const outputName = `${(file?.name ?? 'document').replace(/\.pdf$/i, '')}-clean.pdf`;
+  const outputName = suffixedName(file?.name ?? 'document', 'clean', 'pdf');
   const count = report ? removableCount(report) : 0;
 
   let disabledReason: string | null = null;

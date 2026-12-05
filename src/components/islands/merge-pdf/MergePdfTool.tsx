@@ -29,6 +29,7 @@ import { usePageThumb } from '@/hooks/use-page-thumb';
 import { usePdfDocument } from '@/hooks/use-pdf-document';
 import { openPdf, PdfPasswordError, type PdfDocHandle } from '@/lib/pdf/doc-handle';
 import { downloadBlob } from '@/lib/download';
+import { suffixedName } from '@/lib/output-name';
 import {
   fileLetter,
   isPlainOrder,
@@ -50,7 +51,6 @@ import MergeFileRow, { FileBadge } from './MergeFileRow';
 
 const ACCEPT = ['application/pdf'];
 const MAX_FILES = 50;
-const OUTPUT_NAME = 'merged.pdf';
 /** The shape shown for a page whose size is not known yet. */
 const A4_ASPECT = 210 / 297;
 /** Thumbnail long edge in device pixels, per grid size; the enlarged view gets more. */
@@ -498,7 +498,10 @@ export default function MergePdfTool() {
         if (!response) return null;
         if (response.status === 'error') throw new Error(response.message);
         if (response.status !== 'success') throw new Error('The PDFs could not be merged.');
-        return { file: new File([response.result], OUTPUT_NAME, { type: 'application/pdf' }), files: sent.length };
+        return {
+          file: new File([response.result], suffixedName(sent[0].file.name, 'merged', 'pdf'), { type: 'application/pdf' }),
+          files: sent.length,
+        };
       } finally {
         port1.close();
       }
@@ -858,7 +861,7 @@ export default function MergePdfTool() {
           progress={run.progress}
           progressLabel={run.progressLabel}
           onCancel={run.cancel}
-          download={{ label: 'Download PDF', onDownload: download, ariaLabel: `Download PDF: ${OUTPUT_NAME}` }}
+          download={{ label: 'Download PDF', onDownload: download, ariaLabel: `Download PDF: ${run.result?.file.name ?? 'merged PDF'}` }}
           summary={summary}
           onEditAgain={run.invalidate}
           error={run.error}

@@ -18,6 +18,7 @@ import { compressOptionsFor, LEVEL_PRESETS, type CompressLevel, type CompressSet
 import type { GridComparison } from '@/lib/render-compare';
 import type { PdfDocHandle } from '@/lib/pdf/doc-handle';
 import { downloadBlob } from '@/lib/download';
+import { suffixedName } from '@/lib/output-name';
 import { notifyPdfLoadError } from '@/lib/notify';
 import { formatBytes, cn } from '@/lib/utils';
 import { supportsOffscreenCanvas } from '@/lib/canvas-2d';
@@ -198,7 +199,7 @@ export default function CompressPdfTool({ initialTargetKb }: CompressPdfToolProp
 
   /* ── The run ──────────────────────────────────────────────────────────── */
 
-  const outputName = `${(file?.name ?? 'document').replace(/\.pdf$/i, '')}-compressed.pdf`;
+  const outputName = suffixedName(file?.name ?? 'document', 'compressed', 'pdf');
   const targetInvalid = level === 'target' && !(targetBytes > 0);
 
   const compress = useCallback(() => {

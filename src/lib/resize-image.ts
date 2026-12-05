@@ -12,6 +12,7 @@
  * past the frame (Cover); the frame clips it.
  */
 import { extForMime } from './compress-image';
+import { suffixedName } from './output-name';
 
 export type FitMode = 'fit' | 'cover' | 'stretch';
 export type SizeMode = 'exact' | 'percent';
@@ -196,8 +197,7 @@ export const backgroundFor = (mime: string, chosen: ResizeBackground): ResizeBac
 
 /** "holiday.heic" + 1280×720 JPEG → "holiday-1280x720.jpg". */
 export function resizedFileName(inputName: string, width: number, height: number, mime: string): string {
-  const base = inputName.replace(/\.[^./\\]+$/, '') || 'image';
-  return `${base}-${width}x${height}.${extForMime(mime)}`;
+  return suffixedName(inputName, `${width}x${height}`, extForMime(mime), 'image');
 }
 
 const BG_NAME: Record<ResizeBackground, string> = { white: 'white', black: 'black', transparent: 'transparent' };

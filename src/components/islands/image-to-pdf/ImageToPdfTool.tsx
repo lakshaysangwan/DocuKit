@@ -10,6 +10,7 @@ import OutputPagePreview from '@/components/islands/workspace/OutputPagePreview'
 import { useToolRun } from '@/components/islands/workspace/use-tool-run';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { downloadBlob } from '@/lib/download';
+import { renamedWithExtension } from '@/lib/output-name';
 import { toast } from 'sonner';
 import { ImageTooLargeError } from '@/lib/image-codec';
 import { currentCanvasAreaLimit, shrinkLabel, shrinkTargetPixels } from '@/lib/large-photo';
@@ -81,7 +82,6 @@ const PLACEMENT_LABEL: Record<Placement, string> = {
   cover: 'cover (cut at margins)',
 };
 
-const OUTPUT_NAME = 'images.pdf';
 
 /** The shape shown for a page whose image has not been read yet. */
 const A4_ASPECT = PAGE_SIZES.a4[0] / PAGE_SIZES.a4[1];
@@ -293,7 +293,7 @@ export default function ImageToPdfTool() {
         if (response.status === 'error') throw new Error(response.message);
         if (response.status !== 'success') throw new Error('The PDF could not be created.');
         return {
-          file: new File([response.result], OUTPUT_NAME, { type: 'application/pdf' }),
+          file: new File([response.result], renamedWithExtension(pages[0].file.name, 'pdf', 'images'), { type: 'application/pdf' }),
           pages: pages.length,
         };
       } finally {
@@ -661,7 +661,7 @@ export default function ImageToPdfTool() {
           progress={run.progress}
           progressLabel={run.progressLabel}
           onCancel={run.cancel}
-          download={{ label: 'Download PDF', onDownload: download, ariaLabel: `Download PDF: ${OUTPUT_NAME}` }}
+          download={{ label: 'Download PDF', onDownload: download, ariaLabel: `Download PDF: ${run.result?.file.name ?? 'images.pdf'}` }}
           summary={summary}
           onEditAgain={run.invalidate}
           error={run.error}
