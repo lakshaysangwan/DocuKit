@@ -254,6 +254,8 @@ Dropped: workspace step 1c (splitting `pdf-worker.ts`) — it only served parall
 
 | Task | State |
 |---|---|
+| S1 small SEO batch | **Building** (2026-12-05, `task/s1-seo-small`): /compress-image/ title/description/canonical (1,657 impr, pos 6.3, 0 clicks); /digital-signature-pdf/ sharpened (pos 9.2), maybe one task page; /view-once-image/ facts made quotable for AI answers. Light gate (copy / task pages) |
+| S2 ranking research | **Running** (2026-12-05): why the generic tool pages sit at 25–60 and what moves them — competitor pages, long-tail queries our in-browser difference wins, on-site levers, legitimate listings/launch venues. Report → plan for Lakshay |
 | NAME | Two research rounds (private notes: `D:/Project/docukit-wt/data/name-search-2026-12-05.md`) found no name clearly better than Docukit (best: Fadepeek 7.5, Veilonce 7). Waiting on Lakshay: keep Docukit (recommended), round 3 with paid premium domains (needs a budget), or round 3 with two-word .app names |
 | I1 Indonesian View-Once page | After the Persian page shows results in Search Console (give it 4–8 weeks) |
 | V8 one-open guarantee | Parked by Lakshay |
