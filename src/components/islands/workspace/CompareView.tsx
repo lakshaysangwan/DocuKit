@@ -122,6 +122,7 @@ export default function CompareView({
 }: CompareViewProps) {
   const [mode, setMode] = useState<CompareMode>('split');
   const [zoom, setZoom] = useState<CompareZoom>('fit');
+  const rootRef = useRef<HTMLDivElement>(null);
   const [divider, setDivider] = useState(0.5);
   const [holding, setHolding] = useState(false);
   const [areaRef, area] = useBoxSize<HTMLDivElement>();
@@ -272,6 +273,41 @@ export default function CompareView({
     </div>
   );
 
+  // Fitted to the pane, a viewport has nothing to scroll and stays out of the tab
+  // order. But the fit is rounded, and a font or scrollbar a pixel wider can make
+  // it scroll anyway (it did on Linux WebKit). Safari lets the keyboard scroll a
+  // region only if focus can get into it, so whenever one scrolls it is a tab stop.
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const update = () => {
+      for (const el of root.querySelectorAll<HTMLElement>('[data-testid="compare-viewport"]')) {
+        const scrolls = el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1;
+        const tabIndex = zoom !== 'fit' || scrolls ? 0 : -1;
+        if (el.tabIndex !== tabIndex) el.tabIndex = tabIndex;
+      }
+    };
+    const resize = new ResizeObserver(update);
+    const watch = () => {
+      resize.disconnect();
+      for (const el of Array.from(root.querySelectorAll<HTMLElement>('[data-testid="compare-viewport"]'))) {
+        resize.observe(el);
+        for (const child of Array.from(el.children)) resize.observe(child);
+      }
+    };
+    const mutation = new MutationObserver(() => {
+      watch();
+      update();
+    });
+    mutation.observe(root, { subtree: true, childList: true });
+    watch();
+    update();
+    return () => {
+      mutation.disconnect();
+      resize.disconnect();
+    };
+  }, [zoom, mode, ready, before, after]);
+
   let body: ReactNode = null;
   if (ready && !before) {
     body = viewport(
@@ -382,6 +418,7 @@ export default function CompareView({
 
   return (
     <div
+      ref={rootRef}
       className={cn('flex size-full flex-col', className)}
       data-testid="compare-view"
       data-mode={comparing ? mode : 'single'}

@@ -48,7 +48,7 @@ export interface ActionBarProps {
 }
 
 const PRIMARY =
-  'inline-flex h-11 w-full min-w-0 items-center justify-center gap-2 rounded-lg bg-[var(--color-text-primary)] px-5 text-sm font-medium text-[var(--color-background)] transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:opacity-40';
+  'inline-flex h-11 w-full min-w-0 items-center justify-center gap-2 rounded-lg bg-[var(--color-text-primary)] px-5 text-sm font-medium text-[var(--color-background)] hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:opacity-40';
 
 function Spinner() {
   return (
