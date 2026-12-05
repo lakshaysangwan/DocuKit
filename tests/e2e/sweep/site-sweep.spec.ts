@@ -131,6 +131,7 @@ const routes: { route: string; name: string }[] = [
   { route: '/', name: 'Home' },
   ...TOOLS.map((t) => ({ route: `/${t.slug}`, name: t.name })),
   { route: '/privacy', name: 'Privacy' },
+  { route: '/open-source', name: 'Open-source credits' },
 ];
 
 test.describe('Site sweep — load metrics + a11y + errors', () => {

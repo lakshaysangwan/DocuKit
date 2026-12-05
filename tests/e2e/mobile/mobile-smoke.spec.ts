@@ -13,6 +13,7 @@ const routes = [
   { route: '/', name: 'Home' },
   ...TOOLS.map((t) => ({ route: `/${t.slug}`, name: t.name })),
   { route: '/privacy', name: 'Privacy' },
+  { route: '/open-source', name: 'Open-source credits' },
 ];
 
 test.describe('P5.4 — mobile layout smoke', () => {

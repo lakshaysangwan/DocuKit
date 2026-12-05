@@ -1,0 +1,184 @@
+---
+import BaseLayout from '@/components/layout/BaseLayout.astro';
+import Header from '@/components/layout/Header.astro';
+import Footer from '@/components/layout/Footer.astro';
+---
+
+<BaseLayout
+  title="Open-source credits — Docukit"
+  description="Docukit's own code is MIT. The site also includes MuPDF (AGPL-3.0) and heic-to (LGPL-3.0). Full source and the libraries it uses."
+  canonical="https://docukit.uk/open-source/"
+>
+  <Header />
+
+  <main id="main-content" class="flex-1">
+    <section class="credits">
+      <div class="credits__container">
+        <h1 class="credits__title">Open-source credits</h1>
+
+        <div class="credits__section">
+          <h2 class="credits__heading">Docukit's own code</h2>
+          <p class="credits__text">
+            Docukit's own code is released under the MIT licence. The full source
+            of the site, exactly as deployed, is the public repository at
+            <a href="https://github.com/lakshaysangwan/DocuKit" target="_blank" rel="noopener noreferrer" class="credits__link">github.com/lakshaysangwan/DocuKit</a>.
+          </p>
+        </div>
+
+        <div class="credits__section">
+          <h2 class="credits__heading">MuPDF and the AGPL</h2>
+          <p class="credits__text">
+            Redact PDF uses
+            <a href="https://mupdf.com" target="_blank" rel="noopener noreferrer" class="credits__link">MuPDF</a>,
+            which is licensed under the
+            <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener noreferrer" class="credits__link">GNU AGPL-3.0</a>.
+            Because the site includes it, the site as delivered to your browser
+            is also offered under the AGPL-3.0 terms. The complete corresponding
+            source is the repository linked above.
+          </p>
+        </div>
+
+        <div class="credits__section">
+          <h2 class="credits__heading">heic-to and the LGPL</h2>
+          <p class="credits__text">
+            heic-to is licensed under the LGPL-3.0. It is loaded as a separate
+            module, so it can be replaced with your own version of it.
+          </p>
+        </div>
+
+        <div class="credits__section">
+          <h2 class="credits__heading">Libraries and fonts that ship to your browser</h2>
+          <p class="credits__text">
+            Licences are the ones each package or font declares at the version
+            Docukit uses. Tools used only to build the site are not listed.
+          </p>
+          <div class="credits__table-wrap">
+            <table class="credits__table">
+              <thead>
+                <tr><th scope="col">Name</th><th scope="col">Used for</th><th scope="col">Licence</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">pdf-lib</th><td>Reads, edits and writes PDF files</td><td>MIT</td></tr>
+                <tr><th scope="row">PDF.js (pdfjs-dist)</th><td>Shows PDF pages and reads their text</td><td>Apache-2.0</td></tr>
+                <tr><th scope="row">MuPDF (mupdf)</th><td>Redact PDF: removes the text and pixels under each mark</td><td>AGPL-3.0-or-later</td></tr>
+                <tr><th scope="row">qpdf-wasm (@neslinesli93/qpdf-wasm)</th><td>Password protect and unlock PDFs</td><td>ISC</td></tr>
+                <tr><th scope="row">jSquash (@jsquash/avif, jpeg, png, webp)</th><td>Encodes and decodes images in the browser</td><td>Apache-2.0</td></tr>
+                <tr><th scope="row">heic-to</th><td>Opens HEIC photos from iPhones</td><td>LGPL-3.0</td></tr>
+                <tr><th scope="row">@signpdf/signpdf</th><td>Digital signature on PDFs</td><td>MIT</td></tr>
+                <tr><th scope="row">node-forge</th><td>Certificates and encryption for signing</td><td>BSD-3-Clause (offered as BSD-3-Clause OR GPL-2.0)</td></tr>
+                <tr><th scope="row">JSZip</th><td>Bundles several results into one ZIP file</td><td>MIT (offered as MIT OR GPL-3.0-or-later)</td></tr>
+                <tr><th scope="row">signature_pad</th><td>Draws a signature with mouse or touch</td><td>MIT</td></tr>
+                <tr><th scope="row">dnd-kit (@dnd-kit/core, sortable, utilities)</th><td>Drag-and-drop ordering of files and pages</td><td>MIT</td></tr>
+                <tr><th scope="row">React and React DOM</th><td>Builds the tool interfaces</td><td>MIT</td></tr>
+                <tr><th scope="row">Radix UI (radix-ui)</th><td>Accessible dialogs, menus and other controls</td><td>MIT</td></tr>
+                <tr><th scope="row">cmdk</th><td>Search box</td><td>MIT</td></tr>
+                <tr><th scope="row">Sonner</th><td>Pop-up messages</td><td>MIT</td></tr>
+                <tr><th scope="row">Zustand</th><td>Keeps tool state in the page</td><td>MIT</td></tr>
+                <tr><th scope="row">lottie-web</th><td>Plays small animations</td><td>MIT</td></tr>
+                <tr><th scope="row">Lucide (lucide-react)</th><td>Icons</td><td>ISC</td></tr>
+                <tr><th scope="row">class-variance-authority, clsx, tailwind-merge</th><td>Small helpers for styling</td><td>Apache-2.0 (class-variance-authority); MIT (clsx, tailwind-merge)</td></tr>
+                <tr><th scope="row">Inter</th><td>Page text font (public/fonts)</td><td>SIL Open Font License 1.1</td></tr>
+                <tr><th scope="row">JetBrains Mono</th><td>Code font (public/fonts)</td><td>SIL Open Font License 1.1</td></tr>
+                <tr><th scope="row">Dancing Script, Caveat, Pacifico, Sacramento</th><td>Typed-signature fonts in Sign PDF (public/fonts)</td><td>SIL Open Font License 1.1</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <Footer />
+</BaseLayout>
+
+<style>
+  .credits {
+    padding: 3rem 1.5rem 4rem;
+    max-width: 48rem;
+    margin: 0 auto;
+  }
+
+  .credits__container {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .credits__title {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--color-text-primary);
+    margin-bottom: 0.25rem;
+  }
+
+  .credits__updated {
+    font-size: 0.875rem;
+    color: var(--color-text-muted);
+    margin-bottom: 2rem;
+  }
+
+  .credits__section {
+    padding: 1.5rem 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .credits__section:last-child {
+    border-bottom: none;
+  }
+
+  .credits__heading {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--color-text-primary);
+    margin-bottom: 0.5rem;
+  }
+
+  .credits__text {
+    font-size: 1rem;
+    line-height: 1.7;
+    color: var(--color-text-secondary);
+  }
+
+  .credits__link {
+    color: var(--color-primary);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    transition: color 0.15s ease;
+  }
+
+  .credits__link:hover {
+    color: var(--color-primary-dark);
+  }
+</style>
+
+<style>
+  .credits__table-wrap {
+    overflow-x: auto;
+    margin-top: 1rem;
+  }
+
+  .credits__table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9375rem;
+    color: var(--color-text-secondary);
+  }
+
+  .credits__table th,
+  .credits__table td {
+    text-align: left;
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--color-border);
+    vertical-align: top;
+  }
+
+  .credits__table thead th {
+    color: var(--color-text-primary);
+    font-weight: 600;
+  }
+
+  .credits__table tbody th {
+    color: var(--color-text-primary);
+    font-weight: 500;
+  }
+</style>

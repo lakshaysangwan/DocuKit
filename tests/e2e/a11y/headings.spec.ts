@@ -14,6 +14,7 @@ const routes = [
   { route: '/', name: 'Home' },
   ...TOOLS.map((t) => ({ route: `/${t.slug}`, name: t.name })),
   { route: '/privacy', name: 'Privacy' },
+  { route: '/open-source', name: 'Open-source credits' },
   ...GUIDES.map((g) => ({ route: `/guides/${g.slug}`, name: g.name })),
 ];
 

@@ -2,9 +2,9 @@
 
 For Lakshay to submit himself. Nothing here has been submitted or posted. Voice and facts match `launch-post-draft.md`.
 
-Facts used (checked against the repo on 2026-12-05): DocuKit's own code is MIT (`LICENSE`); the site ships `mupdf` 1.28.0 (AGPL-3.0-or-later, used by Redact PDF) and `heic-to` 1.5.2 (LGPL-3.0), site https://docukit.uk, repo https://github.com/lakshaysangwan/DocuKit, first commit 22 March 2026 (about 8.5 months old), 1 GitHub star at check time, no analytics, no accounts. 15 PDF tools and 5 image tools (see `src/lib/tools-registry.ts`). Only server part: View-Once links (encrypted data in Cloudflare KV).
+Facts used (checked against the repo on 2026-12-05): DocuKit's own code is MIT (`LICENSE`); the site ships `mupdf` 1.28.0 (AGPL-3.0-or-later, used by Redact PDF) and `heic-to` 1.5.2 (LGPL-3.0), site https://docukit.uk, repo https://github.com/lakshaysangwan/DocuKit, first commit 22 March 2026 (about 8.5 months old), 1 GitHub star at check time, no analytics, no accounts. 25 tools: 16 PDF and 9 image (counted as the `category: 'pdf'` and `category: 'image'` entries in `src/lib/tools-registry.ts` on 2026-12-05). Only server part: View-Once links (encrypted data in Cloudflare KV).
 
-Licence: do not call the whole site MIT. DocuKit's code is MIT; the bundled `mupdf` is AGPL-3.0-or-later and `heic-to` is LGPL-3.0 (checked in `node_modules/*/package.json`). Directories that show a single licence field will show MIT, so use the wording "Open source — MIT for DocuKit's code; includes MuPDF (AGPL-3.0)" wherever a text box allows it. Licence wording depends on Lakshay's decision on the MuPDF notice; confirm before submitting.
+Licence: do not call the whole site MIT. DocuKit's code is MIT; the bundled `mupdf` is AGPL-3.0-or-later and `heic-to` is LGPL-3.0 (checked in `node_modules/*/package.json`). Directories that show a single licence field will show MIT, so use the wording "Open source — MIT for DocuKit's code; includes MuPDF (AGPL-3.0)" wherever a text box allows it. The notice is live at https://docukit.uk/open-source/ (decided 2026-12-05).
 
 ---
 
@@ -25,7 +25,7 @@ Where: https://alternativeto.net (sign in with GitHub/Google, then "Add applicat
 
   Each tool page can be saved for offline use with a button at the bottom of the page. The source code is open: MIT for DocuKit's code, and it includes MuPDF (AGPL-3.0).
 - **Platforms:** Online / Web (works in current desktop and mobile browsers). The site has a web manifest and a service worker, so it can be installed from the browser menu; offline use is per tool page, opt-in.
-- **Licence:** Open source — MIT for DocuKit's code; includes MuPDF (AGPL-3.0). Pricing: choose the option for "no payment needed" if the form offers it.
+- **Licence:** Open source — MIT for DocuKit's code; includes MuPDF (AGPL-3.0); details at https://docukit.uk/open-source/. Pricing: choose the option for "no payment needed" if the form offers it.
 - **Tags:** pdf, pdf-editor, pdf-merge, pdf-compress, redact, privacy, client-side, webassembly, image-compressor, open-source
 - **List it as an alternative to:**
   - iLovePDF: same kind of everyday PDF tasks, but DocuKit does them in the browser and never uploads the file. It has fewer tools (no OCR or Office conversion).
@@ -53,9 +53,9 @@ Check the exact current feature list on the live site before pasting (the severa
 - **Repository:** https://github.com/lakshaysangwan/DocuKit
 - **Tagline:** Private PDF and image tools that run in your browser.
 - **Description (about 60 words):** DocuKit does PDF and image jobs (merge, split, compress, edit, sign, redact, protect, convert) inside your browser using WebAssembly, so files are not uploaded. No accounts, no analytics. Redaction removes the text and pixels under each mark. Optional View-Once links send one image encrypted in the browser.
-- **Licence:** Open source — MIT for DocuKit's code; includes MuPDF (AGPL-3.0). **Alternative to:** iLovePDF, Smallpdf, Adobe Acrobat online (only if the form lists it; do not list Sejda as proprietary-only if they ask for one).
+- **Licence:** Open source — MIT for DocuKit's code; includes MuPDF (AGPL-3.0); details at https://docukit.uk/open-source/. **Alternative to:** iLovePDF, Smallpdf, Adobe Acrobat online (only if the form lists it; do not list Sejda as proprietary-only if they ask for one).
 - **Categories/tags:** PDF tools, privacy, productivity, local-first, WebAssembly.
-- **Watch for:** the MuPDF licence wording above; listing quality is often judged on stars and activity, and the repo has very few stars, so a rejection or a long wait is possible.
+- **Watch for:** listing quality is often judged on stars and activity, and the repo has very few stars, so a rejection or a long wait is possible.
 
 ### Similar directories that fit
 - **Open Source Alternative To** (https://www.opensourcealternative.to): lists open-source replacements for named paid products. I could not verify its form. Check the page for a "submit" or "suggest" link first.
@@ -222,7 +222,6 @@ Owner reference, delete before publishing. Claims and their code:
 
 ## Order and pacing
 
-1. Confirm the MuPDF licence wording with Lakshay: licence wording depends on Lakshay's decision on the MuPDF notice, so confirm before submitting.
-2. AlternativeTo and OpenAlternative (slow to be approved, so start first).
-3. dev.to article, then the two WebAssembly lists and awesome-pwa one at a time, a few days apart.
-4. awesome-privacy only if a fitting section exists.
+1. AlternativeTo and OpenAlternative (slow to be approved, so start first).
+2. dev.to article, then the two WebAssembly lists and awesome-pwa one at a time, a few days apart.
+3. awesome-privacy only if a fitting section exists.

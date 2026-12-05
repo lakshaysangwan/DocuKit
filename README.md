@@ -70,4 +70,4 @@ All file processing happens in the browser. No files are uploaded to any server.
 
 ## License
 
-[MIT](LICENSE)
+DocuKit's own code is [MIT](LICENSE). The deployed site also includes MuPDF (AGPL-3.0-or-later, used by Redact PDF) and heic-to (LGPL-3.0), so the site as delivered is also offered under the AGPL-3.0 terms; this repository is the complete corresponding source. See https://docukit.uk/open-source/ for the full list of third-party libraries and licences.

@@ -17,6 +17,7 @@ const FREE = /\bfree\b/i;
 const PATHS = [
   '/',
   '/privacy/',
+  '/open-source/',
   '/view/',
   ...TOOLS.map((t) => `/${t.slug}/`),
   ...LANDING_PAGES.map((p) => `/${p.slug}/`),
