@@ -3,6 +3,14 @@ import GuideLayout from '@/components/layout/GuideLayout.astro';
 ---
 
 <GuideLayout slug="permanently-redact-pdf">
+  <p data-testid="direct-answer">
+    <strong>
+      To permanently remove sensitive text from a PDF, mark it in <a href="/redact-pdf/">Redact PDF</a>: it deletes the
+      text characters and the image pixels under each mark from the file, then draws a black box where they were. If it
+      cannot read a file, it flattens every page to an image instead, so nothing selectable is left underneath.
+    </strong>
+  </p>
+
   <p>
     To remove sensitive text from a PDF for good, the words have to be deleted from the file, not just hidden. A black
     rectangle drawn over a name looks like redaction, but in most PDFs the name is still there underneath. This guide

@@ -51,3 +51,12 @@ for (const guide of GUIDES) {
     });
   });
 }
+
+test('the redaction guide opens with a bold direct answer and /redact-pdf/ links to it in its body', async ({ page }) => {
+  await page.goto('/guides/permanently-redact-pdf/');
+  const answer = page.getByTestId('direct-answer');
+  await expect(answer.locator('strong')).toContainText('permanently remove sensitive text from a PDF');
+  await expect(answer.locator('a[href="/redact-pdf/"]')).toBeVisible();
+  await page.goto('/redact-pdf/');
+  await expect(page.locator('main a[href="/guides/permanently-redact-pdf/"]').first()).toBeVisible();
+});

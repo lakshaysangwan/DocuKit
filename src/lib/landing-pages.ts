@@ -50,8 +50,8 @@ export const LANDING_PAGES: LandingDef[] = [
     longDescription: 'Rotate every page of a PDF at once, or only the pages that are sideways or upside down. The rotation is saved into the file, so it opens the right way round everywhere.',
     primaryKeyword: 'rotate pdf',
     searchKeywords: ['turn'],
-    pageTitle: 'Rotate PDF Online — Turn Pages & Save | Docukit',
-    metaDescription: 'Rotate PDF pages online and save them permanently. Turn the whole document or just the sideways pages, left or right. Runs in your browser — no uploads.',
+    pageTitle: 'Rotate PDF — In Your Browser, Nothing Uploaded | Docukit',
+    metaDescription: 'Rotate a whole PDF or just the sideways pages, left or right, and save it. The file stays on your device; nothing is uploaded.',
     h1: 'Rotate PDF Pages',
     faqs: [
       { q: 'How do I rotate all pages at once?', a: 'Use "Rotate all left" or "Rotate all right" beside the pages (under Options on a phone). Each click turns every page by 90°.' },

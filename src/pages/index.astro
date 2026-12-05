@@ -6,37 +6,13 @@ import Footer from '@/components/layout/Footer.astro';
 import Hero from '@/components/home/Hero.astro';
 import ToolGrid from '@/components/home/ToolGrid.astro';
 import { TOOLS } from '@/lib/tools-registry';
-
-const websiteSchema = JSON.stringify({
-  '@context': 'https://schema.org',
-  '@type': 'WebSite',
-  '@id': 'https://docukit.uk/#website',
-  name: 'Docukit',
-  alternateName: ['DocuKit', 'docukit.uk'],
-  url: 'https://docukit.uk/',
-  description: 'Browser-based PDF and image tools. Your files stay in your browser. No accounts.',
-});
-
-// Ties the brand name to this site for Google's knowledge panel / site name.
-const organizationSchema = JSON.stringify({
-  '@context': 'https://schema.org',
-  '@type': 'Organization',
-  '@id': 'https://docukit.uk/#organization',
-  name: 'Docukit',
-  url: 'https://docukit.uk/',
-  logo: 'https://docukit.uk/icons/app-512.png',
-  sameAs: ['https://github.com/lakshaysangwan/DocuKit'],
-});
 ---
 
 <BaseLayout
-  title="Docukit — PDF & Image Tools in Your Browser"
+  title="Docukit — private PDF and image tools in your browser"
   description="Docukit: browser-based PDF and image tools. Merge, split, compress, sign, watermark, convert, and more. Files are processed on your device. No accounts."
   canonical="https://docukit.uk/"
 >
-  <script type="application/ld+json" set:html={websiteSchema} slot="head" />
-  <script type="application/ld+json" set:html={organizationSchema} slot="head" />
-
   <TrustBanner />
   <Header />
 

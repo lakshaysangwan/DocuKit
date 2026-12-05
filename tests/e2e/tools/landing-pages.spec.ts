@@ -338,3 +338,20 @@ test.describe('Landing pages — phone photos to PDF', () => {
     });
   }
 });
+
+test('View-Once Image has a "Before you send it" section linking to the prep tools', async ({ page, request }) => {
+  await page.goto('/view-once-image/');
+  const section = page.getByTestId('before-you-send');
+  await expect(section.getByRole('heading', { name: 'Before you send it' })).toBeVisible();
+  const hrefs = await section.locator('a').evaluateAll((as) => as.map((a) => a.getAttribute('href')!));
+  expect(hrefs).toEqual([
+    '/remove-photo-location/', '/blur-face-in-photo/', '/mask-aadhaar-number-in-photo/',
+    '/compress-image/', '/lock-image/', '/redact-pdf/',
+  ]);
+  for (const href of hrefs) expect((await request.get(href)).status(), href).toBe(200);
+});
+
+test('generic tool pages lead the title with the difference', async ({ page }) => {
+  await page.goto('/split-pdf/');
+  await expect(page).toHaveTitle('Split PDF Online — In Your Browser, Nothing Uploaded | Docukit');
+});

@@ -37,6 +37,27 @@ const canonicalPath = Astro.url.pathname.endsWith('/')
 const canonicalUrl = canonical ?? new URL(canonicalPath, siteOrigin).href;
 
 const ogImageUrl = new URL(ogImage, siteOrigin).href;
+
+const websiteSchema = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  '@id': 'https://docukit.uk/#website',
+  name: 'Docukit',
+  alternateName: ['DocuKit', 'docukit.uk'],
+  url: 'https://docukit.uk/',
+  description: 'Browser-based PDF and image tools. Your files stay in your browser. No accounts.',
+});
+
+// Ties the brand name to this site for Google's knowledge panel / site name.
+const organizationSchema = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  '@id': 'https://docukit.uk/#organization',
+  name: 'Docukit',
+  url: 'https://docukit.uk/',
+  logo: 'https://docukit.uk/icons/app-512.png',
+  sameAs: ['https://github.com/lakshaysangwan/DocuKit'],
+});
 ---
 
 <!doctype html>
@@ -84,6 +105,8 @@ const ogImageUrl = new URL(ogImage, siteOrigin).href;
 
     <!-- Per-page head content: JSON-LD structured data. Without this named slot
          Astro silently drops anything a page passes with slot="head". -->
+    <script type="application/ld+json" set:html={websiteSchema} />
+    <script type="application/ld+json" set:html={organizationSchema} />
     <slot name="head" />
 
     <ClientRouter />
