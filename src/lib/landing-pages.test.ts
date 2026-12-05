@@ -62,3 +62,12 @@ describe('landing pages', () => {
     expect(tooLong).toEqual([]);
   });
 });
+
+describe('page titles in search results', () => {
+  it('keep every tool and landing title, brand suffix included, within 65 characters', () => {
+    const tooLong = [...TOOLS, ...LANDING_PAGES]
+      .filter((p) => p.pageTitle.length > 65)
+      .map((p) => `${p.slug} (${p.pageTitle.length}): ${p.pageTitle}`);
+    expect(tooLong).toEqual([]);
+  });
+});
