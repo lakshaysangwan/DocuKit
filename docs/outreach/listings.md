@@ -1,10 +1,10 @@
 # Listings and outreach drafts
 
-For Lakshay to submit himself. Nothing here has been submitted or posted. Voice and facts match `launch-post-draft.md`. No visible "free" anywhere.
+For Lakshay to submit himself. Nothing here has been submitted or posted. Voice and facts match `launch-post-draft.md`.
 
-Facts used (checked against the repo on 2026-12-05): MIT licence (`LICENSE`), site https://docukit.uk, repo https://github.com/lakshaysangwan/DocuKit, first commit 22 March 2026 (about 8.5 months old), 1 GitHub star at check time, no analytics, no accounts. 15 PDF tools and 5 image tools (see `src/lib/tools-registry.ts`). Only server part: View-Once links (encrypted data in Cloudflare KV).
+Facts used (checked against the repo on 2026-12-05): DocuKit's own code is MIT (`LICENSE`); the site ships `mupdf` 1.28.0 (AGPL-3.0-or-later, used by Redact PDF) and `heic-to` 1.5.2 (LGPL-3.0), site https://docukit.uk, repo https://github.com/lakshaysangwan/DocuKit, first commit 22 March 2026 (about 8.5 months old), 1 GitHub star at check time, no analytics, no accounts. 15 PDF tools and 5 image tools (see `src/lib/tools-registry.ts`). Only server part: View-Once links (encrypted data in Cloudflare KV).
 
-Open question to settle before any open-source listing: the redaction tool uses the `mupdf` npm package, which is published under AGPL-3.0 (check `node_modules/mupdf/package.json` or its repo before you rely on this). DocuKit's own licence file says MIT. Directories that show a licence will show MIT; if someone asks, be ready to say the site bundles MuPDF under its own licence. This is worth a one-line note in the README.
+Licence: do not call the whole site MIT. DocuKit's code is MIT; the bundled `mupdf` is AGPL-3.0-or-later and `heic-to` is LGPL-3.0 (checked in `node_modules/*/package.json`). Directories that show a single licence field will show MIT, so use the wording "Open source — MIT for DocuKit's code; includes MuPDF (AGPL-3.0)" wherever a text box allows it. Licence wording depends on Lakshay's decision on the MuPDF notice; confirm before submitting.
 
 ---
 
@@ -23,9 +23,9 @@ Where: https://alternativeto.net (sign in with GitHub/Google, then "Add applicat
 
   Redact PDF removes the text and image pixels under each mark from the file instead of only covering them. View-Once sends one image by a link that opens once; the image is encrypted in your browser and the key stays in the part of the link after the #.
 
-  Once a tool page has been opened, it can be kept for offline use. The source code is open under the MIT licence.
-- **Platforms:** Online / Web, Progressive Web App (works in current desktop and mobile browsers).
-- **Licence:** Open Source (MIT). Pricing: choose the option for "no payment needed" if the form offers it; do not type "free" into any text box we control.
+  Each tool page can be saved for offline use with a button at the bottom of the page. The source code is open: MIT for DocuKit's code, and it includes MuPDF (AGPL-3.0).
+- **Platforms:** Online / Web (works in current desktop and mobile browsers). The site has a web manifest and a service worker, so it can be installed from the browser menu; offline use is per tool page, opt-in.
+- **Licence:** Open source — MIT for DocuKit's code; includes MuPDF (AGPL-3.0). Pricing: choose the option for "no payment needed" if the form offers it.
 - **Tags:** pdf, pdf-editor, pdf-merge, pdf-compress, redact, privacy, client-side, webassembly, image-compressor, open-source
 - **List it as an alternative to:**
   - iLovePDF: same kind of everyday PDF tasks, but DocuKit does them in the browser and never uploads the file. It has fewer tools (no OCR or Office conversion).
@@ -53,9 +53,9 @@ Check the exact current feature list on the live site before pasting (the severa
 - **Repository:** https://github.com/lakshaysangwan/DocuKit
 - **Tagline:** Private PDF and image tools that run in your browser.
 - **Description (about 60 words):** DocuKit does PDF and image jobs (merge, split, compress, edit, sign, redact, protect, convert) inside your browser using WebAssembly, so files are not uploaded. No accounts, no analytics. Redaction removes the text and pixels under each mark. Optional View-Once links send one image encrypted in the browser.
-- **Licence:** MIT. **Alternative to:** iLovePDF, Smallpdf, Adobe Acrobat online (only if the form lists it; do not list Sejda as proprietary-only if they ask for one).
+- **Licence:** Open source — MIT for DocuKit's code; includes MuPDF (AGPL-3.0). **Alternative to:** iLovePDF, Smallpdf, Adobe Acrobat online (only if the form lists it; do not list Sejda as proprietary-only if they ask for one).
 - **Categories/tags:** PDF tools, privacy, productivity, local-first, WebAssembly.
-- **Watch for:** the MuPDF licence note above; listing quality is often judged on stars and activity, and the repo has very few stars, so a rejection or a long wait is possible.
+- **Watch for:** the MuPDF licence wording above; listing quality is often judged on stars and activity, and the repo has very few stars, so a rejection or a long wait is possible.
 
 ### Similar directories that fit
 - **Open Source Alternative To** (https://www.opensourcealternative.to): lists open-source replacements for named paid products. I could not verify its form. Check the page for a "submit" or "suggest" link first.
@@ -106,8 +106,8 @@ Qualifying note: the repo is about 8.5 months old with about 1 star. I only kept
 - URL: https://github.com/hemanth/awesome-pwa
 - Section: Apps > Tools and Utilities.
 - Rules: "check the guidelines and open a PR" (read its contributing file on the day).
-- Qualifies: only if DocuKit really works as an installable, offline-capable PWA. The repo builds a service worker (`scripts/offline/offline-worker.mjs`) and the site has an offline control, but test install-and-offline on your phone first.
-- Entry: `- [DocuKit](https://docukit.uk): PDF and image tools that run in the browser and can be kept for offline use.`
+- Qualifies: checked in code. The site has `public/manifest.webmanifest` (standalone, 192/512 and maskable icons, linked in `BaseLayout.astro`) and registers `/sw.js` in production. Offline is opt-in per tool page: the "Make this tool work offline" button (`OfflineControl.astro`) downloads that tool; nothing is kept for offline until the visitor clicks it, and View-Once and One-Time Note still need a connection for their server call. Test install and offline on your phone first.
+- Entry: `- [DocuKit](https://docukit.uk): PDF and image tools that run in the browser. Installable, and each tool can be saved for offline use on request.`
 
 ### Dropped
 - sindresorhus/awesome (list of lists, only accepts lists, not apps).
@@ -129,7 +129,7 @@ Qualifying note: the repo is about 8.5 months old with about 1 star. I only kept
 Settings > About (gear icon).
 
 **Description (about 250 characters):**
-PDF and image tools that run in your browser using WebAssembly. Merge, split, compress, edit, sign, redact, protect and convert without uploading files. No accounts, no analytics. Optional encrypted View-Once image links. MIT licensed.
+PDF and image tools that run in your browser using WebAssembly. Merge, split, compress, edit, sign, redact, protect and convert without uploading files. No accounts, no analytics. Optional encrypted View-Once image links. MIT for DocuKit's code; includes MuPDF (AGPL-3.0).
 
 **Website:** https://docukit.uk
 
@@ -165,7 +165,7 @@ You can also find a phrase instead of drawing: the tool searches the document wi
 
 Removing the visible text does not remove the document's title, author or creator fields. After the redactions the tool blanks these fields. There is also an option for a full strip that goes further: it removes the XMP metadata packet (a separate copy of the same fields) and deletes embedded file attachments. Both can survive a strip of the basic fields alone.
 
-If MuPDF cannot read a particular file, the tool falls back to turning every page into an image with the marks burned in. That removes the text too, but you lose selectable text for the whole document, and the interface tells you which method was used.
+If MuPDF cannot read a particular file, the tool falls back to turning every page into an image with the marks burned in. That removes the text too, but you lose selectable text for the whole document, and the interface shows a note when this fallback was used (it shows nothing extra when MuPDF worked).
 
 ## Keeping the work off the network
 
@@ -183,14 +183,14 @@ You do not have to take our word for it.
 4. Turn on offline mode in the Network tab (or switch off Wi-Fi) after the page has loaded and redact a file again. It still works, because the work happens on your device.
 5. Download the result and test it: open it, select all, and search for a word you removed. Or run `pdftotext` on it and look for the text. A covered-but-not-removed file would still show it.
 
-Our site also has an option to keep a tool page for offline use, using a service worker, so you can try step 4 with a cold start too.
+Our site also has a "Make this tool work offline" button at the bottom of each tool page (it uses a service worker and only downloads when you click it), so you can try step 4 with a cold start too.
 
 ## What this does not do
 
 - It cannot remove what is not on the page. If the same sentence is in a bookmark, a form field or a note, you need to deal with those too. Check the result in a viewer and search for the words.
 - It removes text and pixels under the area you marked. It does not detect sensitive data for you. You choose what to mark.
-- You still trust the page's JavaScript each time you load it, as with any web app. The code is open source under the MIT licence, so you can read what runs. A browser-only tool lowers exposure; it does not make trust unnecessary.
-- The MuPDF engine we bundle has its own licence terms; see its project page if you plan to reuse the approach.
+- You still trust the page's JavaScript each time you load it, as with any web app. The code is open source, so you can read what runs: DocuKit's own code is MIT. A browser-only tool lowers exposure; it does not make trust unnecessary.
+- The MuPDF engine we bundle is AGPL-3.0-or-later, separate from DocuKit's MIT code; check its terms if you plan to reuse the approach.
 
 ## Why do it this way
 
@@ -209,9 +209,8 @@ Owner reference, delete before publishing. Claims and their code:
 - Worker spawned per job and terminated; ~10 MB WASM lazy-loaded: src/lib/redact-with-mupdf.ts, worker header comment
 - CSP connect-src 'self' blob: data: : public/_headers
 - Offline service worker: scripts/offline/offline-worker.mjs
-- UNVERIFIED: that the interface tells the user the method used (RedactResult has a method field; confirm the UI shows it). That the offline control exists on the redact page. That MuPDF is AGPL (check before keeping the licence sentence).
+- VERIFIED: the UI shows a raster-note only when method is 'raster' (RedactPdfTool.tsx); the offline control is on every tool page via ToolPageLayout (redact-pdf.astro uses it); mupdf is AGPL-3.0-or-later.
 - "You see the redacted pages before you download": tools-registry.ts redact-pdf longDescription.
-- Never use the word "free" when editing.
 -->
 
 ### How to submit
@@ -223,7 +222,7 @@ Owner reference, delete before publishing. Claims and their code:
 
 ## Order and pacing
 
-1. Fix the MuPDF licence note and confirm the three UNVERIFIED items.
+1. Confirm the MuPDF licence wording with Lakshay: licence wording depends on Lakshay's decision on the MuPDF notice, so confirm before submitting.
 2. AlternativeTo and OpenAlternative (slow to be approved, so start first).
 3. dev.to article, then the two WebAssembly lists and awesome-pwa one at a time, a few days apart.
 4. awesome-privacy only if a fitting section exists.
