@@ -48,6 +48,12 @@ interface WorkspaceContextValue {
   setOptionsOpen: (open: boolean) => void;
   /** id of the options region, for `aria-controls`. */
   optionsId: string;
+  /** The tool's slug: what "Next?" suggestions and a hand-off are keyed by. */
+  toolId: string;
+  /** Where the result's "Next?" row is drawn (under the options), once the frame has mounted. */
+  continueEl: HTMLElement | null;
+  /** Where a warning about the open file is drawn, under the step prompt. */
+  noticeEl: HTMLElement | null;
 }
 
 const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
@@ -115,6 +121,8 @@ export default function ToolWorkspace({
   const stageId = `${id}-stage`;
   const optionsId = `${id}-options`;
 
+  const [continueEl, setContinueEl] = useState<HTMLElement | null>(null);
+  const [noticeEl, setNoticeEl] = useState<HTMLElement | null>(null);
   const [ownOpen, setOwnOpen] = useState(false);
   const open = optionsOpen ?? ownOpen;
   const setOpen = useCallback(
@@ -204,8 +212,8 @@ export default function ToolWorkspace({
   }, [active]);
 
   const context = useMemo<WorkspaceContextValue>(
-    () => ({ optionsOpen: open, setOptionsOpen: setOpen, optionsId }),
-    [open, setOpen, optionsId],
+    () => ({ optionsOpen: open, setOptionsOpen: setOpen, optionsId, toolId, continueEl, noticeEl }),
+    [open, setOpen, optionsId, toolId, continueEl, noticeEl],
   );
 
   if (!active) {
@@ -263,7 +271,11 @@ export default function ToolWorkspace({
           <div className="min-w-0 flex-1">{fileBar}</div>
         </div>
 
-        <StepPrompt className="ws-prompt" text={prompt} tone={promptTone} />
+        <div className="ws-prompt">
+          <StepPrompt text={prompt} tone={promptTone} />
+          {/* Drawn into by WorkspaceFileBar: a warning about the open file. */}
+          <div ref={setNoticeEl} data-testid="ws-notice-slot" />
+        </div>
 
         <div
           ref={stageRef}
@@ -279,6 +291,7 @@ export default function ToolWorkspace({
 
         {rail && <div className="ws-rail">{rail}</div>}
 
+        <div className="ws-side">
         <div
           ref={optionsRef}
           id={optionsId}
@@ -289,6 +302,9 @@ export default function ToolWorkspace({
           tabIndex={-1}
         >
           {result ?? controls}
+        </div>
+        {/* Drawn into by ActionBar: the "Next?" row. Under the options, so the document never moves when it appears. */}
+        <div ref={setContinueEl} className="ws-continue" data-testid="ws-continue-slot" />
         </div>
 
         <div className="ws-action">{action}</div>

@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { ChevronDown, ChevronUp, SlidersHorizontal } from 'lucide-react';
+import ContinueRow, { type ContinueFile } from '@/components/islands/shared/ContinueRow';
 import DownloadButton from '@/components/islands/shared/DownloadButton';
 import ProgressBar from '@/components/islands/shared/ProgressBar';
 import { cn } from '@/lib/utils';
@@ -40,6 +42,11 @@ export interface ActionBarProps {
   };
   /** One line about the result: "contract-signed.pdf · 677.6 KB · 7 pages". */
   summary?: string;
+  /**
+   * The result as a file, so "Next?" can offer the tools that fit it and carry it
+   * there (see `ContinueRow`). Without it nothing is offered.
+   */
+  handoff?: ContinueFile;
   /** "Make changes": go back to editing. The caller invalidates the result. */
   onEditAgain?: () => void;
   editAgainLabel?: string;
@@ -88,6 +95,7 @@ export default function ActionBar({
   onCancel,
   download,
   summary,
+  handoff,
   onEditAgain,
   editAgainLabel = 'Make changes',
   error,
@@ -117,6 +125,11 @@ export default function ActionBar({
   const busyLabel = progressLabel || runningLabel;
   const showDownload = phase === 'done' && !!download;
 
+  const continueRow =
+    phase === 'done' && handoff && workspace?.continueEl
+      ? createPortal(<ContinueRow file={handoff} fromSlug={workspace.toolId} />, workspace.continueEl)
+      : null;
+
   return (
     <div
       ref={barRef}
@@ -124,6 +137,7 @@ export default function ActionBar({
       data-phase={phase}
       className="flex h-full flex-col justify-center gap-1.5 px-3 sm:px-4 lg:gap-2.5"
     >
+      {continueRow}
       {/* Line 1: always the same height, whatever it says. */}
       <div className="flex h-5 items-center gap-3 text-xs lg:h-9 lg:text-sm">
         {phase === 'ready' && (

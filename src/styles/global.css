@@ -385,6 +385,13 @@ html[data-ws="active"] .tool-shell {
   display: block;
 }
 
+/* The options and, under them, the "Next?" row. Where the frame is not a grid the
+   two simply follow each other; in the grid they share the options column, so the
+   row appearing never changes the size of the document pane. */
+.ws-side {
+  display: contents;
+}
+
 /* One slot, one height, always on screen. */
 .ws-action {
   position: sticky;
@@ -444,11 +451,20 @@ html[data-ws="active"] .tool-shell {
     min-height: 0;
     border-bottom: 0;
   }
+  .ws-side {
+    grid-area: options;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    border-left: 1px solid var(--color-border);
+  }
   .ws-options,
   .ws-frame[data-options] .ws-options {
-    grid-area: options;
+    flex: 1 1 0;
     max-height: none;
-    border-left: 1px solid var(--color-border);
+  }
+  .ws-continue {
+    flex: none;
   }
   .ws-action {
     grid-area: action;

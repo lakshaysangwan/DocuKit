@@ -728,6 +728,7 @@ export default function OrganizePagesTool() {
                 }
               : undefined
           }
+          handoff={run.result ? { blob: run.result, name: run.result.name, pages: outCount || undefined } : undefined}
           summary={
             run.result
               ? `${run.result.name} · ${formatBytes(run.result.size)}${outCount ? ` · ${plural(outCount, 'page')}` : ''}`

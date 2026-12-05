@@ -862,6 +862,7 @@ export default function MergePdfTool() {
           progressLabel={run.progressLabel}
           onCancel={run.cancel}
           download={{ label: 'Download PDF', onDownload: download, ariaLabel: `Download PDF: ${run.result?.file.name ?? 'merged PDF'}` }}
+          handoff={run.result ? { blob: run.result.file, name: run.result.file.name, pages: unknownPages ? undefined : outputPages } : undefined}
           summary={summary}
           onEditAgain={run.invalidate}
           error={run.error}

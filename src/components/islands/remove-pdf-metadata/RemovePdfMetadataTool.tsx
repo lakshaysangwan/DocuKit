@@ -397,6 +397,7 @@ export default function RemovePdfMetadataTool() {
           progressLabel={run.progressLabel}
           onCancel={run.cancel}
           download={{ label: 'Download PDF', onDownload: download, ariaLabel: `Download PDF: ${outputName}` }}
+          handoff={made ? { blob: made.file, name: made.file.name, pages: made.after.pageCount } : undefined}
           summary={summary}
           onEditAgain={invalidate}
           error={run.error}

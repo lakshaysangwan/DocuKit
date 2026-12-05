@@ -646,6 +646,7 @@ export default function BlackOutImageTool({ initialMode = 'solid' }: { initialMo
               ? { label: 'Download', onDownload: () => downloadBlob(result.blob, result.name), ariaLabel: `Download ${result.name}` }
               : { label: 'Download', onDownload: () => {} }
           }
+          handoff={result ? { blob: result.blob, name: result.name } : undefined}
           summary={result ? `${result.name} · ${formatBytes(result.blob.size)}` : undefined}
           onEditAgain={invalidate}
           error={run.error}

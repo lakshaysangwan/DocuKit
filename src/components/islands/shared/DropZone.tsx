@@ -1,5 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { useFileDrop, type DropZoneState } from '@/hooks/use-file-drop';
+import {
+  acceptsFile,
+  clearHandoffHash,
+  cleanupExpiredHandoff,
+  deleteHandoff,
+  peekHandoff,
+  readHandoff,
+  tokenFromHash,
+  type HandoffMeta,
+} from '@/lib/handoff';
+import HandoffCard from './HandoffCard';
 import { cn } from '@/lib/utils';
 
 interface DropZoneProps {
@@ -23,7 +34,19 @@ interface DropZoneProps {
    *  through this box — they came from another dropzone or an "Add" button.
    *  The owner sets it for the same 1.5s the box itself would show it. */
   showAccepted?: boolean;
+  /**
+   * Offer a file carried over from another tool ("Use "x.pdf" from Redact PDF?")
+   * when the address holds one. On by default for the full drop target, never
+   * for the slim "add more" bar; pass false for a secondary drop target.
+   */
+  handoff?: boolean;
 }
+
+type HandoffState =
+  | { status: 'none' }
+  | { status: 'checking' }
+  | { status: 'offer'; meta: HandoffMeta }
+  | { status: 'failed' };
 
 const stateClasses: Record<DropZoneState, string> = {
   idle: 'border-[var(--color-border)] bg-[var(--color-background)]',
@@ -45,6 +68,7 @@ export default function DropZone({
   compact = false,
   compactLabel,
   showAccepted = false,
+  handoff = true,
 }: DropZoneProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   // Marks the island as interactive once React has mounted and wired up the
@@ -75,6 +99,81 @@ export default function DropZone({
     }
   }, []);
 
+  // A file carried over from the previous tool. Looked at once, when the island is live.
+  const [carried, setCarried] = useState<HandoffState>({ status: 'none' });
+  const [carriedBusy, setCarriedBusy] = useState(false);
+  const acceptRef = useRef(accept);
+  acceptRef.current = accept;
+  const mayOffer = handoff && !compact;
+  useEffect(() => {
+    if (!mayOffer) return;
+    const token = tokenFromHash(window.location.hash);
+    if (!token) {
+      cleanupExpiredHandoff();
+      return;
+    }
+    let alive = true;
+    setCarried({ status: 'checking' });
+    void peekHandoff(token).then(async (found) => {
+      // After the look, so an old file is reported as old rather than quietly swept away first.
+      cleanupExpiredHandoff();
+      if (!alive) return;
+      if (found.status === 'foreign') {
+        // Another tab, or a shared link: not ours to read or delete.
+        clearHandoffHash();
+        setCarried({ status: 'none' });
+      } else if (found.status === 'failed') {
+        clearHandoffHash();
+        setCarried({ status: 'failed' });
+      } else if (!acceptsFile(acceptRef.current, found.meta)) {
+        await deleteHandoff();
+        clearHandoffHash();
+        setCarried({ status: 'none' });
+      } else {
+        setCarried({ status: 'offer', meta: found.meta });
+      }
+    });
+    return () => {
+      alive = false;
+    };
+  }, [mayOffer]);
+
+  const acceptCarried = async () => {
+    if (carried.status !== 'offer') return;
+    setCarriedBusy(true);
+    const file = await readHandoff(carried.meta);
+    await deleteHandoff();
+    clearHandoffHash();
+    setCarriedBusy(false);
+    if (!file) {
+      setCarried({ status: 'failed' });
+      return;
+    }
+    setCarried({ status: 'none' });
+    handleFilesRef.current([file]);
+  };
+  const declineCarried = () => {
+    void deleteHandoff();
+    clearHandoffHash();
+    setCarried({ status: 'none' });
+  };
+  const redoCarried = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    void deleteHandoff();
+    clearHandoffHash();
+    // Straight back to where the visitor was, if they came from there.
+    try {
+      if (history.length > 1 && document.referrer && new URL(document.referrer).origin === window.location.origin) {
+        event.preventDefault();
+        history.back();
+      }
+    } catch {
+      // Follow the link.
+    }
+  };
+  const showCard = carried.status === 'offer';
+  const holdBack = carried.status === 'offer' || carried.status === 'checking';
+  const hereSlug = typeof window === 'undefined' ? null : (window.location.pathname.split('/').filter(Boolean)[0] ?? null);
+
   const dropState: DropZoneState = ownState === 'idle' && showAccepted ? 'accepted' : ownState;
 
   const acceptString = accept.join(',');
@@ -94,6 +193,21 @@ export default function DropZone({
         aria-hidden="true"
         tabIndex={-1}
       />
+      {carried.status === 'failed' && (
+        <p role="status" data-testid="handoff-failed" className="text-sm text-[var(--color-text-secondary)]">
+          We could not carry the file over. Choose it from your downloads.
+        </p>
+      )}
+      {showCard && (
+        <HandoffCard
+          meta={carried.meta}
+          here={hereSlug}
+          busy={carriedBusy}
+          onUse={() => void acceptCarried()}
+          onDecline={declineCarried}
+          onRedo={redoCarried}
+        />
+      )}
       <div
       role="button"
       tabIndex={0}
@@ -109,7 +223,10 @@ export default function DropZone({
         compact ? 'min-h-0 py-3' : 'min-h-40',
         'focus-visible:outline-2 focus-visible:outline-[var(--color-primary)]',
         stateClasses[dropState],
-        className
+        className,
+        // Held back (not unmounted) while a carried-over file is being offered, so the
+        // input stays in place and "Start with a different file" brings it straight back.
+        holdBack && 'hidden'
       )}
       onDragEnter={onDragEnter}
       onDragLeave={onDragLeave}

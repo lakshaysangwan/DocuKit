@@ -676,7 +676,7 @@ export default function DigitalSignatureTool({ initialCertSource = 'generate' }:
         {certSource === 'upload' && (
           <div className="flex flex-col gap-3">
             <div data-testid="pfx-upload">
-              <DropZone accept={['.p12', '.pfx', 'application/x-pkcs12']} multiple={false} onFiles={acceptPfx} hint=".p12 or .pfx certificate file" compact={!!pfxFile} />
+              <DropZone handoff={false} accept={['.p12', '.pfx', 'application/x-pkcs12']} multiple={false} onFiles={acceptPfx} hint=".p12 or .pfx certificate file" compact={!!pfxFile} />
             </div>
             {pfxFile && <p className="truncate text-xs text-[var(--color-text-secondary)]" data-testid="pfx-name">{pfxFile.name}</p>}
             {pfxFile && (
@@ -931,7 +931,8 @@ export default function DigitalSignatureTool({ initialCertSource = 'generate' }:
             progressLabel={step.label}
             onCancel={run.cancel}
             download={{ label: 'Download PDF', onDownload: download, ariaLabel: `Download PDF: ${outputName}` }}
-            summary={summary}
+            handoff={signed ? { blob: signed.file, name: signed.file.name, pages: pageCount || undefined } : undefined}
+          summary={summary}
             onEditAgain={run.invalidate}
             error={run.error}
           />

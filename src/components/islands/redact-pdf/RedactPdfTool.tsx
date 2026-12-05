@@ -957,6 +957,7 @@ export default function RedactPdfTool() {
           progressLabel="Removing the marked content"
           onCancel={cancel}
           download={{ label: 'Download PDF', onDownload: download, ariaLabel: `Download redacted PDF: ${outputName}` }}
+          handoff={run.result ? { blob: run.result.file, name: run.result.file.name, pages: pageCount } : undefined}
           summary={summary}
           onEditAgain={run.invalidate}
           error={run.error}

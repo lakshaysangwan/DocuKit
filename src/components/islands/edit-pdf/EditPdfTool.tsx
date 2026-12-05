@@ -1239,6 +1239,7 @@ export default function EditPdfTool() {
           progressLabel={run.progressLabel}
           onCancel={run.cancel}
           download={{ label: 'Download PDF', onDownload: download, ariaLabel: `Download edited PDF: ${outputName}` }}
+          handoff={run.result ? { blob: run.result, name: run.result.name, pages: pageCount } : undefined}
           summary={summary}
           onEditAgain={run.invalidate}
           error={run.error}

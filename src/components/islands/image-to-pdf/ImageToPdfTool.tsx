@@ -662,6 +662,7 @@ export default function ImageToPdfTool() {
           progressLabel={run.progressLabel}
           onCancel={run.cancel}
           download={{ label: 'Download PDF', onDownload: download, ariaLabel: `Download PDF: ${run.result?.file.name ?? 'images.pdf'}` }}
+          handoff={run.result ? { blob: run.result.file, name: run.result.file.name, pages: run.result.pages } : undefined}
           summary={summary}
           onEditAgain={run.invalidate}
           error={run.error}

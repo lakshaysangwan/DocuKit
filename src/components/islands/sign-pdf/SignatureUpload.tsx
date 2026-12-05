@@ -144,6 +144,7 @@ const SignatureUpload = forwardRef<SignatureUploadHandle, SignatureUploadProps>(
           accept={UPLOAD_TYPES}
           multiple={false}
           onFiles={choose}
+          handoff={false}
           prompt={reading ? 'Reading the picture…' : 'Drop a photo or scan of your signature'}
           hint="JPEG, PNG, WebP, HEIC, GIF, BMP or AVIF. The paper is taken out in your browser."
           className="min-h-28"

@@ -1354,6 +1354,7 @@ export default function SignPdfTool() {
           progressLabel={run.progressLabel}
           onCancel={run.cancel}
           download={{ label: 'Download signed PDF', onDownload: download, ariaLabel: `Download signed PDF: ${outputName}` }}
+          handoff={run.result ? { blob: run.result, name: run.result.name, pages: pageCount } : undefined}
           summary={summary}
           onEditAgain={run.invalidate}
           error={run.error}

@@ -565,6 +565,7 @@ export default function CropPdfTool() {
           progressLabel={mode === 'flatten' ? 'Rasterising cropped pages…' : run.progressLabel}
           onCancel={run.cancel}
           download={{ label: 'Download PDF', onDownload: download, ariaLabel: `Download PDF: ${outputName}` }}
+          handoff={run.result ? { blob: run.result, name: run.result.name, pages: pageCount } : undefined}
           summary={summary}
           onEditAgain={run.invalidate}
           error={run.error}

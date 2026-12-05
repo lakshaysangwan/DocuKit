@@ -679,6 +679,7 @@ export default function ConvertImageTool({ initialFormat = 'webp' }: ConvertImag
           progressLabel={batch ? `Converting ${step.index + 1} of ${step.count}` : run.progressLabel}
           onCancel={run.cancel}
           download={download}
+          handoff={single ? { blob: single.blob, name: single.name } : undefined}
           summary={summary}
           onEditAgain={invalidate}
           error={run.error}

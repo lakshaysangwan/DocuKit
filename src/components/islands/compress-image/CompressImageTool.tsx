@@ -748,6 +748,7 @@ export default function CompressImageTool({ initialTargetKb, initialFormat = 'we
           progressLabel={batch ? `Compressing ${step.index + 1} of ${step.count}` : run.progressLabel}
           onCancel={run.cancel}
           download={download}
+          handoff={single ? { blob: single.blob, name: single.name } : undefined}
           summary={summary}
           onEditAgain={invalidate}
           error={run.error}

@@ -785,6 +785,7 @@ export default function CompressPdfTool({ initialTargetKb }: CompressPdfToolProp
             ariaLabel: `${suspect ? 'Download anyway' : 'Download PDF'}: ${outputName}`,
             variant: suspect ? 'outline' : 'primary',
           }}
+          handoff={result ? { blob: result.file, name: result.file.name, pages: pageCount } : undefined}
           summary={summary}
           onEditAgain={run.invalidate}
           error={run.error}

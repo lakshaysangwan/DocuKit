@@ -722,6 +722,14 @@ export default function SplitPdfTool({ initialMode = 'extract' }: { initialMode?
           progressLabel={run.progressLabel}
           onCancel={run.cancel}
           download={download}
+          handoff={resultFiles[0]
+              ? {
+                  blob: resultFiles[0].blob,
+                  name: resultFiles[0].name,
+                  pages: resultFiles[0].pages.length,
+                  note: resultFiles.length > 1 ? `Only the first of your ${resultFiles.length} PDFs (${resultFiles[0].name}) is carried over. Download the others.` : undefined,
+                }
+              : undefined}
           summary={summary}
           onEditAgain={run.invalidate}
           error={run.error}
