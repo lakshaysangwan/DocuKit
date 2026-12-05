@@ -32,6 +32,13 @@ export interface ToolDef {
   faqs: ToolFaq[];
   howToSteps: HowToStep[];
   features: string[];
+  /**
+   * Shows the "Check that nothing is uploaded" section on this page. Opt in per
+   * tool, and only where the section's steps are true for that tool.
+   */
+  proveIt?: boolean;
+  /** A sentence under the intro that sends a visitor to the sibling page that fits them better. */
+  crossLink?: { lead: string; slug: string; label: string };
 }
 
 export const TOOLS: ToolDef[] = [
@@ -76,17 +83,19 @@ export const TOOLS: ToolDef[] = [
     slug: 'split-pdf',
     name: 'Split PDF',
     shortDescription: 'Split or extract pages from a PDF',
-    longDescription: 'Split a PDF by page range or into equal parts, extract or remove chosen pages, or save every page as its own PDF. Every page is shown, marked with what will happen to it, and a list names each file you will get.',
+    longDescription: 'Cut one PDF into several files: by page range, into equal parts, or one PDF per page. You can also keep or remove chosen pages. Every page is shown, marked with what will happen to it, and a list names each file you will get.',
+    crossLink: { lead: 'Want one PDF with just the pages you choose?', slug: 'extract-pdf-pages', label: 'Use Extract PDF Pages' },
     category: 'pdf',
     icon: '/icons/tools/split-pdf.svg',
     primaryKeyword: 'split pdf',
     searchKeywords: ['separate', 'extract'],
-    pageTitle: 'Split PDF — Extract Pages, Nothing Uploaded | Docukit',
-    metaDescription: 'Split a PDF by page, range or every N pages. It runs in your browser, so the file stays on your device and nothing is uploaded.',
+    pageTitle: 'Split PDF — Into Several Files, No Upload | Docukit',
+    metaDescription: 'Split one PDF into several files by page range, every N pages or one file per page. It runs in your browser, so the file stays on your device.',
     h1: 'Split PDF Files',
     relatedSlugs: ['merge-pdf', 'compress-pdf', 'rearrange-pdf-pages'],
     wasmDeps: ['pdf-lib', 'pdfjs'],
     faqs: [
+      { q: 'Should I use Split PDF or Extract PDF Pages?', a: 'Use Split PDF when you want several files from one PDF: choose Split by Range, Split Every N Pages or Extract Each Page as Individual PDF. If you want one new PDF holding only the pages you choose, Extract PDF Pages is the page built for that. It is the same tool, opened on the Extract Pages mode, and Extract Pages and Remove Pages also work from here.' },
       { q: 'What split modes are available?', a: 'Extract Pages, Split by Range, Split Every N Pages, Extract Each Page as Individual PDF, and Remove Pages.' },
       { q: 'Can I visually select which pages to extract?', a: 'Yes — every page is shown as a thumbnail. In Extract Pages and Remove Pages, click a page to add it to or take it out of the selection; the pages and the page field stay in sync. In every mode each page is marked with what will happen to it, such as "PDF 2", "Removed" or "Not included".' },
       { q: 'How does the output work for multiple splits?', a: 'Extract Pages and Remove Pages make one PDF, named like report-split.pdf, which downloads directly. Split by Range, Split Every N and Extract Each Page make one PDF per part, named report-part1.pdf, report-part2.pdf and so on. Up to 10 download as separate files with "Download all", and each has its own Download button, with a ZIP of them all as an option. With more than 10, the main download is one ZIP, and each file still has its own Download button.' },
@@ -108,6 +117,7 @@ export const TOOLS: ToolDef[] = [
   },
   {
     slug: 'compress-pdf',
+    proveIt: true,
     name: 'Compress PDF',
     shortDescription: 'Reduce PDF file size',
     longDescription: 'Make a PDF smaller, losslessly or by re-encoding its images. Choose Low, Medium, High, Custom or a target size, see what the level does to a page before you compress, and compare any page of the result with your original before you download.',
@@ -329,16 +339,18 @@ export const TOOLS: ToolDef[] = [
     slug: 'pdf-to-image',
     name: 'PDF to Image',
     shortDescription: 'Convert PDF pages to images',
-    longDescription: 'Convert PDF pages to PNG, JPEG, WebP, or AVIF images at 72 to 600 DPI. Click the pages you want or type a range, open any page to see it as the image you will get, with its pixel size and file size, then download each image on its own, all of them together, or as one ZIP.',
+    longDescription: 'Convert PDF pages to PNG, JPEG, WebP, or AVIF images at 72 to 600 DPI, whichever format suits the job. Click the pages you want or type a range, open any page to see it as the image you will get, with its pixel size and file size, then download each image on its own, all of them together, or as one ZIP.',
     category: 'pdf',
     icon: '/icons/tools/pdf-to-image.svg',
     primaryKeyword: 'pdf to jpg',
-    pageTitle: 'PDF to Image — PNG, JPG, No Upload | Docukit',
-    metaDescription: 'Turn PDF pages into PNG, JPEG, WebP or AVIF images at 72 to 600 DPI. It runs in your browser, so the file stays on your device.',
+    pageTitle: 'PDF to Image — PNG, WebP, AVIF, 600 DPI | Docukit',
+    metaDescription: 'Turn PDF pages into PNG, JPEG, WebP or AVIF images and choose the format and DPI (72 to 600). It runs in your browser; nothing is uploaded.',
+    crossLink: { lead: 'Just need JPG files?', slug: 'pdf-to-jpg', label: 'Use PDF to JPG' },
     h1: 'Convert PDF to Image',
     relatedSlugs: ['image-to-pdf', 'compress-image', 'compress-pdf'],
     wasmDeps: ['pdfjs'],
     faqs: [
+      { q: 'Should I use PDF to Image or PDF to JPG?', a: 'Use PDF to Image when you want to choose the format: PNG for sharp text edges, WebP or AVIF for smaller files, or JPEG. If you only need JPG files, PDF to JPG is the same tool with JPEG already selected.' },
       { q: 'What image formats can I export to?', a: 'PNG, JPEG, WebP, and AVIF. JPEG, WebP and AVIF have a quality slider; PNG is lossless.' },
       { q: 'What DPI options are available?', a: '72 DPI (screen), 150 DPI (print), 300 DPI (high quality), or 600 DPI (archival).' },
       { q: 'Can I see an image before converting?', a: 'Yes. Every page of the PDF is shown, and the options list each image’s file name and pixel size at the DPI you chose. Open a page with its magnifier to see it as the image it will be saved as — in your format, DPI and quality — with its file size. "100%" shows each pixel of the image as one pixel on the page, so you can compare how sharp text is at 72 and at 300 DPI. At 600 DPI a large page is previewed at a lower DPI to save memory, and the preview says so; its file size is then an estimate.' },
@@ -513,6 +525,7 @@ export const TOOLS: ToolDef[] = [
   },
   {
     slug: 'crop-pdf',
+    proveIt: true,
     name: 'Crop PDF',
     shortDescription: 'Crop or trim PDF pages',
     longDescription: 'Crop any page by dragging the crop box or typing exact margins in mm, inches or points. Auto-crop finds the white border. Apply to the page shown, every page or a page range.',
@@ -546,6 +559,7 @@ export const TOOLS: ToolDef[] = [
   },
   {
     slug: 'redact-pdf',
+    proveIt: true,
     name: 'Redact PDF',
     shortDescription: 'Permanently remove sensitive content',
     longDescription: 'Permanently redact sensitive information from PDFs. Drag over it with a mouse, a finger or a pen, or find it by its text. The text and image pixels under each mark are removed from the file, not just covered, on rotated and cropped pages too, and you see the redacted pages before you download.',

@@ -7,6 +7,7 @@ import Footer from '@/components/layout/Footer.astro';
 import ToolHero from './ToolHero.astro';
 import HowToSteps from './HowToSteps.astro';
 import FeatureGrid from './FeatureGrid.astro';
+import ProveItYourself from './ProveItYourself.astro';
 import FaqSection from './FaqSection.astro';
 import RelatedTools from './RelatedTools.astro';
 import PopularTasks from './PopularTasks.astro';
@@ -86,6 +87,7 @@ const howToSchema = JSON.stringify({
     <ToolHero
       headline={tool.h1}
       description={tool.longDescription}
+      crossLink={tool.crossLink}
       category={tool.category}
     />
 
@@ -104,6 +106,7 @@ const howToSchema = JSON.stringify({
     <!-- Static SEO content sections (pure HTML, no JS) -->
     <HowToSteps steps={tool.howToSteps} toolName={howToName} />
     <FeatureGrid features={tool.features} toolName={tool.name} />
+    {tool.proveIt && <ProveItYourself />}
     <FaqSection faqs={tool.faqs} toolName={tool.name} />
   </main>
 

@@ -24,7 +24,7 @@ type LandingInput = Pick<
   LandingDef,
   | 'slug' | 'baseSlug' | 'name' | 'howToName' | 'shortDescription' | 'longDescription'
   | 'primaryKeyword' | 'searchKeywords' | 'pageTitle' | 'metaDescription' | 'h1' | 'faqs' | 'howToSteps' | 'features'
-> & { relatedSlugs?: string[] };
+> & { relatedSlugs?: string[]; crossLink?: ToolDef['crossLink'] };
 
 function landing(input: LandingInput): LandingDef {
   const base = getToolBySlug(input.baseSlug);
@@ -32,6 +32,9 @@ function landing(input: LandingInput): LandingDef {
   return {
     ...base,
     ...input,
+    // Page furniture belongs to the page that names it, not to every preset of the base tool.
+    proveIt: undefined,
+    crossLink: input.crossLink,
     // The base tool's search words describe the base tool; a task page names its own.
     searchKeywords: input.searchKeywords,
     // The base tool always leads the related list — it is the fuller version of this page.
@@ -112,13 +115,15 @@ export const LANDING_PAGES: LandingDef[] = [
     name: 'Extract PDF Pages',
     howToName: 'Extract Pages from a PDF',
     shortDescription: 'Save chosen pages as a new PDF',
-    longDescription: 'Pull the pages you need out of a long PDF and save them as a new, smaller document — one chapter, a single form, or a handful of pages from across the file.',
+    longDescription: 'Pull the pages you need out of a long PDF and save them as one new, smaller document — one chapter, a single form, or a handful of pages from across the file.',
+    crossLink: { lead: 'Want several files instead, split by range or one per page?', slug: 'split-pdf', label: 'Use Split PDF' },
     primaryKeyword: 'extract pages from pdf',
     pageTitle: 'Extract Pages from PDF Online — No Upload | Docukit',
     metaDescription: 'Extract pages from a PDF online. Pick single pages or ranges and save them as a new PDF, or get every page as its own file. Runs in your browser — no uploads.',
     h1: 'Extract Pages from a PDF',
     relatedSlugs: ['split-pdf', 'merge-pdf', 'rearrange-pdf-pages', 'compress-pdf'],
     faqs: [
+      { q: 'Should I use Extract PDF Pages or Split PDF?', a: 'Use Extract PDF Pages when you want one new PDF that holds only the pages you choose. If you want the document cut into several files, by range, every N pages or one per page, use Split PDF; it is the same tool with its other modes up front.' },
       { q: 'How do I choose the pages to extract?', a: 'Click them: every page is shown, and the pages you click are highlighted while the rest are dimmed. Or type them in the page field: single pages ("3"), ranges ("5-8"), or a mix ("1, 4-6, 10"). "odd", "even" and "last" work too.' },
       { q: 'Do the extracted pages end up in one file?', a: 'Yes — "Extract Pages" produces a single PDF containing just the pages you chose.' },
       { q: 'Can I save every page as a separate PDF?', a: 'Yes — switch the mode to "Extract Each Page" and each page becomes its own PDF. Up to 10 download as separate files with "Download all", each with its own Download button and a ZIP as an option; with more, the main download is one ZIP.' },
@@ -237,12 +242,14 @@ export const LANDING_PAGES: LandingDef[] = [
     name: 'PDF to JPG',
     howToName: 'Convert a PDF to JPG',
     shortDescription: 'Save PDF pages as JPG images',
-    longDescription: 'Turn each page of a PDF into a JPG image. Choose the resolution and quality, open a page to see it as the JPG you will get, convert every page or just the ones you pick, and download each JPG on its own, all of them together, or as one ZIP.',
+    longDescription: 'Turn each page of a PDF into a JPG image, ready to share or upload where JPG is asked for. Choose the resolution and quality, open a page to see it as the JPG you will get, convert every page or just the ones you pick, and download each JPG on its own, all of them together, or as one ZIP.',
     primaryKeyword: 'pdf to jpg',
     pageTitle: 'PDF to JPG Converter Online — No Upload | Docukit',
     metaDescription: 'Convert PDF pages to JPG images online. Pick the DPI and quality, convert all pages or a range, and save the JPGs directly. Runs in your browser — no uploads.',
     h1: 'Convert PDF to JPG',
+    crossLink: { lead: 'Want PNG, WebP or AVIF instead?', slug: 'pdf-to-image', label: 'Use PDF to Image' },
     faqs: [
+      { q: 'Should I use PDF to JPG or PDF to Image?', a: 'Use PDF to JPG when JPG is what you need. If you want another format, such as PNG for sharp text edges or WebP and AVIF for smaller files, PDF to Image is the same tool with every format on offer.' },
       { q: 'Do I get one JPG per page?', a: 'Yes — every page you convert becomes its own JPG, listed with a preview and its own Download button. A single page downloads as the image itself. With 2 to 10 pages, "Download all" saves them as separate files, and with more than 10 the main button is a ZIP.' },
       { q: 'Do I have to unzip the JPGs?', a: 'No. "Download as ZIP" is there if you want one file, but each JPG can be downloaded directly. If your browser blocks some of several downloads, the ZIP or the Download button on each image gets you the rest.' },
       { q: 'Which DPI should I choose?', a: '150 DPI suits most uses, including on-screen viewing and ordinary printing. Use 300 DPI for high-quality prints, 72 DPI for the smallest files, or 600 DPI for archival detail.' },

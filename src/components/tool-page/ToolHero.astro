@@ -3,8 +3,9 @@ interface Props {
   headline: string;
   description: string;
   category?: 'pdf' | 'image';
+  crossLink?: { lead: string; slug: string; label: string };
 }
-const { headline, description, category = 'pdf' } = Astro.props;
+const { headline, description, category = 'pdf', crossLink } = Astro.props;
 const isPdf = category === 'pdf';
 ---
 
@@ -28,5 +29,10 @@ const isPdf = category === 'pdf';
     <p class="mt-2 max-w-xl text-sm text-[var(--color-text-secondary)] sm:text-base" style="line-height: 1.6;">
       {description}
     </p>
+    {crossLink && (
+      <p class="mt-2 max-w-xl text-sm text-[var(--color-text-secondary)]" data-testid="cross-link">
+        {crossLink.lead} <a class="underline underline-offset-2" href={`/${crossLink.slug}/`}>{crossLink.label}</a>.
+      </p>
+    )}
   </div>
 </div>

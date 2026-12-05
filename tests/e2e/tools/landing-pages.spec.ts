@@ -353,5 +353,5 @@ test('View-Once Image has a "Before you send it" section linking to the prep too
 
 test('generic tool pages lead the title with the difference', async ({ page }) => {
   await page.goto('/split-pdf/');
-  await expect(page).toHaveTitle('Split PDF — Extract Pages, Nothing Uploaded | Docukit');
+  await expect(page).toHaveTitle('Split PDF — Into Several Files, No Upload | Docukit');
 });

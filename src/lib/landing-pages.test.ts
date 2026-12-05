@@ -7,6 +7,7 @@ function copyOf(page: (typeof LANDING_PAGES)[number]): string[] {
   return [
     page.name, page.howToName, page.shortDescription, page.longDescription,
     page.pageTitle, page.metaDescription, page.h1,
+    ...(page.crossLink ? [page.crossLink.lead, page.crossLink.label] : []),
     ...page.features,
     ...page.faqs.flatMap((f) => [f.q, f.a]),
     ...page.howToSteps.flatMap((s) => [s.title, s.description]),
@@ -69,5 +70,32 @@ describe('page titles in search results', () => {
       .filter((p) => p.pageTitle.length > 65)
       .map((p) => `${p.slug} (${p.pageTitle.length}): ${p.pageTitle}`);
     expect(tooLong).toEqual([]);
+  });
+});
+
+describe('pages that compete for the same search', () => {
+  const PAIRS = [
+    ['split-pdf', 'extract-pdf-pages'],
+    ['pdf-to-image', 'pdf-to-jpg'],
+  ] as const;
+  const page = (slug: string) => [...TOOLS, ...LANDING_PAGES].find((p) => p.slug === slug)!;
+
+  it.each(PAIRS)('%s and %s differ in title, heading and description, and point at each other', (a, b) => {
+    const [pa, pb] = [page(a), page(b)];
+    for (const field of ['pageTitle', 'h1', 'metaDescription'] as const) {
+      expect(pa[field], field).not.toBe(pb[field]);
+    }
+    expect(pa.crossLink?.slug).toBe(b);
+    expect(pb.crossLink?.slug).toBe(a);
+    // The first question on each page says when to use which.
+    expect(pa.faqs[0].a).toContain(pb.name);
+    expect(pb.faqs[0].a).toContain(pa.name);
+  });
+});
+
+describe('the "Check that nothing is uploaded" section', () => {
+  it('is opted in on exactly Crop PDF, Compress PDF and Redact PDF', () => {
+    const on = [...TOOLS, ...LANDING_PAGES].filter((p) => p.proveIt).map((p) => p.slug).sort();
+    expect(on).toEqual(['compress-pdf', 'crop-pdf', 'redact-pdf']);
   });
 });

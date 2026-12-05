@@ -2,10 +2,13 @@ import { createServer, request as httpRequest, type Server } from 'node:http';
 import type { AddressInfo, Socket } from 'node:net';
 import { test, expect, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { FIXTURE } from '../fixtures/generate';
-import { assertImage, countPdfPagesStrict } from '../helpers/harness';
+import { assertImage, countPdfPagesStrict, expectDownload } from '../helpers/harness';
 import { convertAndDownload, openConvert, pickFormat } from '../helpers/convert-image';
 import { mergeAndDownload, openMerge } from '../helpers/merge-pdf';
 import { SITE_CLAIMS } from '../parity/coverage';
+import { openCrop, cropAndDownload, setMargins } from '../helpers/crop-pdf';
+import { openCompress, compressAndCompare } from '../helpers/compress-pdf';
+import { openRedact, drawMark, openOptions as openRedactOptions, redactAndDownload } from '../helpers/redact-pdf';
 
 /**
  * Offline is opt-in per tool: nothing is downloaded for it until the visitor
@@ -122,6 +125,47 @@ async function goOffline(context: BrowserContext, proxy: Proxy) {
     Object.defineProperty(Navigator.prototype, 'onLine', { get: () => false, configurable: true });
   });
 }
+
+test.describe('Offline — the "Check that nothing is uploaded" step 2 is true', () => {
+  const TOOLS_OFFLINE = [
+    { route: '/crop-pdf/', run: async (page: Page) => { await openCrop(page, FIXTURE.pdf3page); await setMargins(page, { top: 10 }); return cropAndDownload(page); } },
+    {
+      route: '/compress-pdf/',
+      run: async (page: Page) => {
+        await openCompress(page, FIXTURE.pdf3page);
+        await compressAndCompare(page);
+        return (await expectDownload(page, () => page.getByTestId('download-button').click())).bytes;
+      },
+    },
+    {
+      route: '/redact-pdf/',
+      run: async (page: Page) => {
+        await openRedact(page, FIXTURE.pdf3page);
+        await drawMark(page, { x: 0.2, y: 0.06, width: 0.4, height: 0.12 });
+        await openRedactOptions(page);
+        return redactAndDownload(page);
+      },
+    },
+  ];
+  for (const { route, run } of TOOLS_OFFLINE) {
+    test(`${route} made offline still runs, with the site unreachable`, async ({ browser }) => {
+      const proxy = await startProxy();
+      const { context, page } = await visitor(browser, proxy.url);
+      try {
+        await page.goto(route);
+        await makeOffline(page, route);
+        await goOffline(context, proxy);
+        await page.reload();
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+        const bytes = await run(page);
+        expect(bytes.subarray(0, 5).toString()).toBe('%PDF-');
+      } finally {
+        await context.close();
+        await proxy.close();
+      }
+    });
+  }
+});
 
 test.describe('Offline', () => {
   test('Merge PDF made offline still merges, with the site unreachable', async ({ browser }) => {

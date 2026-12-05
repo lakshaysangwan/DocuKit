@@ -1,0 +1,76 @@
+---
+/**
+ * "Check that nothing is uploaded": three checks a visitor can run in their own
+ * browser. Opt-in per page (`proveIt: true` in the tools registry), because each
+ * step must be true for the tool it appears on:
+ *   1. the only requests are the page's own files (the CSP in public/_headers is
+ *      `connect-src 'self' blob: data:`, and tests/e2e/guards watches for others);
+ *   2. the tool works offline once "Make this tool work offline" has saved it —
+ *      without that click the processing engine is fetched on first use, so the
+ *      step names the button instead of promising it for any visit;
+ *   3. the source is public and the policy only allows connections to docukit.uk.
+ */
+const REPO = 'https://github.com/lakshaysangwan/DocuKit';
+---
+
+<section class="bg-[var(--color-surface)] px-4 py-12 sm:px-6" aria-labelledby="prove-it-heading" data-testid="prove-it">
+  <div class="mx-auto max-w-4xl">
+    <h2 id="prove-it-heading" class="text-xl font-semibold text-[var(--color-text-primary)]">
+      Check that nothing is uploaded
+    </h2>
+    <p class="mt-2 text-sm text-[var(--color-text-secondary)]">
+      You do not have to take our word for it. Here are three checks you can run yourself.
+    </p>
+
+    <ol class="mt-8 grid gap-6 sm:grid-cols-3" role="list">
+      <li class="flex gap-4">
+        <div
+          class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary)] text-sm font-bold text-white"
+          aria-hidden="true"
+        >
+          1
+        </div>
+        <div>
+          <h3 class="font-medium text-[var(--color-text-primary)]">Watch the network</h3>
+          <p class="mt-1 text-sm text-[var(--color-text-secondary)]">
+            Open your browser&rsquo;s developer tools (usually F12) and choose the Network tab. Run the tool. The only
+            requests are this page&rsquo;s own files from docukit.uk, such as its scripts and the engine that reads
+            your PDF. None of them carries your file.
+          </p>
+        </div>
+      </li>
+      <li class="flex gap-4">
+        <div
+          class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary)] text-sm font-bold text-white"
+          aria-hidden="true"
+        >
+          2
+        </div>
+        <div>
+          <h3 class="font-medium text-[var(--color-text-primary)]">Go offline</h3>
+          <p class="mt-1 text-sm text-[var(--color-text-secondary)]">
+            Press &ldquo;Make this tool work offline&rdquo; at the bottom of this page and wait for &ldquo;Works
+            offline.&rdquo; Then turn on airplane mode, reload the page and run the tool. It still works. The button
+            only appears where your browser allows it.
+          </p>
+        </div>
+      </li>
+      <li class="flex gap-4">
+        <div
+          class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary)] text-sm font-bold text-white"
+          aria-hidden="true"
+        >
+          3
+        </div>
+        <div>
+          <h3 class="font-medium text-[var(--color-text-primary)]">Read the code and the rules</h3>
+          <p class="mt-1 text-sm text-[var(--color-text-secondary)]">
+            The <a class="underline underline-offset-2" href={REPO} target="_blank" rel="noopener noreferrer">source code is public on GitHub</a>.
+            The site&rsquo;s security policy only lets this page connect to docukit.uk itself, so your browser
+            refuses a connection to anywhere else.
+          </p>
+        </div>
+      </li>
+    </ol>
+  </div>
+</section>
