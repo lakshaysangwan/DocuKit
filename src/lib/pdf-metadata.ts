@@ -27,7 +27,7 @@ export interface MetaField {
 }
 
 export interface LeftAlone {
-  key: 'page-xmp' | 'attachments' | 'annotation-authors' | 'form-values' | 'javascript' | 'piece-info' | 'file-id';
+  key: 'page-xmp' | 'attachments' | 'annotation-authors' | 'form-values' | 'signature' | 'javascript' | 'piece-info' | 'file-id';
   /** One plain sentence: what it is and how many. */
   text: string;
 }
@@ -175,7 +175,10 @@ function findLeftAlone(lib: PdfLib, context: PDFContext, catalogXmpRef: PDFObjec
       if (name) authors.add(name);
     }
   }
-  const filled = dicts.filter((d) => has(d, 'FT') && d.lookup(PDFName.of('V')) !== undefined).length;
+  // A signature field's value is the signature itself, not something typed into a form.
+  const isSigField = (d: PDFDict) => nameValue(d, 'FT') === '/Sig';
+  const filled = dicts.filter((d) => has(d, 'FT') && !isSigField(d) && d.lookup(PDFName.of('V')) !== undefined).length;
+  const signatures = dicts.filter((d) => isSigField(d) && d.lookup(PDFName.of('V')) !== undefined).length;
   const js = dicts.filter((d) => nameValue(d, 'S') === '/JavaScript' || (has(d, 'JS') && has(d, 'S'))).length;
   const piece = dicts.filter((d) => has(d, 'PieceInfo')).length;
 
@@ -188,6 +191,12 @@ function findLeftAlone(lib: PdfLib, context: PDFContext, catalogXmpRef: PDFObjec
     out.push({ key: 'annotation-authors', text: `Comments or notes signed by ${names}${authors.size > 5 ? ' and others' : ''} (not removed).` });
   }
   if (filled > 0) out.push({ key: 'form-values', text: `${plural(filled, 'form field')} with a value filled in (not removed).` });
+  if (signatures > 0) {
+    out.push({
+      key: 'signature',
+      text: `${plural(signatures, 'digital signature')} (not removed). The file has changed, so the signature no longer verifies.`,
+    });
+  }
   if (js > 0) out.push({ key: 'javascript', text: `${plural(js, 'JavaScript action')} (not removed).` });
   if (piece > 0) out.push({ key: 'piece-info', text: `Private data saved by the program that made the file, in ${plural(piece, 'place')} (not removed).` });
   if (hasId) out.push({ key: 'file-id', text: 'The file ID, a code in the file that is not shown in any viewer (not removed).' });

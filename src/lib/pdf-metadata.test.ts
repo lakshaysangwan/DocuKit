@@ -99,3 +99,15 @@ describe('removePdfMetadata', () => {
     expect(latin1(out)).not.toMatch(/\/Producer|\/ModDate/);
   });
 });
+
+describe('a signed PDF', () => {
+  it('reports its signature as a signature, not as a filled-in form field', async () => {
+    const { makeSignedPdf } = await import('../../tests/e2e/fixtures/signed-pdf');
+    const signed = await makeSignedPdf();
+    for (const bytes of [signed, await removePdfMetadata(signed)]) {
+      const left = (await inspectPdfMetadata(bytes)).leftAlone;
+      expect(left.map((l) => l.key)).toContain('signature');
+      expect(left.map((l) => l.key)).not.toContain('form-values');
+    }
+  });
+});

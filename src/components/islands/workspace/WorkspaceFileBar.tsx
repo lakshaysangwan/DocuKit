@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { FileText, Files, X } from 'lucide-react';
 import { useFileDrop } from '@/hooks/use-file-drop';
 import { formatBytes, isLargeFile } from '@/lib/utils';
+import SignatureNotice from './SignatureNotice';
 
 interface WorkspaceFileBarProps {
   /** The one file the tool works on. Give this or `files`. */
@@ -31,6 +32,11 @@ interface WorkspaceFileBarProps {
   /** MIME types "Change file" / "Add" accepts. Required with `onReplace` or `onAdd`. */
   accept?: string[];
   disabled?: boolean;
+  /**
+   * Warn when a PDF here carries a digital signature, because the tool will
+   * remove it. On by default; a tool that only reads the file turns it off.
+   */
+  warnOnSignature?: boolean;
 }
 
 /**
@@ -54,6 +60,7 @@ export default function WorkspaceFileBar({
   onReplace,
   accept = [],
   disabled = false,
+  warnOnSignature = true,
 }: WorkspaceFileBarProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const { onInputChange } = useFileDrop({
@@ -68,6 +75,7 @@ export default function WorkspaceFileBar({
     const nouns = `${noun}s`;
     return (
       <div className="flex min-w-0 flex-col gap-1">
+        {warnOnSignature && <SignatureNotice files={files} />}
         <div className="flex min-w-0 items-center gap-2 text-sm">
           <div data-testid="file-info" data-count={files.length} className="flex min-w-0 items-center gap-2">
             <Files className="size-4 shrink-0 text-[var(--color-primary)]" aria-hidden="true" />
@@ -132,6 +140,7 @@ export default function WorkspaceFileBar({
 
   return (
     <div className="flex min-w-0 flex-col gap-1">
+      {warnOnSignature && <SignatureNotice files={[file]} />}
       <div className="flex min-w-0 items-center gap-2 text-sm">
         <div data-testid="file-info" data-filename={file.name} className="flex min-w-0 items-center gap-2">
           <FileText className="size-4 shrink-0 text-[var(--color-primary)]" aria-hidden="true" />

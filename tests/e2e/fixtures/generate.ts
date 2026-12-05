@@ -17,6 +17,7 @@ import { makeMarkerAvif } from './image-fixtures';
 import { exifTiff, FIXTURE_XMP, jpegWith, pngWith, webpWith } from './photo-metadata';
 import { makeMetadataPdf } from './pdf-metadata';
 import { makeCropOffsetPdf, makeMarkerPng, makeMixedPagesPdf, makeRotatedPdf, makeUnbalancedPdf, signaturePhotoScript } from './sign-fixtures';
+import { makeSignedPdf } from './signed-pdf';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 export const FIXTURES_DIR = path.join(DIR, 'files');
@@ -106,6 +107,8 @@ export const FIXTURE = {
   // Four unlike pages (portrait, landscape, /Rotate 90, offset-CropBox A5) for
   // a signature put on every page. See sign-fixtures.ts.
   pdfMixedPages: path.join(FIXTURES_DIR, 'doc-mixed-pages.pdf'),
+  // A two-page PDF with a (structural) digital signature, for the signature warning.
+  pdfSigned: path.join(FIXTURES_DIR, 'doc-signed.pdf'),
   // A four-coloured image: shows where a stamp landed and which way up.
   signMarker: path.join(FIXTURES_DIR, 'sign-marker.png'),
   // A phone photo of a blue-ink signature on yellowish, unevenly lit paper,
@@ -148,6 +151,7 @@ export async function generateFixtures(): Promise<void> {
   await writeFile(FIXTURE.pdf48page, await makePdf(48));
   await writeFile(FIXTURE.pdf120page, await makePdf(120));
   await writeFile(FIXTURE.pdfWide, await makePdf(2, true));
+  await writeFile(FIXTURE.pdfSigned, await makeSignedPdf());
 
   // ── Images (browser canvas) ───────────────────────────────────────────────
   const browser = await chromium.launch();

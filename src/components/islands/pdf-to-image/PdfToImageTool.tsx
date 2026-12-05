@@ -653,6 +653,7 @@ export default function PdfToImageTool({ initialFormat = 'png' }: { initialForma
       fileBar={
         file ? (
           <WorkspaceFileBar
+            warnOnSignature={false}
             file={file}
             extra={total ? plural(total, 'page') : undefined}
             onRemove={removeFile}
