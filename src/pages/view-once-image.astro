@@ -13,6 +13,9 @@ const alternates = [
 ---
 
 <ToolPageLayout {tool} {alternates}>
+  <p class="mb-4 text-sm text-[var(--color-text-secondary)]" data-testid="quick-answer">
+    <strong>Quick answer:</strong> yes, this page makes a link to your image that opens once. No app or account is needed, the recipient opens it in a browser, and after the first open the link stops working and the encrypted copy is deleted from the server.
+  </p>
   <ViewOnceImageTool client:idle />
   <p class="mt-4 text-sm text-[var(--color-text-secondary)]" data-testid="guide-link">
     Already use WhatsApp's View Once? <a class="underline" href="/guides/whatsapp-view-once-vs-view-once-link/">How this compares, and what each can and cannot stop</a>.

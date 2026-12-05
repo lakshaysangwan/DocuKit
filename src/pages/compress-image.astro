@@ -8,4 +8,7 @@ const tool = getToolBySlug('compress-image')!;
 
 <ToolPageLayout {tool}>
   <CompressImageTool client:idle />
+  <p class="mt-4 text-sm text-[var(--color-text-secondary)]" data-testid="guide-link">
+    Not sure whether to save as JPG or PNG? <a class="underline" href="/guides/jpg-vs-png/">Read what a JPG vs a PNG is</a>, or <a class="underline" href="/compress-image-to-100kb/">compress an image to 100KB</a> or <a class="underline" href="/compress-image-to-50kb/">50KB</a>.
+  </p>
 </ToolPageLayout>

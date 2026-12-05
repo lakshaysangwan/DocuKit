@@ -179,13 +179,13 @@ function formatUtc(date: Date): string {
   return `${date.toISOString().slice(0, 19).replace('T', ' ')} UTC`;
 }
 
-export default function DigitalSignatureTool() {
+export default function DigitalSignatureTool({ initialCertSource = 'generate' }: { initialCertSource?: CertSource } = {}) {
   const [file, setFile] = useState<File | null>(null);
   const { status, doc, pageCount } = usePdfDocument(file);
   const [pageIndex, setPageIndex] = useState(0);
 
   // Certificate
-  const [certSource, setCertSource] = useState<CertSource>('generate');
+  const [certSource, setCertSource] = useState<CertSource>(initialCertSource);
   const [certInfo, setCertInfo] = useState({ cn: '', org: '' });
   const [pfxFile, setPfxFile] = useState<File | null>(null);
   const [pfxPassword, setPfxPassword] = useState('');

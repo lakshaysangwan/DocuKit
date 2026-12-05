@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { FIXTURE } from '../fixtures/generate';
-import { PageDiagnostics, verifyPdfSignature } from '../helpers/harness';
+import { PageDiagnostics, uploadFiles, verifyPdfSignature } from '../helpers/harness';
 import {
   boxViewRect,
   dragBox,
@@ -42,13 +42,21 @@ test.describe('Digital Signature PDF', () => {
   test('page loads with correct H1; the certificate options appear with the document', async ({ page }) => {
     const diag = new PageDiagnostics(page);
     await page.goto('/digital-signature-pdf');
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Digitally Sign PDF');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Digitally Sign a PDF');
     await openDigitalSignature(page, FIXTURE.pdf3page);
     await openOptions(page);
     await expect(page.getByRole('button', { name: 'Generate New' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Upload Existing' })).toBeVisible();
     await expect(page.getByTestId('appearance-visible')).toBeChecked();
     expect(diag.allErrors, `errors: ${diag.allErrors.join(' | ')}`).toEqual([]);
+  });
+
+  test('the .pfx/.p12 task page opens on Upload Existing', async ({ page }) => {
+    await page.goto('/sign-pdf-with-pfx-certificate/');
+    await uploadFiles(page, FIXTURE.pdf3page);
+    await expect(page.getByTestId('workspace')).toBeVisible();
+    await openOptions(page);
+    await expect(page.getByTestId('pfx-upload')).toBeVisible();
   });
 
   test('generates a self-signed cert and embeds a real PKCS#7 signature', async ({ page, baseURL }) => {

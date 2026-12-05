@@ -1,0 +1,11 @@
+---
+import ToolPageLayout from '@/components/tool-page/ToolPageLayout.astro';
+import DigitalSignatureTool from '@/components/islands/digital-signature/DigitalSignatureTool';
+import { getLandingBySlug } from '@/lib/landing-pages';
+
+const tool = getLandingBySlug('sign-pdf-with-pfx-certificate')!;
+---
+
+<ToolPageLayout {tool}>
+  <DigitalSignatureTool client:idle initialCertSource="upload" />
+</ToolPageLayout>

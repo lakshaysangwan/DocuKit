@@ -397,6 +397,37 @@ export const LANDING_PAGES: LandingDef[] = [
       'Nothing uploaded: cleaned in your browser',
     ],
   }),
+  landing({
+    slug: 'sign-pdf-with-pfx-certificate',
+    baseSlug: 'digital-signature-pdf',
+    name: 'Sign a PDF with a .pfx or .p12 Certificate',
+    howToName: 'Sign a PDF with a .pfx or .p12 Certificate',
+    shortDescription: 'Digitally sign a PDF with your own certificate file',
+    longDescription: 'Sign a PDF with the certificate you already have, a .pfx or .p12 file. Upload Existing is already chosen: add the PDF, open the certificate with its password, and the document is signed with its private key in your browser.',
+    primaryKeyword: 'sign pdf with pfx certificate',
+    searchKeywords: ['p12', 'pfx', 'sign pdf with p12', 'digital certificate'],
+    pageTitle: 'Sign a PDF with a .pfx or .p12 Certificate | Docukit',
+    metaDescription: 'Digitally sign a PDF with your own .pfx or .p12 certificate in your browser. Enter its password, place a visible signature box or sign invisibly.',
+    h1: 'Sign a PDF with a .pfx or .p12 Certificate',
+    faqs: [
+      { q: 'Which certificate files can I use?', a: 'A .p12 or .pfx file that holds an RSA key. Add the file, type its password and press Load: the name, issuer and expiry date are shown before anything is signed.' },
+      { q: 'Is my certificate or its password uploaded?', a: 'No. The file and its password are only used in your browser to sign the PDF. They are not stored or sent anywhere.' },
+      { q: 'Will a PDF reader trust the signature?', a: 'That depends on the certificate, not on the file. A certificate from an authority the reader already trusts can be trusted; a self-signed one is not until the person opening the file chooses to trust it.' },
+      { q: 'Can I sign without a certificate of my own?', a: 'Yes. Choose Generate New and a self-signed certificate is made in your browser, which you can download as a .p12 file after signing.' },
+    ],
+    howToSteps: [
+      { title: 'Add your PDF', description: 'Drop the PDF you want to sign. It opens large, with its pages beside it.' },
+      { title: 'Open your certificate', description: 'Add your .p12 or .pfx file, type its password and press Load.' },
+      { title: 'Sign and download', description: 'Keep the visible signature box where you want it, or choose Invisible signature. Press "Add digital signature", then "Download PDF".' },
+    ],
+    features: [
+      'PKCS#7 detached digital signatures',
+      'Upload existing .p12/.pfx certificates',
+      'Private key never stored or transmitted',
+      'Visible signature box you place on any page, or none at all',
+    ],
+  }),
+
   // ─── IMAGE ─────────────────────────────────────────────────────────────
   landing({
     slug: 'png-to-jpg',
