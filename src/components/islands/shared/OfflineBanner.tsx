@@ -58,6 +58,8 @@ export default function OfflineBanner({ needsConnection = false, recipient = fal
   const [dismissed, setDismissed] = useState(false);
   const [backOnline, setBackOnline] = useState(false);
   const wasOffline = useRef(false);
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
 
   useEffect(() => {
     if (!online) {
@@ -92,7 +94,7 @@ export default function OfflineBanner({ needsConnection = false, recipient = fal
 
   return (
     // The live region is always present, so a screen reader hears each change.
-    <div role="status" aria-live="polite" data-testid="offline-banner-region">
+    <div role="status" aria-live="polite" data-testid="offline-banner-region" data-ready={ready ? 'true' : undefined}>
       {text && (
         <div
           data-testid="offline-banner"

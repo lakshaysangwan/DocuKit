@@ -64,7 +64,17 @@ export function useToolRun<R>(): ToolRun<R> {
   const phase = useRef<ToolPhase>('ready');
   // Bumped whenever a run is superseded, so a late result is ignored.
   const generation = useRef(0);
-  const { run: runWorker, cancel: cancelWorker } = worker;
+  const { run: runRaw, cancel: cancelWorker, takeFailure } = worker;
+  // A worker that cannot start (its code was not fetched) answers null, which reads as "cancelled": say why instead.
+  const runWorker = useCallback<RunWorker>(
+    async (...args) => {
+      const response = await runRaw(...args);
+      const failure = response === null ? takeFailure() : null;
+      if (failure !== null) throw new Error(failure);
+      return response;
+    },
+    [runRaw, takeFailure],
+  );
 
   const commit = useCallback((next: State<R>) => {
     phase.current = next.phase;

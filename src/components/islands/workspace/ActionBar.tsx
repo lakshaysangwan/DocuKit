@@ -212,7 +212,7 @@ export default function ActionBar({
 
         {phase === 'error' && (
           <p role="alert" data-testid="action-error" className="min-w-0 truncate font-medium text-[var(--color-error)] lg:line-clamp-2 lg:whitespace-normal">
-            {error || 'Something went wrong. Try again.'}
+            {connectionFailure && workspace ? 'Reconnect, then try again.' : error || 'Something went wrong. Try again.'}
           </p>
         )}
       </div>

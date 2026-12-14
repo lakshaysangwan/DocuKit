@@ -17,6 +17,8 @@ interface UseWorkerResult extends UseWorkerState {
   ) => Promise<WorkerResponse | null>;
   cancel: () => void;
   reset: () => void;
+  /** The reason the last run failed in the worker itself (not an abort), once; null if it did not. */
+  takeFailure: () => string | null;
 }
 
 export function useWorker(onProgress?: (msg: ProgressMessage) => void): UseWorkerResult {
@@ -28,6 +30,7 @@ export function useWorker(onProgress?: (msg: ProgressMessage) => void): UseWorke
   });
 
   const abortControllerRef = useRef<AbortController | null>(null);
+  const failureRef = useRef<string | null>(null);
 
   const run = useCallback(async (
     module: WorkerModule,
@@ -43,6 +46,7 @@ export function useWorker(onProgress?: (msg: ProgressMessage) => void): UseWorke
     abortControllerRef.current?.abort();
     const controller = new AbortController();
     abortControllerRef.current = controller;
+    failureRef.current = null;
 
     setState({ isRunning: true, progress: 0, progressLabel: '', error: null });
 
@@ -71,6 +75,7 @@ export function useWorker(onProgress?: (msg: ProgressMessage) => void): UseWorke
         return null;
       }
       const msg = err instanceof Error ? err.message : 'Unknown error';
+      failureRef.current = msg;
       setState(s => ({ ...s, isRunning: false, error: msg }));
       return null;
     }
@@ -86,5 +91,11 @@ export function useWorker(onProgress?: (msg: ProgressMessage) => void): UseWorke
     setState({ isRunning: false, progress: 0, progressLabel: '', error: null });
   }, []);
 
-  return { ...state, run, cancel, reset };
+  const takeFailure = useCallback(() => {
+    const f = failureRef.current;
+    failureRef.current = null;
+    return f;
+  }, []);
+
+  return { ...state, run, cancel, reset, takeFailure };
 }
