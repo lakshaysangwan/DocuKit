@@ -64,6 +64,22 @@ test.describe('Convert Image', () => {
     await expect(page.getByTestId('image-stage')).toHaveAttribute('data-comparing', 'true');
   });
 
+  test('with no format chosen, a JPG converts to a real PNG and a PNG or WebP to a real JPG', async ({ page }) => {
+    await openConvert(page, FIXTURE.jpg);
+    await expect(page.getByTestId('format-png')).toHaveAttribute('aria-pressed', 'true');
+    const jpg = await convertAndDownload(page);
+    assertImage(jpg.bytes, 'png');
+    expect(jpg.name).toBe('photo.png');
+
+    for (const file of [FIXTURE.png, FIXTURE.webp]) {
+      await openConvert(page, file);
+      await expect(page.getByTestId('format-jpeg')).toHaveAttribute('aria-pressed', 'true');
+      const out = await convertAndDownload(page);
+      assertImage(out.bytes, 'jpeg');
+      expect(out.name).toMatch(/.jpg$/);
+    }
+  });
+
   test('a transparent PNG → JPG: transparent areas become white, and the page says so', async ({ page }) => {
     await page.goto('/convert-image');
     const png = await transparentPng(page);

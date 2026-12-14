@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CONVERT_FORMATS, buildConvertFacts, convertedFileName, keepsAlpha } from './convert-image';
+import { CONVERT_FORMATS, buildConvertFacts, defaultConvertFormat, convertedFileName, keepsAlpha } from './convert-image';
 import type { ConvertImageStats } from '../types/worker-messages';
 
 const stats = (over: Partial<ConvertImageStats> = {}): ConvertImageStats => ({
@@ -68,5 +68,14 @@ describe('buildConvertFacts', () => {
     const f = buildConvertFacts(1, 1, stats({ inputMime: null }));
     expect(text(f, 'format')).toBe('Format: JPEG');
     expect(f.outcome).toBe('JPEG · the same size');
+  });
+});
+
+describe('defaultConvertFormat', () => {
+  it('turns a JPG into PNG and everything else into JPG', () => {
+    expect(defaultConvertFormat('image/jpeg')).toBe('png');
+    for (const m of ['image/png', 'image/webp', 'image/heic', 'image/heif', 'image/avif', 'image/gif', 'image/bmp', null]) {
+      expect(defaultConvertFormat(m)).toBe('jpeg');
+    }
   });
 });

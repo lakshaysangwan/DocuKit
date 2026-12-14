@@ -16,6 +16,11 @@ export type ConvertFormat = CompressImageFormat;
 /** The formats Convert Image writes, in the order they are offered. */
 export const CONVERT_FORMATS: ConvertFormat[] = ['jpeg', 'png', 'webp', 'avif'];
 
+/** The target offered first: a JPG becomes PNG; every other format becomes JPG. Converting to the same format would do nothing. */
+export function defaultConvertFormat(mime: string | null): ConvertFormat {
+  return mime === 'image/jpeg' || mime === 'image/jpg' ? 'png' : 'jpeg';
+}
+
 /** Quality for the lossy formats until the visitor moves the slider. */
 export const DEFAULT_QUALITY = 85;
 
