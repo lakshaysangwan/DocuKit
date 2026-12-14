@@ -522,6 +522,8 @@ export default function MergePdfTool() {
   const byId = useMemo(() => new Map(files.map((f) => [f.id, f])), [files]);
   const opening = files.filter((f) => f.status === 'opening');
   const unreadable = files.filter((f) => f.status === 'error');
+  // Two or more files with passwords: the merged file copies only the first one's lock.
+  const withPasswords = files.filter((f) => f.status === 'locked' || !!f.unlockedWith);
   const lockedEmpty = files.filter((f) => f.status === 'locked' && !f.password.trim());
   const badRange = files.find((f) => f.rangeError);
   const unknownPages = pages.some((p) => p.pageIndex === null);
@@ -760,6 +762,12 @@ export default function MergePdfTool() {
         <h3 id="merge-options-title" className={heading}>
           Options
         </h3>
+        {withPasswords.length > 1 && (
+          <p className={note} data-testid="merge-lock-note">
+            The merged file is locked with the password and restrictions of {withPasswords[0].file.name}, the first locked
+            file. Other files' passwords are not used.
+          </p>
+        )}
         <label className="flex items-start gap-2 text-sm text-[var(--color-text-secondary)]">
           <input
             type="checkbox"

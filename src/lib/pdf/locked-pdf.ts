@@ -136,12 +136,16 @@ export async function relockOutput<T extends Blob>(source: Blob | null | undefin
   return lock ? relockWith(lock, output) : output;
 }
 
-async function relockWith<T extends Blob>(lock: InputLock, output: T): Promise<T> {
+async function relockWith<T extends Blob>(
+  lock: InputLock,
+  output: T,
+  detail: { from?: string; others?: boolean } = {},
+): Promise<T> {
   const buffer = await output.arrayBuffer();
   const original = await lock.original.arrayBuffer();
   const bytes = await runQpdf({ op: 'relock', buffer, original, password: lock.password }, [buffer, original]);
   const locked = output instanceof File ? new File([bytes], output.name, { type: PDF_TYPE }) : new Blob([bytes], { type: PDF_TYPE });
-  rememberLockedOutput(locked, lock.password);
+  rememberLockedOutput(locked, lock.password, detail);
   return locked as unknown as T;
 }
 
@@ -156,14 +160,22 @@ export async function relockMerged<T extends Blob>(
   inputs: { file: File; password: string }[],
   output: T,
 ): Promise<T> {
-  for (const { file, password } of inputs) {
+  const locked: { file: File; password: string }[] = [];
+  for (const input of inputs) {
     try {
-      if (!(await looksEncrypted(file))) continue;
-      if (!readEncryptionInfo(new Uint8Array(await file.arrayBuffer())).encrypted) continue;
+      if (!(await looksEncrypted(input.file))) continue;
+      if (!readEncryptionInfo(new Uint8Array(await input.file.arrayBuffer())).encrypted) continue;
     } catch {
       continue;
     }
-    return relockWith({ original: file, password, name: file.name }, output);
+    locked.push(input);
   }
-  return output;
+  if (locked.length === 0) return output;
+  const { file, password } = locked[0];
+  // The result says whose lock it copied, and that the others' were not used.
+  return relockWith(
+    { original: file, password, name: file.name },
+    output,
+    { from: file.name, others: locked.length > 1 },
+  );
 }

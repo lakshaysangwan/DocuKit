@@ -165,6 +165,32 @@ test.describe('Locked PDFs in the PDF tools', () => {
     expect(await mergedPageOrder(plain)).toEqual(['3:1', '3:2', '3:3', '1:1']);
   });
 
+  test('Merge: two locked files with different passwords say whose lock the result has', async ({ page }) => {
+    await page.goto('/merge-pdf');
+    await uploadFiles(page, [OPEN, FIXTURE.pdfLockedBoth]);
+    await expect(page.getByTestId('file-row')).toHaveCount(2);
+    // The field also tries a typed password by itself, so Enter (the same action as Unlock) may find it already open.
+    const answers: [number, string][] = [[1, OPEN_PW], [0, LOCKED.both.user]];
+    for (const [left, pw] of answers) {
+      const input = page.getByTestId('merge-password-input').first();
+      await input.fill(pw);
+      await input.press('Enter', { timeout: 2_000 }).catch(() => {});
+      await expect(page.getByTestId('page-locked')).toHaveCount(left, { timeout: 30_000 });
+    }
+    await expect(page.getByTestId('merge-page')).toHaveCount(6, { timeout: 30_000 });
+    // Said before the run, naming the first locked file.
+    await expect(page.getByTestId('merge-lock-note')).toContainText('doc-3page-locked-open.pdf');
+    await expect(page.getByTestId('merge-lock-note')).toContainText("Other files' passwords are not used.");
+    const { bytes } = await run(page, 60_000);
+    await expect(page.getByTestId('locked-result-note')).toHaveText(
+      `Locked with the same password as "doc-3page-locked-open.pdf". Other files' passwords are not used. To remove the password for good, use Unlock PDF.`,
+    );
+    // Opens with the first file's password, not the second; /P is the first file's.
+    const plain = await expectLockedLike(bytes, OPEN, OPEN_PW);
+    expect((await openWithPdfJs(bytes, LOCKED.both.user)).opened).toBe(false);
+    expect(await countPdfPagesStrict(plain)).toBe(6);
+  });
+
   test('PDF to Image: images come out unlocked, and the page says so', async ({ page }) => {
     await addLockedAndUnlock(page, '/pdf-to-image', OPEN, OPEN_PW);
     await expect(page.getByTestId('p2i-page-image')).toHaveCount(3, { timeout: 30_000 });

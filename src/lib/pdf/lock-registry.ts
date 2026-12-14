@@ -24,7 +24,15 @@ export interface InputLock {
 }
 
 const inputLocks = new WeakMap<object, InputLock>();
-const lockedOutputs = new WeakMap<object, { password: string }>();
+/** What a result remembers: the password, and when it copied one file's lock out of several, which. */
+interface LockedOutput {
+  password: string;
+  /** Name of the file whose lock was copied (only when the lock came from one of several inputs). */
+  from?: string;
+  /** True when other locked files went in too and their locks were left out. */
+  others?: boolean;
+}
+const lockedOutputs = new WeakMap<object, LockedOutput>();
 
 export function rememberUnlockedInput(unlocked: Blob, lock: InputLock): void {
   inputLocks.set(unlocked, lock);
@@ -35,8 +43,8 @@ export function lockOfInput(file: object | null | undefined): InputLock | undefi
   return file ? inputLocks.get(file) : undefined;
 }
 
-export function rememberLockedOutput(output: Blob, password: string): void {
-  lockedOutputs.set(output, { password });
+export function rememberLockedOutput(output: Blob, password: string, detail: { from?: string; others?: boolean } = {}): void {
+  lockedOutputs.set(output, { password, ...detail });
 }
 
 /** The password that opens a result this page locked again; undefined for any other file. */
@@ -68,7 +76,19 @@ export const UNLOCKED_IMAGES_NOTE =
 
 /** The note for a result locked again, by what its original had. */
 export function lockedResultNote(file: object | null | undefined): string | null {
-  if (!isLockedOutput(file)) return null;
+  if (!file || !isLockedOutput(file)) return null;
+  const entry = lockedOutputs.get(file);
+  if (entry?.from) {
+    // A merge of several locked files: say whose lock this is. The name is a file name, never a password.
+    const lead = hasOpenPassword(file)
+      ? `Locked with the same password as "${entry.from}".`
+      : `Has the same restrictions as "${entry.from}".`;
+    const tail = entry.others ? " Other files' passwords are not used." : '';
+    const end = hasOpenPassword(file)
+      ? ' To remove the password for good, use Unlock PDF.'
+      : ' To remove them for good, use Unlock PDF.';
+    return lead + tail + end;
+  }
   return hasOpenPassword(file) ? LOCKED_RESULT_NOTE : RESTRICTED_RESULT_NOTE;
 }
 
