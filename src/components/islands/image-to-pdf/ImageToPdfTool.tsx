@@ -86,6 +86,9 @@ const PLACEMENT_LABEL: Record<Placement, string> = {
 /** The shape shown for a page whose image has not been read yet. */
 const A4_ASPECT = PAGE_SIZES.a4[0] / PAGE_SIZES.a4[1];
 
+/** A Fit Image page with a side under 1 inch (72 pt) gets a note. */
+const TINY_PAGE_PT = 72;
+
 interface Item {
   id: string;
   file: File;
@@ -355,6 +358,15 @@ export default function ImageToPdfTool() {
           ? 'The margins leave no room for the image'
           : null;
 
+  // A Fit Image page is its image: a tiny image makes a tiny page (under 1 inch), which is easy to take for a mistake.
+  const tinyCount =
+    pageSize === 'fit'
+      ? items.filter((it) => {
+          const l = layouts.get(it.id);
+          return !!l && Math.min(l.pageW, l.pageH) < TINY_PAGE_PT;
+        }).length
+      : 0;
+
   const sizeCaption =
     pageSize === 'fit'
       ? 'Fit Image · each page is exactly its image'
@@ -484,6 +496,12 @@ export default function ImageToPdfTool() {
             ? `Each page is its image, with no margin, at the DPI the image states or ${FIT_DEFAULT_DPI} DPI, and at most ${pointsToMm(FIT_MAX_LONG_EDGE)} mm on its long side.`
             : `Every page is ${PAGE_SIZE_LABEL[pageSize]}, ${standardPageMm(pageSize)}.`}
         </p>
+        {tinyCount > 0 && (
+          <p className={note} data-testid="i2p-tiny-note">
+            {tinyCount === 1 ? 'One image is' : `${tinyCount} images are`} very small (under 1 inch across at {FIT_DEFAULT_DPI} DPI), so{' '}
+            {tinyCount === 1 ? 'its page' : 'their pages'} will be tiny too. Choose A4 or Letter to place it on a normal page.
+          </p>
+        )}
       </section>
 
       {pageSize !== 'fit' && (

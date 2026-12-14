@@ -424,7 +424,17 @@ export default function RedactPdfTool() {
         }
       }
       if (matches.length === 0) {
-        setSearchNote(`No text found containing “${phrase}”.`);
+        // Nothing matched: if no page has any text at all, it is a scan, and the visitor should draw marks.
+        let anyText = false;
+        for (let i = 0; i < doc.pageCount && !anyText; i++) {
+          const runs = await doc.textContent(i).catch(() => []);
+          anyText = runs.some((r) => r.str.trim().length > 0);
+        }
+        setSearchNote(
+          anyText
+            ? `No text found containing “${phrase}”.`
+            : 'These pages are pictures (a scan), so there is no text to search. Draw marks over what you want to remove.',
+        );
         return;
       }
       commit((current) => [...current, ...found]);
