@@ -26,6 +26,7 @@ import {
   formatLength,
   fromUnit,
   hasCrop,
+  marginsTooLarge,
   snapMargins,
   toUnit,
   type ApplyTo,
@@ -151,10 +152,35 @@ export default function CropPdfTool() {
 
   const outputName = suffixedName(file?.name ?? 'document', 'cropped', 'pdf');
 
+  // The size of every page that would be cropped, to refuse margins that leave nothing.
+  const [targetSizes, setTargetSizes] = useState<{ pageIndex: number; width: number; height: number }[] | null>(null);
+  useEffect(() => {
+    setTargetSizes(null);
+    if (!doc || doc.destroyed || status !== 'ready') return;
+    let live = true;
+    Promise.all(targets.map((pageIndex) => doc.geometry(pageIndex))).then(
+      (geoms) => {
+        if (live) setTargetSizes(geoms.map((g, i) => ({ pageIndex: targets[i], width: g.widthPt, height: g.heightPt })));
+      },
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+  }, [doc, status, targets]);
+  const tooLarge = useMemo(() => (targetSizes ? marginsTooLarge(margins, targetSizes) : null), [margins, targetSizes]);
+  const tooLargeMessage = tooLarge
+    ? tooLarge.axis === 'height'
+      ? `The top and bottom margins together are as tall as page ${tooLarge.pageIndex + 1} (${formatLength(tooLarge.size, unit)} ${unit}), so nothing of it would be left. Make them smaller.`
+      : `The left and right margins together are as wide as page ${tooLarge.pageIndex + 1} (${formatLength(tooLarge.size, unit)} ${unit}), so nothing of it would be left. Make them smaller.`
+    : null;
+
   let disabledReason: string | null = null;
   if (status !== 'ready') disabledReason = 'Opening your PDF…';
   else if (!hasCrop(margins)) disabledReason = 'Drag an edge of the crop box, or type a margin, to choose what to keep.';
   else if (targets.length === 0) disabledReason = 'Type the pages to crop, such as 1-3, 5.';
+  else if (tooLargeMessage) disabledReason = 'The margins leave nothing of a page. Make them smaller.';
+  else if (!targetSizes) disabledReason = 'Checking the pages…';
 
   const apply = useCallback(() => {
     if (!file || !doc || disabledReason) return;
@@ -385,6 +411,11 @@ export default function CropPdfTool() {
             </div>
           ))}
         </div>
+        {tooLargeMessage && (
+          <p role="alert" className="text-xs font-medium text-[var(--color-error,#b42318)]" data-testid="crop-margin-error">
+            {tooLargeMessage}
+          </p>
+        )}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <button
             type="button"

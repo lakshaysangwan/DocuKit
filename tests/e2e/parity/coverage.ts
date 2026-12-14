@@ -67,7 +67,7 @@ export const COVERAGE: Record<string, Record<string, Coverage>> = {
     'Drag pages to reorder, even between files': C([T('merge-pdf-pages')], 'pages of two files interleaved by mouse drag; the downloaded file has exactly that order, on the fast path and on the bookmark path'),
     'Drag-and-drop file reorder': C([T('merge-pdf-pages')], 'a file moved with the keyboard equivalent of the drag (handle, Space, arrow, Space); the pages regroup by file and the download follows'),
     'Per-file page selection': C([T('merge-pdf'), T('merge-pdf-pages')], "a typed range replaces that file's pages in place; an unreadable range changes nothing and says why"),
-    'Preserve bookmarks & internal links': C([CLOSED], 'opt-in MuPDF graft path; the merged outline keeps its nesting and both bookmarks and links are rebased onto the new page numbers'),
+    'Keeps bookmarks, internal links and fillable form fields': C([CLOSED], 'every merge keeps each file’s outline (nesting included), its internal links and its form fields, rebased onto the new page numbers'),
     'Optional blank page between documents': C([CLOSED], 'a blank lands between the two documents and not after the last one'),
     'Password-protected PDF support': C([CLOSED], 'an encrypted input is detected, decrypted with its password and merged; a wrong password names the file instead of merging garbage'),
     'Up to 50 files at once': C([T('merge-pdf-limit')], '50 generated PDFs merge into one file of 50 pages, each carrying its own marker in order; a 51st added afterwards is refused with a message and the row count stays 50; 51 dropped together keep the first 50'),

@@ -15,6 +15,7 @@
  * Runs wherever pdf-lib runs (the PDF worker, and unit tests).
  */
 import { PDFDocument, degrees, type PDFPage } from 'pdf-lib';
+import { finishPageSubset, type PlacedPage } from './pdf/page-subset';
 import { BLANK, normaliseTurn } from './organize-pages';
 
 export interface OrganizeWriteOptions {
@@ -26,7 +27,7 @@ export interface OrganizeWriteOptions {
 const FALLBACK_SIZE: [number, number] = [612, 792];
 
 /** A page's size as displayed: width and height swapped by a quarter-turn `/Rotate`. */
-function displayedSize(page: PDFPage): [number, number] {
+export function displayedSize(page: PDFPage): [number, number] {
   const { width, height } = page.getSize();
   const r = normaliseTurn(page.getRotation().angle);
   return r === 90 || r === 270 ? [height, width] : [width, height];
@@ -50,6 +51,7 @@ export async function organizePdf(
 
   let blankSize: [number, number] = src.getPageCount() > 0 ? displayedSize(src.getPage(0)) : FALLBACK_SIZE;
   const used = new Set<number>();
+  const placed: PlacedPage[] = [];
 
   for (let pos = 0; pos < order.length; pos++) {
     const srcIdx = order[pos];
@@ -64,6 +66,7 @@ export async function organizePdf(
         used.add(srcIdx);
       }
       out.addPage(page);
+      placed.push({ src, srcIndex: srcIdx, page });
       blankSize = displayedSize(page);
     }
 
@@ -72,5 +75,6 @@ export async function organizePdf(
     onProgress?.((pos + 1) / order.length);
   }
 
+  finishPageSubset(out, placed);
   return out;
 }

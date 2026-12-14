@@ -203,7 +203,6 @@ export default function MergePdfTool() {
   const [files, setFiles] = useState<MergeFile[]>([]);
   const [pages, setPages] = useState<MergePage[]>([]);
   const [insertBlankPages, setInsertBlankPages] = useState(false);
-  const [preserveBookmarks, setPreserveBookmarks] = useState(false);
   const [gridSize, setGridSize] = useState<PageGridSize>('m');
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [justAdded, setJustAdded] = useState(false);
@@ -486,7 +485,6 @@ export default function MergePdfTool() {
     const options: MergeOptions = {
       ...(segments ? { segments } : {}),
       insertBlankPages,
-      preserveBookmarks,
       passwords: sent.map((f) => f.unlockedWith ?? (f.password.trim() || null)),
       fileNames: sent.map((f) => f.file.name),
     };
@@ -506,7 +504,7 @@ export default function MergePdfTool() {
         port1.close();
       }
     });
-  }, [files, pages, fileOrder, insertBlankPages, preserveBookmarks, start]);
+  }, [files, pages, fileOrder, insertBlankPages, start]);
 
   const download = useCallback(() => {
     if (run.result) downloadBlob(run.result.file, run.result.file.name);
@@ -770,26 +768,6 @@ export default function MergePdfTool() {
             Insert a blank page between documents
             <span className="block text-xs text-[var(--color-text-muted)]">
               Wherever the pages switch from one file to another. Useful when the result will be printed double-sided.
-            </span>
-          </span>
-        </label>
-        <label className="flex items-start gap-2 text-sm text-[var(--color-text-secondary)]">
-          <input
-            type="checkbox"
-            checked={preserveBookmarks}
-            onChange={(e) => {
-              invalidate();
-              setPreserveBookmarks(e.target.checked);
-            }}
-            disabled={busy}
-            data-testid="preserve-bookmarks"
-            className="mt-0.5"
-          />
-          <span>
-            Preserve bookmarks &amp; internal links
-            <span className="block text-xs text-[var(--color-text-muted)]">
-              Keeps each document&rsquo;s outline and in-document links, pointing at the pages&rsquo; new places.
-              Loads a larger engine, so the merge takes longer.
             </span>
           </span>
         </label>

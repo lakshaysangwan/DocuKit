@@ -12,6 +12,8 @@ import { compressPdf } from '../lib/pdf-compress';
 import { cutProbePage, openProbe, type ProbeDocument } from '../lib/pdf-compress-probe';
 import { layoutImagePage } from '../lib/images-to-pdf-layout';
 import { countUnclosedGraphicsStates } from '../lib/pdf/content-balance';
+import { finishPageSubset, type PlacedPage } from '../lib/pdf/page-subset';
+import { displayedSize } from '../lib/organize-write';
 import type {
   WorkerRequest,
   WorkerResponse,
@@ -127,7 +129,7 @@ async function merge(
   const parts = mergeParts(buffers.length, options);
   const used = new Set(parts.map((p) => p.file));
 
-  // Decrypt up front either way — MuPDF would refuse the encrypted bytes too.
+  // Decrypt up front: pdf-lib cannot read an encrypted file's pages.
   // A file none of whose pages is used is not opened (nor asked for its password).
   const loaded = await Promise.all(
     buffers.map(async (buf, i) => {
@@ -138,21 +140,6 @@ async function merge(
       return { doc, plain, name };
     })
   );
-
-  if (options.preserveBookmarks) {
-    const { mergeWithOutlines } = await import('./mupdf-merge');
-    // Hand MuPDF the original bytes. Round-tripping them through pdf-lib first
-    // would rewrite the very structures this path exists to preserve, and pdf-lib
-    // has no concept of an outline to rewrite them faithfully. Runs of the same
-    // file share its `sourceKey`, so it is opened once and its outline and links
-    // are remapped once, against every page it contributes.
-    const inputs = parts.map((part) => {
-      const { plain, name } = loaded[part.file]!;
-      return { bytes: plain, pages: part.pages, name, sourceKey: part.file };
-    });
-    const merged = await mergeWithOutlines(inputs, options.insertBlankPages ?? false, sendProgress);
-    return merged.buffer as ArrayBuffer;
-  }
 
   sendProgress(5, 'Loading documents…');
 
@@ -171,20 +158,26 @@ async function merge(
   }
 
   const total = parts.reduce((s, p) => s + partIndices(p, loaded[p.file]!.doc.getPageCount()).length, 0);
+  const placed: PlacedPage[] = [];
   let done = 0;
+  let blankSize: [number, number] | undefined;
   for (let pi = 0; pi < parts.length; pi++) {
     const part = parts[pi];
     const pages = copied.get(part.file)!;
     for (const src of partIndices(part, loaded[part.file]!.doc.getPageCount())) {
-      merged.addPage(pages.get(src)!);
+      const page = merged.addPage(pages.get(src)!);
+      placed.push({ src: loaded[part.file]!.doc, srcIndex: src, page });
+      blankSize = displayedSize(page);
       done++;
     }
     // A blank goes where one document ends and the next begins — never between
     // two runs of the same file, and never after the last page.
     const next = parts[pi + 1];
-    if (options.insertBlankPages && next && next.file !== part.file) merged.addPage();
+    if (options.insertBlankPages && next && next.file !== part.file) merged.addPage(blankSize);
     sendProgress(20 + Math.round((done / Math.max(total, 1)) * 70), `Merged ${done}/${total} pages…`);
   }
+
+  finishPageSubset(merged, placed);
 
   sendProgress(95, 'Saving…');
   const bytes = await merged.save({ useObjectStreams: false });
@@ -205,7 +198,8 @@ async function split(
   async function extractPages(indices: number[]): Promise<ArrayBuffer> {
     const out = await PDFDocument.create();
     const copied = await out.copyPages(src, indices);
-    copied.forEach((p) => out.addPage(p));
+    const placed: PlacedPage[] = copied.map((p, i) => ({ src, srcIndex: indices[i], page: out.addPage(p) }));
+    finishPageSubset(out, placed);
     const bytes = await out.save({ useObjectStreams: false });
     return bytes.buffer as ArrayBuffer;
   }

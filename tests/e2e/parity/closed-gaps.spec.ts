@@ -48,11 +48,8 @@ test.describe('Copy-drift closures — merge', () => {
   });
 
   test('preserves bookmarks and internal links, remapped to merged page numbers', async ({ page }) => {
-    test.setTimeout(120_000); // MuPDF's WASM is ~10MB and loads on demand.
-
     await page.goto('/merge-pdf');
     await addFilesAndWait(page, [FIXTURE.pdfBookmarks, FIXTURE.pdfBookmarks2], 2);
-    await page.getByTestId('preserve-bookmarks').check();
 
     await page.getByTestId('tool-action').click();
     const { bytes } = await expectDownload(
@@ -82,18 +79,6 @@ test.describe('Copy-drift closures — merge', () => {
     // Each document's internal link is likewise rebased: Alpha's page-3 link
     // still lands on page 3 (index 2), Beta's now lands on index 5.
     expect(await readPdfInternalLinkTargets(bytes)).toEqual([2, 5]);
-  });
-
-  test('default merge stays on the fast path and drops bookmarks', async ({ page }) => {
-    // Guards the trade-off deliberately: preserving outlines costs a large WASM
-    // download, so it must stay opt-in rather than becoming the default.
-    await page.goto('/merge-pdf');
-    await addFilesAndWait(page, [FIXTURE.pdfBookmarks, FIXTURE.pdfBookmarks2], 2);
-
-    await page.getByTestId('tool-action').click();
-    const { bytes } = await expectDownload(page, () => page.getByTestId('download-button').click());
-    expect(await countPdfPagesStrict(bytes)).toBe(6);
-    expect(await readPdfOutline(bytes)).toEqual([]);
   });
 
   test('merges a password-protected PDF once its password is supplied', async ({ page }) => {

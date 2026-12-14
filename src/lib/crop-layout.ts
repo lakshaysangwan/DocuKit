@@ -124,6 +124,33 @@ export function croppedSize(page: PageSizePt, m: CropMargins): PageSizePt {
   };
 }
 
+/** A page the margins do not fit: they leave nothing of it. */
+export interface MarginsTooLarge {
+  /** Zero-based index of the first such page. */
+  pageIndex: number;
+  /** Which pair of margins is too big for it. */
+  axis: 'height' | 'width';
+  /** That page's size along that axis, in displayed points. */
+  size: number;
+}
+
+/**
+ * The first of `pages` (displayed sizes, with their page indexes) that the
+ * margins would crop to nothing: top + bottom reach its height, or left + right
+ * its width. Such a crop would write a box of a point or less, so it is refused
+ * rather than written.
+ */
+export function marginsTooLarge(
+  m: CropMargins,
+  pages: { pageIndex: number; width: number; height: number }[],
+): MarginsTooLarge | null {
+  for (const p of pages) {
+    if (m.top + m.bottom >= p.height) return { pageIndex: p.pageIndex, axis: 'height', size: p.height };
+    if (m.left + m.right >= p.width) return { pageIndex: p.pageIndex, axis: 'width', size: p.width };
+  }
+  return null;
+}
+
 export type ApplyTo = 'current' | 'all' | 'range';
 
 /** Zero-based indexes of the pages a run crops. "Current" is the page on screen. */

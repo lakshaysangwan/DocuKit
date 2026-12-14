@@ -159,9 +159,7 @@ test.describe('Merge PDF — pages in the merged PDF', () => {
   });
 
   test('bookmarks and links still land on the right pages when a file is split into runs', async ({ page }) => {
-    test.setTimeout(120_000); // MuPDF's WASM is ~10MB and loads on demand.
     await openMerge(page, [FIXTURE.pdfBookmarks, FIXTURE.pdfBookmarks2], 6);
-    await page.getByTestId('preserve-bookmarks').check();
     // A1 A2 A3 B1 B2 B3 → A1 B1 A2 B2 A3 B3.
     await dragPage(page, 3, 1);
     await dragPage(page, 4, 3);
@@ -188,7 +186,6 @@ test.describe('Merge PDF — pages in the merged PDF', () => {
   test('blank pages at file changes on the bookmark path too', async ({ page }) => {
     test.setTimeout(120_000);
     await openMerge(page, [FIXTURE.pdfBookmarks, FIXTURE.pdfBookmarks2], 6);
-    await page.getByTestId('preserve-bookmarks').check();
     await page.getByTestId('insert-blank-pages').check();
     await page.getByTestId('page-range-input').nth(1).fill('1');
     // A1 B1 A2 A3: blanks after A1 and after B1 only.

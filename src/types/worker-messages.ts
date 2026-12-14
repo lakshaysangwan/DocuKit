@@ -6,12 +6,6 @@ import type { PageNumberPageTarget, PageNumberWriteOptions } from '../lib/page-n
 export type MergeOptions = {
   insertBlankPages?: boolean;
   /**
-   * Route the merge through MuPDF, which grafts pages with their outline
-   * entries and internal link targets intact. Costs a much heavier WASM load
-   * than the default pdf-lib path, so it is opt-in.
-   */
-  preserveBookmarks?: boolean;
-  /**
    * Optional per-file page selection (0-indexed), aligned to the `buffers`
    * array. `undefined`/`null` for a file means include all of its pages.
    */

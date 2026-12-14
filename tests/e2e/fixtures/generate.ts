@@ -13,6 +13,7 @@ import path from 'node:path';
 import { deflateSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { makeMaskedImagesPdf, makeOnlyMaskedPdf, makeSoftMaskedPdf } from './masked-images';
+import { makeLinkedFormPdf } from './linked-form';
 import { makeDuplicateImagesPdf } from './duplicate-images';
 import { makeMarkerAvif } from './image-fixtures';
 import { exifTiff, FIXTURE_XMP, jpegWith, pngWith, webpWith } from './photo-metadata';
@@ -83,6 +84,11 @@ export const FIXTURE = {
   // "preserve bookmarks & internal links" can be proven rather than assumed.
   pdfBookmarks: path.join(FIXTURES_DIR, 'doc-bookmarks.pdf'),
   pdfBookmarks2: path.join(FIXTURES_DIR, 'doc-bookmarks-2.pdf'),
+  // Four pages: a link from page 1 to page 3, a text field and a checked checkbox
+  // on page 1, a text field on page 2, and two bookmarks (page 1, page 3). Each
+  // page carries its own marker word (LEAKWORD1..4) so a test can look for a
+  // removed page's text anywhere in the output.
+  pdfLinkedForm: path.join(FIXTURES_DIR, 'doc-linked-form.pdf'),
   // Carries an XMP metadata packet and an embedded attachment, so redact's
   // "full metadata strip" can be proven to remove more than the Info dictionary.
   pdfXmp: path.join(FIXTURES_DIR, 'doc-xmp.pdf'),
@@ -296,6 +302,7 @@ export async function generateFixtures(): Promise<void> {
   await writeFile(FIXTURE.pdfForm, await makeFormPdf());
   await writeFile(FIXTURE.pdfBookmarks, await makeBookmarkedPdf('Alpha'));
   await writeFile(FIXTURE.pdfBookmarks2, await makeBookmarkedPdf('Beta'));
+  await writeFile(FIXTURE.pdfLinkedForm, await makeLinkedFormPdf());
   await writeFile(FIXTURE.pdfXmp, await makeXmpPdf());
   await writeFile(
     FIXTURE.pdfMaskedImages,

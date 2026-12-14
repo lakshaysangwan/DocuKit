@@ -75,7 +75,7 @@ export const TOOLS: ToolDef[] = [
       'Drag pages to reorder, even between files',
       'Drag-and-drop file reorder',
       'Per-file page selection',
-      'Preserve bookmarks & internal links',
+      'Keeps bookmarks, internal links and fillable form fields',
       'Optional blank page between documents',
       'Password-protected PDF support',
       'Up to 50 files at once',

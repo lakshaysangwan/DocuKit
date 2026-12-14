@@ -24,6 +24,7 @@
 import { getPdfjs, PDFJS_DOC_ASSETS } from '@/lib/pdfjs';
 import { createCanvas2D, canvasToBlob } from '@/lib/canvas-2d';
 import { writeCropBoxes, type CropPageTarget } from '@/lib/crop-write';
+import { finishPageSubset, type PlacedPage } from '@/lib/pdf/page-subset';
 import type { CropMargins } from '@/lib/crop-layout';
 
 /** ~216 DPI, matching the redact rasteriser's quality target… */
@@ -55,6 +56,7 @@ export async function flattenCrop(
 
   const targets = new Set(pages.map((p) => p.pageIndex));
   const total = srcDoc.getPageCount();
+  const placed: PlacedPage[] = [];
 
   try {
     for (let i = 0; i < total; i++) {
@@ -63,7 +65,7 @@ export async function flattenCrop(
       if (!targets.has(i)) {
         // Untouched pages are copied as-is so they keep selectable text.
         const [copied] = await outDoc.copyPages(srcDoc, [i]);
-        outDoc.addPage(copied);
+        placed.push({ src: srcDoc, srcIndex: i, page: outDoc.addPage(copied) });
         continue;
       }
 
@@ -92,12 +94,14 @@ export async function flattenCrop(
 
       const outPage = outDoc.addPage([size.width, size.height]);
       outPage.drawImage(img, { x: 0, y: 0, width: size.width, height: size.height });
+      placed.push({ src: srcDoc, srcIndex: i, page: outPage });
     }
   } finally {
     await pdfDoc.destroy();
   }
   onProgress?.(95);
 
+  finishPageSubset(outDoc, placed);
   const bytes = await outDoc.save({ useObjectStreams: false });
   return bytes.buffer as ArrayBuffer;
 }
