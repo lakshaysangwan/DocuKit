@@ -217,3 +217,34 @@ export function expectSameRect(actual: ViewRect, expected: ViewRect, tolerance =
     expect(Math.abs(actual[k] - expected[k]), `${k}: ${actual[k]} vs ${expected[k]}`).toBeLessThanOrEqual(tolerance);
   }
 }
+
+/**
+ * A .p12 file whose private key is an elliptic-curve (P-256) key, built in code
+ * (no openssl): node-forge wraps the key bag, with the EC PKCS#8 key swapped in
+ * for the RSA one it would write. The certificate is a plain self-signed one.
+ */
+export async function makeEcP12(cn: string, password: string): Promise<Buffer> {
+  const mod = (await import('node-forge')) as any;
+  const forge = mod.default ?? mod;
+  const { generateKeyPairSync } = await import('node:crypto');
+  const ec = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+  const pkcs8 = ec.privateKey.export({ type: 'pkcs8', format: 'der' }) as Buffer;
+  const keys = forge.pki.rsa.generateKeyPair({ bits: 2048 });
+  const cert = forge.pki.createCertificate();
+  cert.publicKey = keys.publicKey;
+  cert.serialNumber = '03';
+  cert.validity.notBefore = new Date();
+  cert.validity.notAfter = new Date(Date.now() + 365 * 24 * 3600 * 1000);
+  const attrs = [{ name: 'commonName', value: cn }];
+  cert.setSubject(attrs);
+  cert.setIssuer(attrs);
+  cert.sign(keys.privateKey, forge.md.sha256.create());
+  const original = forge.pki.wrapRsaPrivateKey;
+  forge.pki.wrapRsaPrivateKey = () => forge.asn1.fromDer(forge.util.createBuffer(pkcs8.toString('binary')));
+  try {
+    const asn1 = forge.pkcs12.toPkcs12Asn1(keys.privateKey, cert, password, { algorithm: '3des' });
+    return Buffer.from(forge.asn1.toDer(asn1).getBytes(), 'binary');
+  } finally {
+    forge.pki.wrapRsaPrivateKey = original;
+  }
+}

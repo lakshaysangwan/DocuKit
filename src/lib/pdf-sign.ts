@@ -104,6 +104,20 @@ export const UNSUPPORTED_CERTIFICATE_MESSAGE = 'This certificate file could not 
 /** Shown when the file opens but holds no private key or no certificate. */
 export const NO_KEY_MESSAGE = 'This certificate file has no private key and certificate pair to sign with.';
 
+/** Shown when the file's key is an elliptic-curve (EC) key: only RSA signs here. */
+export const EC_CERTIFICATE_MESSAGE = 'This certificate uses an elliptic-curve (EC) key. Only RSA certificates can sign here for now.';
+
+/** The OID of the key algorithm in a PKCS#8 PrivateKeyInfo that forge could not turn into a key. */
+function keyAlgorithmOid(forge: Awaited<ReturnType<typeof getForge>>, asn1: unknown): string | null {
+  try {
+    const info = asn1 as { value: { value: unknown }[] };
+    const algorithm = info.value[1] as { value: { value: unknown }[] };
+    return forge.asn1.derToOid(algorithm.value[0].value as string);
+  } catch {
+    return null;
+  }
+}
+
 /** Extract the private key + certificate from an uploaded PKCS#12 (.p12/.pfx). */
 export async function loadP12(
   buffer: ArrayBuffer,
@@ -135,6 +149,14 @@ export async function loadP12(
   const certBags = p12.getBags({ bagType: forge.pki.oids.certBag });
   const certificate = (certBags[forge.pki.oids.certBag] ?? [])[0]?.cert;
 
+  if (!privateKey && certificate) {
+    // A key bag forge could not read as RSA: say so when it is an EC key (OID 1.2.840.10045.2.1).
+    const bags = [
+      ...(keyBags[forge.pki.oids.pkcs8ShroudedKeyBag] ?? []),
+      ...(p12.getBags({ bagType: forge.pki.oids.keyBag })[forge.pki.oids.keyBag] ?? []),
+    ];
+    if (bags.some((b) => keyAlgorithmOid(forge, b.asn1) === '1.2.840.10045.2.1')) throw new Error(EC_CERTIFICATE_MESSAGE);
+  }
   if (!privateKey || !certificate) throw new Error(NO_KEY_MESSAGE);
   return { privateKey, certificate };
 }
