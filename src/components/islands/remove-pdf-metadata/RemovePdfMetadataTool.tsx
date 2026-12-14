@@ -297,7 +297,7 @@ export default function RemovePdfMetadataTool() {
         </>
       )}
 
-      <DropZone accept={ACCEPT} multiple={false} onFiles={acceptFile} compact compactLabel="Choose another PDF" hint="PDF" />
+      <DropZone lockAware={false} accept={ACCEPT} multiple={false} onFiles={acceptFile} compact compactLabel="Choose another PDF" hint="PDF" />
 
       <p className={note}>
         Your original file is not changed: you get a copy. Copies you already sent keep their metadata. Nothing is uploaded: the
@@ -372,7 +372,7 @@ export default function RemovePdfMetadataTool() {
     <ToolWorkspace
       toolId="remove-pdf-metadata"
       active={!!file}
-      empty={<DropZone accept={ACCEPT} multiple={false} onFiles={acceptFile} hint="PDF to clean" />}
+      empty={<DropZone lockAware={false} accept={ACCEPT} multiple={false} onFiles={acceptFile} hint="PDF to clean" />}
       title="Clean this PDF"
       prompt={prompt}
       promptTone={promptTone}
@@ -386,6 +386,7 @@ export default function RemovePdfMetadataTool() {
             onRemove={removeFile}
             onReplace={acceptFile}
             accept={ACCEPT}
+            lockAware={false}
             disabled={run.phase === 'running'}
           />
         ) : null

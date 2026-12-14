@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { relockOutput } from '@/lib/pdf/locked-pdf';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import DropZone from '@/components/islands/shared/DropZone';
 import NextStep from '@/components/islands/shared/NextStep';
@@ -220,7 +221,7 @@ export default function CompressPdfTool({ initialTargetKb }: CompressPdfToolProp
         if (response.status === 'error') throw new Error(response.message || 'The PDF could not be compressed.');
         if (response.status !== 'success') throw new Error('The PDF could not be compressed.');
         return {
-          file: new File([response.result], outputName, { type: 'application/pdf' }),
+          file: await relockOutput(file, new File([response.result], outputName, { type: 'application/pdf' })),
           stats: response.stats ?? {},
           settings: used,
           targetLabel: label,

@@ -562,7 +562,7 @@ export default function ProtectPdfTool() {
     <ToolWorkspace
       toolId="protect-pdf"
       active={!!file}
-      empty={<DropZone accept={ACCEPT} multiple={false} onFiles={acceptFile} hint="PDF to password-protect" />}
+      empty={<DropZone lockAware={false} accept={ACCEPT} multiple={false} onFiles={acceptFile} hint="PDF to password-protect" />}
       title="Protect this PDF"
       prompt={prompt}
       promptTone={promptTone}
@@ -576,6 +576,7 @@ export default function ProtectPdfTool() {
             onRemove={removeFile}
             onReplace={acceptFile}
             accept={ACCEPT}
+            lockAware={false}
             disabled={run.phase === 'running'}
           />
         ) : null

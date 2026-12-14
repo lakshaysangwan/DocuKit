@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { lockOfInput } from '@/lib/pdf/lock-registry';
+import { relockOutput } from '@/lib/pdf/locked-pdf';
 import { isCoarsePointer, isPhone, PHONE_QUERY } from '@/lib/viewport';
 import { Minus, PenLine, Plus, Redo2, Search, SquarePlus, Trash2, Undo2 } from 'lucide-react';
 import DropZone from '@/components/islands/shared/DropZone';
@@ -499,16 +501,22 @@ export default function RedactPdfTool() {
       }
       if (controller.signal.aborted) return null;
       setProgress(95);
+      // A locked PDF's result is locked again: the file offered is that one, so it is what is fingerprinted.
+      const redacted = await relockOutput(file, new File([bytes], outputName, { type: 'application/pdf' }));
+      const lock = lockOfInput(file);
       let hashes: RedactResult['hashes'] = null;
       try {
-        const [before, after] = await Promise.all([sha256Hex(buffer), sha256Hex(bytes)]);
+        const [before, after] = await Promise.all([
+          sha256Hex(lock ? await lock.original.arrayBuffer() : buffer),
+          sha256Hex(lock ? await redacted.arrayBuffer() : bytes),
+        ]);
         hashes = { before, after };
       } catch {
         // No SubtleCrypto (an insecure context): the panel is left out.
       }
       setProgress(100);
       return {
-        file: new File([bytes], outputName, { type: 'application/pdf' }),
+        file: redacted,
         method,
         hashes,
         markCount: toRedact.length,

@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import { MAX_FILE_SIZE, unsupportedFileMessage } from '../lib/file-utils';
 import { formatBytes } from '../lib/utils';
 import { toast } from 'sonner';
+import { useLockedIntake } from './use-locked-intake';
 
 export type DropZoneState = 'idle' | 'drag-over' | 'accepted' | 'rejected';
 
@@ -11,6 +12,12 @@ interface UseFileDropOptions {
   maxSize?: number;
   multiple?: boolean;
   onFiles: (files: File[]) => void;
+  /**
+   * Ask for the password of a locked PDF here and hand `onFiles` the unlocked
+   * file (see `useLockedIntake`). On by default wherever a PDF is accepted;
+   * Unlock PDF, Protect PDF and the tools with a flow of their own turn it off.
+   */
+  lockAware?: boolean;
 }
 
 export function useFileDrop(options: UseFileDropOptions) {
@@ -20,7 +27,10 @@ export function useFileDrop(options: UseFileDropOptions) {
     maxSize = MAX_FILE_SIZE,
     multiple = true,
     onFiles,
+    lockAware = accept.some((a) => a === 'application/pdf' || a === '.pdf'),
   } = options;
+  const intake = useLockedIntake({ enabled: lockAware, onFiles });
+  const screenFiles = intake.screen;
 
   const [dropState, setDropState] = useState<DropZoneState>('idle');
   const dragCounter = useRef(0);
@@ -84,13 +94,13 @@ export function useFileDrop(options: UseFileDropOptions) {
     const valid = validateFiles(files);
     if (valid.length > 0) {
       setDropState('accepted');
-      onFiles(valid);
+      screenFiles(valid);
       setTimeout(() => setDropState('idle'), 1500);
     } else {
       setDropState('rejected');
       setTimeout(() => setDropState('idle'), 1500);
     }
-  }, [validateFiles, onFiles]);
+  }, [validateFiles, screenFiles]);
 
   const onDragEnter = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -130,5 +140,7 @@ export function useFileDrop(options: UseFileDropOptions) {
     onDrop,
     onInputChange,
     handleFiles,
+    /** The password question for a locked PDF; render it with `PdfPasswordPrompt`. */
+    lock: intake,
   };
 }

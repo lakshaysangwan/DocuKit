@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { hashFor, isCoarsePointer, probeHandoffStorage, putHandoff, sizeCap } from '@/lib/handoff';
 import { suggestionsFor, type Chip } from '@/lib/handoff-suggestions';
+import { lockedResultNote } from '@/lib/pdf/lock-registry';
 import { formatBytes, cn } from '@/lib/utils';
 
 /** A finished result, as the "Next?" row needs it. */
@@ -54,17 +55,19 @@ export default function ContinueRow({ file, fromSlug }: ContinueRowProps) {
   const hasChips = primary.length + more.length > 0;
   const cap = sizeCap(isCoarsePointer());
   const tooBig = file.blob.size > cap;
+  // A result locked again says so, and offers Unlock PDF whatever else it suggests.
+  const lockedNote = lockedResultNote(file.blob);
 
   useEffect(() => {
-    if (!hasChips) return;
+    if (!hasChips && !lockedNote) return;
     let alive = true;
     void probeHandoffStorage().then((ok) => alive && setStorageOk(ok));
     return () => {
       alive = false;
     };
-  }, [hasChips]);
+  }, [hasChips, lockedNote]);
 
-  if (!hasChips || !storageOk) return null;
+  if (!lockedNote && (!hasChips || !storageOk)) return null;
 
   const go = async (event: React.MouseEvent<HTMLAnchorElement>, chip: Chip) => {
     // A new tab, a window or a download keeps the plain link: nothing is carried.
@@ -102,6 +105,37 @@ export default function ContinueRow({ file, fromSlug }: ContinueRowProps) {
       {busy !== chip.slug && <ArrowRight className="size-3.5 text-[var(--color-text-muted)]" aria-hidden="true" />}
     </a>
   );
+
+  if (lockedNote) {
+    // Unlock PDF carries the (still locked) file with the same hand-off as the other buttons.
+    const unlock: Chip = { slug: 'unlock-pdf', label: 'Unlock PDF', href: '/unlock-pdf/' };
+    const others = [...primary, ...more].filter((c) => c.slug !== 'unlock-pdf');
+    return (
+      <section
+        aria-label="What to do next"
+        data-testid="continue-row"
+        className="flex flex-col gap-1.5 border-t border-[var(--color-border)] px-3 py-2 sm:px-4"
+      >
+        <p data-testid="locked-result-note" className="text-xs text-[var(--color-text-secondary)]">
+          {lockedNote}
+        </p>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {!tooBig && storageOk ? (
+            [unlock, ...others].map(link)
+          ) : (
+            <a href={unlock.href} data-testid="continue-chip" data-tool={unlock.slug} className={CHIP}>
+              {unlock.label}
+            </a>
+          )}
+        </div>
+        {failed && (
+          <p role="status" data-testid="continue-note" className="text-xs text-[var(--color-text-secondary)]">
+            We could not carry the file over. Download it, then choose it in the next tool.
+          </p>
+        )}
+      </section>
+    );
+  }
 
   return (
     <section

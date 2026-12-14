@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { relockOutput } from '@/lib/pdf/locked-pdf';
 import { Check, Copy, CopyPlus, Minus, Plus, Redo2, Trash2, Undo2, Unlink } from 'lucide-react';
 import DropZone from '@/components/islands/shared/DropZone';
 import ToolWorkspace from '@/components/islands/workspace/ToolWorkspace';
@@ -720,7 +721,7 @@ export default function SignPdfTool() {
         if (!response) return null;
         if (response.status === 'error') throw new Error(response.message);
         if (response.status !== 'success') throw new Error('The PDF could not be signed.');
-        return new File([response.result], outputName, { type: 'application/pdf' });
+        return await relockOutput(file, new File([response.result], outputName, { type: 'application/pdf' }));
       } finally {
         port1.close();
       }

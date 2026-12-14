@@ -29,6 +29,7 @@ import { useNearViewport } from '@/hooks/use-near-viewport';
 import { usePageThumb } from '@/hooks/use-page-thumb';
 import { usePdfDocument } from '@/hooks/use-pdf-document';
 import { openPdf, PdfPasswordError, type PdfDocHandle } from '@/lib/pdf/doc-handle';
+import { relockMerged } from '@/lib/pdf/locked-pdf';
 import { downloadBlob } from '@/lib/download';
 import { suffixedName } from '@/lib/output-name';
 import {
@@ -497,8 +498,13 @@ export default function MergePdfTool() {
         if (!response) return null;
         if (response.status === 'error') throw new Error(response.message);
         if (response.status !== 'success') throw new Error('The PDFs could not be merged.');
+        // Locked files go in; the merged file is locked again like the first of them.
+        const merged = await relockMerged(
+          sent.map((f) => ({ file: f.file, password: f.unlockedWith ?? f.password.trim() })),
+          new File([response.result], suffixedName(sent[0].file.name, 'merged', 'pdf'), { type: 'application/pdf' }),
+        );
         return {
-          file: new File([response.result], suffixedName(sent[0].file.name, 'merged', 'pdf'), { type: 'application/pdf' }),
+          file: merged,
           files: sent.length,
         };
       } finally {
@@ -739,6 +745,7 @@ export default function MergePdfTool() {
         </DndContext>
         <DropZone
           accept={ACCEPT}
+          lockAware={false}
           multiple
           maxFiles={MAX_FILES}
           onFiles={addFiles}
@@ -798,6 +805,7 @@ export default function MergePdfTool() {
       empty={
         <DropZone
           accept={ACCEPT}
+          lockAware={false}
           multiple
           maxFiles={MAX_FILES}
           onFiles={addFiles}
@@ -816,6 +824,7 @@ export default function MergePdfTool() {
           onAdd={addFiles}
           onRemove={removeAll}
           accept={ACCEPT}
+          lockAware={false}
           extra={unknownPages ? undefined : plural(pages.length, 'page')}
           disabled={busy}
         />

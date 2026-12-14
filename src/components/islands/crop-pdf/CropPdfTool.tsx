@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { relockOutput } from '@/lib/pdf/locked-pdf';
 import DropZone from '@/components/islands/shared/DropZone';
 import ToolWorkspace from '@/components/islands/workspace/ToolWorkspace';
 import ActionBar from '@/components/islands/workspace/ActionBar';
@@ -212,7 +213,7 @@ export default function CropPdfTool() {
         }
       }
       setCompare('after');
-      return new File([bytes], outputName, { type: 'application/pdf' });
+      return relockOutput(file, new File([bytes], outputName, { type: 'application/pdf' }));
     });
   }, [file, doc, disabledReason, margins, targets, mode, run, outputName]);
 

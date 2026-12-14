@@ -898,7 +898,7 @@ export default function DigitalSignatureTool({ initialCertSource = 'generate' }:
       <ToolWorkspace
         toolId="digital-signature-pdf"
         active={!!file}
-        empty={<DropZone accept={ACCEPT} multiple={false} onFiles={acceptFile} hint="The PDF you want to sign" />}
+        empty={<DropZone lockAware={false} accept={ACCEPT} multiple={false} onFiles={acceptFile} hint="The PDF you want to sign" />}
         title="Sign this PDF digitally"
         prompt={prompt}
         promptTone={promptTone}
@@ -912,6 +912,7 @@ export default function DigitalSignatureTool({ initialCertSource = 'generate' }:
               onRemove={removeFile}
               onReplace={acceptFile}
               accept={ACCEPT}
+              lockAware={false}
               disabled={run.phase === 'running'}
             />
           ) : null

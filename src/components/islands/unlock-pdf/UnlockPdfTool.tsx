@@ -370,7 +370,7 @@ export default function UnlockPdfTool() {
     <ToolWorkspace
       toolId="unlock-pdf"
       active={active}
-      empty={<DropZone accept={ACCEPT} multiple={false} onFiles={acceptFile} hint="Password-protected PDF" />}
+      empty={<DropZone lockAware={false} accept={ACCEPT} multiple={false} onFiles={acceptFile} hint="Password-protected PDF" />}
       title="Unlock this PDF"
       prompt={prompt}
       promptTone={promptTone}
@@ -384,6 +384,7 @@ export default function UnlockPdfTool() {
             onRemove={removeFile}
             onReplace={acceptFile}
             accept={ACCEPT}
+            lockAware={false}
             disabled={run.phase === 'running'}
           />
         ) : null

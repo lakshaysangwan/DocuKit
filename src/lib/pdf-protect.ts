@@ -167,3 +167,6 @@ export function decryptFailureMessage(stderr: string): string {
   if (/can't find PDF header|can't find startxref|unable to find trailer|not a PDF/i.test(stderr)) return NOT_A_PDF_MESSAGE;
   return UNLOCK_FAILED_MESSAGE;
 }
+
+/** Said when a processed file could not be locked again like its original; nothing is saved then. */
+export const RELOCK_FAILED_MESSAGE = 'The result could not be locked again like the original, so it was not saved.';

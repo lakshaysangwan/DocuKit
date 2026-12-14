@@ -434,6 +434,23 @@ async function decrypt(
   return result.buffer as ArrayBuffer;
 }
 
+/**
+ * Lock a processed PDF again like the encrypted file it came from (see
+ * `qpdfCopyEncryption`).
+ */
+async function relock(
+  buffer: ArrayBuffer,
+  original: ArrayBuffer,
+  password: string,
+  sendProgress: (pct: number, label?: string) => void
+): Promise<ArrayBuffer> {
+  sendProgress(10, 'Locking the result again…');
+  const { qpdfCopyEncryption } = await import('./qpdf-helper');
+  const result = await qpdfCopyEncryption(new Uint8Array(buffer), new Uint8Array(original), password);
+  sendProgress(100, 'Done');
+  return result.buffer as ArrayBuffer;
+}
+
 async function watermark(
   buffer: ArrayBuffer,
   options: WatermarkOptions,
@@ -625,6 +642,12 @@ self.onmessage = async (e: MessageEvent<WorkerRequest>) => {
 
       case 'decrypt': {
         const result = await decrypt(msg.buffer, msg.password, sendProgress);
+        response = { status: 'success', result, stats: { outputSize: result.byteLength, durationMs: Date.now() - start } };
+        break;
+      }
+
+      case 'relock': {
+        const result = await relock(msg.buffer, msg.original, msg.password, sendProgress);
         response = { status: 'success', result, stats: { outputSize: result.byteLength, durationMs: Date.now() - start } };
         break;
       }

@@ -390,6 +390,7 @@ export default function ViewOnceFilesTool({ initialFiles, initialTtl = DEFAULT_T
         </h3>
         <DropZone
           accept={FILES_ACCEPT}
+          lockAware={false}
           multiple
           compact
           compactLabel="Add images or PDFs"
@@ -544,6 +545,7 @@ export default function ViewOnceFilesTool({ initialFiles, initialTtl = DEFAULT_T
             onAdd={(f) => void addFiles(f)}
             onRemove={removeAll}
             accept={FILES_ACCEPT}
+            lockAware={false}
             disabled={running}
           />
         }

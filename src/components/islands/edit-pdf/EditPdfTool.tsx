@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { relockOutput } from '@/lib/pdf/locked-pdf';
 import {
   ArrowRight,
   Check,
@@ -543,7 +544,7 @@ export default function EditPdfTool() {
       const pdf = await PDFDocument.load(await file.arrayBuffer(), { ignoreEncryption: true });
       await writeEditObjects(pdf, prepared, { mode: saveMode, geometry: (i) => geoms.get(i)! });
       const bytes = await pdf.save();
-      return new File([bytes as BlobPart], outputName, { type: 'application/pdf' });
+      return relockOutput(file, new File([bytes as BlobPart], outputName, { type: 'application/pdf' }));
     });
   }, [doc, file, committed, start, saveMode, outputName]);
 

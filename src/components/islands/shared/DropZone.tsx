@@ -11,6 +11,7 @@ import {
   type HandoffMeta,
 } from '@/lib/handoff';
 import HandoffCard from './HandoffCard';
+import PdfPasswordPrompt from './PdfPasswordPrompt';
 import { cn } from '@/lib/utils';
 
 interface DropZoneProps {
@@ -40,6 +41,11 @@ interface DropZoneProps {
    * for the slim "add more" bar; pass false for a secondary drop target.
    */
   handoff?: boolean;
+  /**
+   * Ask for the password of a locked PDF in place, and give `onFiles` the unlocked
+   * file. On by default when PDFs are accepted; pass false for a tool with a flow of its own.
+   */
+  lockAware?: boolean;
 }
 
 type HandoffState =
@@ -69,18 +75,20 @@ export default function DropZone({
   compactLabel,
   showAccepted = false,
   handoff = true,
+  lockAware,
 }: DropZoneProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   // Marks the island as interactive once React has mounted and wired up the
   // change/drop handlers. Automated tests wait for this before uploading so
   // they don't fire a change event the (not-yet-hydrated) handler would drop.
   const [hydrated, setHydrated] = useState(false);
-  const { dropState: ownState, onDragEnter, onDragLeave, onDragOver, onDrop, onInputChange, handleFiles } = useFileDrop({
+  const { dropState: ownState, onDragEnter, onDragLeave, onDragOver, onDrop, onInputChange, handleFiles, lock } = useFileDrop({
     accept,
     maxFiles,
     maxSize,
     multiple,
     onFiles,
+    lockAware,
   });
 
   // The input is in the static HTML, so a visitor can pick a file before React
@@ -193,6 +201,7 @@ export default function DropZone({
         aria-hidden="true"
         tabIndex={-1}
       />
+      <PdfPasswordPrompt intake={lock} />
       {carried.status === 'failed' && (
         <p role="status" data-testid="handoff-failed" className="text-sm text-[var(--color-text-secondary)]">
           We could not carry the file over. Choose it from your downloads.
@@ -226,7 +235,7 @@ export default function DropZone({
         className,
         // Held back (not unmounted) while a carried-over file is being offered, so the
         // input stays in place and "Start with a different file" brings it straight back.
-        holdBack && 'hidden'
+        (holdBack || !!lock.waiting) && 'hidden'
       )}
       onDragEnter={onDragEnter}
       onDragLeave={onDragLeave}

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { relockOutput } from '@/lib/pdf/locked-pdf';
 import DropZone from '@/components/islands/shared/DropZone';
 import ToolWorkspace from '@/components/islands/workspace/ToolWorkspace';
 import ActionBar from '@/components/islands/workspace/ActionBar';
@@ -175,7 +176,7 @@ export default function PageNumbersTool() {
         if (response.status === 'error') throw new Error(response.message || 'The page numbers could not be added.');
         if (response.status !== 'success') throw new Error('The page numbers could not be added.');
         setCompare('after');
-        return new File([response.result], outputName, { type: 'application/pdf' });
+        return await relockOutput(file, new File([response.result], outputName, { type: 'application/pdf' }));
       } finally {
         port1.close();
       }

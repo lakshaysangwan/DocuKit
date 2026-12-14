@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { relockOutput } from '@/lib/pdf/locked-pdf';
 import DropZone from '@/components/islands/shared/DropZone';
 import MultiFileDownload, { useMultiFileDownload, type MultiFile } from '@/components/islands/shared/MultiFileDownload';
 import ToolWorkspace from '@/components/islands/workspace/ToolWorkspace';
@@ -251,14 +252,15 @@ export default function SplitPdfTool({ initialMode = 'extract' }: { initialMode?
         const buffers =
           response.status === 'success-multi' ? response.results : response.status === 'success' ? [response.result] : null;
         if (!buffers || buffers.length !== plan.length) throw new Error('The PDF could not be split.');
-        return {
-          files: plan.map((o, i) => ({
-            name: o.name,
-            blob: new Blob([buffers[i]], { type: 'application/pdf' }),
-            pages: o.pages,
-            label: `Pages ${describePages(o.pages)}`,
-          })),
-        };
+        const made = plan.map((o, i) => ({
+          name: o.name,
+          blob: new Blob([buffers[i]], { type: 'application/pdf' }),
+          pages: o.pages,
+          label: `Pages ${describePages(o.pages)}`,
+        }));
+        // A locked PDF's parts are locked again, each like the original.
+        for (const part of made) part.blob = await relockOutput(file, part.blob);
+        return { files: made };
       } finally {
         port1.close();
       }

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { relockOutput } from '@/lib/pdf/locked-pdf';
 import { Copy, Redo2, RotateCcw, RotateCw, Undo2 } from 'lucide-react';
 import DropZone from '@/components/islands/shared/DropZone';
 import ToolWorkspace from '@/components/islands/workspace/ToolWorkspace';
@@ -657,7 +658,7 @@ export default function OrganizePagesTool() {
         if (!response) return null;
         if (response.status === 'error') throw new Error(response.message);
         if (response.status !== 'success') throw new Error('Something went wrong. Try again.');
-        return new File([response.result], outName, { type: 'application/pdf' });
+        return await relockOutput(file, new File([response.result], outName, { type: 'application/pdf' }));
       } finally {
         port1.close();
       }

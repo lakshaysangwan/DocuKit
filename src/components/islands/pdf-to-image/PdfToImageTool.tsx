@@ -3,6 +3,7 @@ import type { PDFDocumentProxy } from 'pdfjs-dist';
 import DropZone from '@/components/islands/shared/DropZone';
 import MultiFileDownload, { useMultiFileDownload, type MultiFile } from '@/components/islands/shared/MultiFileDownload';
 import NextStep from '@/components/islands/shared/NextStep';
+import { lockOfInput, UNLOCKED_IMAGES_NOTE } from '@/lib/pdf/lock-registry';
 import ToolWorkspace from '@/components/islands/workspace/ToolWorkspace';
 import ActionBar from '@/components/islands/workspace/ActionBar';
 import WorkspaceFileBar from '@/components/islands/workspace/WorkspaceFileBar';
@@ -643,6 +644,11 @@ export default function PdfToImageTool({ initialFormat = 'png' }: { initialForma
         hidePrimary
         preview
       />
+      {lockOfInput(file) && (
+        <p className={note} data-testid="unlocked-images-note">
+          {UNLOCKED_IMAGES_NOTE}
+        </p>
+      )}
       <p className={note}>Something not right? Make changes takes you back to the pages and the options.</p>
       <NextStep href="/compress-image/" label="Compress Image">
         Exported images large at high DPI? Optimize with

@@ -3,6 +3,7 @@ import { FileText, Files, X } from 'lucide-react';
 import { useFileDrop } from '@/hooks/use-file-drop';
 import { formatBytes, isLargeFile } from '@/lib/utils';
 import SignatureNotice from './SignatureNotice';
+import PdfPasswordPrompt from '../shared/PdfPasswordPrompt';
 
 interface WorkspaceFileBarProps {
   /** The one file the tool works on. Give this or `files`. */
@@ -37,6 +38,8 @@ interface WorkspaceFileBarProps {
    * remove it. On by default; a tool that only reads the file turns it off.
    */
   warnOnSignature?: boolean;
+  /** Ask for the password of a locked PDF in place (on by default when PDFs are accepted). */
+  lockAware?: boolean;
 }
 
 /**
@@ -61,11 +64,13 @@ export default function WorkspaceFileBar({
   accept = [],
   disabled = false,
   warnOnSignature = true,
+  lockAware,
 }: WorkspaceFileBarProps) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const { onInputChange } = useFileDrop({
+  const { onInputChange, lock } = useFileDrop({
     accept,
     multiple: files !== undefined,
+    lockAware,
     onFiles: (chosen) => (files !== undefined ? onAdd?.(chosen) : onReplace?.(chosen)),
   });
   const size = files ? files.reduce((sum, f) => sum + f.size, 0) : (file?.size ?? 0);
@@ -141,6 +146,7 @@ export default function WorkspaceFileBar({
   return (
     <div className="flex min-w-0 flex-col gap-1">
       {warnOnSignature && <SignatureNotice files={[file]} />}
+      <PdfPasswordPrompt intake={lock} />
       <div className="flex min-w-0 items-center gap-2 text-sm">
         <div data-testid="file-info" data-filename={file.name} className="flex min-w-0 items-center gap-2">
           <FileText className="size-4 shrink-0 text-[var(--color-primary)]" aria-hidden="true" />

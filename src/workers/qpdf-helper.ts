@@ -7,6 +7,7 @@ import type { QpdfInstance } from '@neslinesli93/qpdf-wasm';
 import { readEncryptionInfo } from '../lib/pdf-encryption-info';
 import {
   decryptFailureMessage,
+  RELOCK_FAILED_MESSAGE,
   passwordProblem,
   permissionsToFlags,
   permissionsToQpdfArgs,
@@ -182,6 +183,54 @@ export async function qpdfDecrypt(
     return result;
   } finally {
     try { qpdf.FS.unlink('/input.pdf'); } catch { /* ignore */ }
+    try { qpdf.FS.unlink('/output.pdf'); } catch { /* ignore */ }
+  }
+}
+
+/**
+ * Lock a processed file again exactly as its original was locked.
+ *
+ * `--copy-encryption` copies the original's encryption dictionary and key, so
+ * the same open password opens the result, the permissions password is the
+ * same one the original had (even though it is never known here), and the /P
+ * permission bits are identical. `password` is whichever password opened the
+ * original: it is what qpdf needs to recover the key.
+ *
+ * Throws, rather than hand back a file that is not locked like the original.
+ */
+export async function qpdfCopyEncryption(
+  processed: Uint8Array,
+  original: Uint8Array,
+  password: string,
+): Promise<Uint8Array> {
+  const qpdf = await getModule();
+  qpdf.FS.writeFile('/input.pdf', processed);
+  qpdf.FS.writeFile('/original.pdf', original);
+  takeStderr();
+  try {
+    try {
+      qpdf.callMain([
+        '--copy-encryption=/original.pdf',
+        `--encryption-file-password=${password}`,
+        '/input.pdf', '/output.pdf',
+      ]);
+    } catch {
+      /* reported through what was (not) written, below */
+    }
+    let result: Uint8Array;
+    try {
+      result = qpdf.FS.readFile('/output.pdf');
+    } catch {
+      takeStderr();
+      throw new Error(RELOCK_FAILED_MESSAGE);
+    }
+    const before = readEncryptionInfo(original);
+    const after = readEncryptionInfo(result);
+    if (!after.encrypted || after.permissionFlags !== before.permissionFlags) throw new Error(RELOCK_FAILED_MESSAGE);
+    return result;
+  } finally {
+    try { qpdf.FS.unlink('/input.pdf'); } catch { /* ignore */ }
+    try { qpdf.FS.unlink('/original.pdf'); } catch { /* ignore */ }
     try { qpdf.FS.unlink('/output.pdf'); } catch { /* ignore */ }
   }
 }

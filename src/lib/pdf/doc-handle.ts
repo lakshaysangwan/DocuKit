@@ -31,6 +31,7 @@
 import type { PDFDocumentLoadingTask, PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist';
 import type { TextItem } from 'pdfjs-dist/types/src/display/api';
 import { getPdfjs, PDFJS_DOC_ASSETS } from '../pdfjs';
+import { passwordOfLockedOutput } from './lock-registry';
 import { makePageGeometry, type PageGeometry } from './page-geometry';
 import {
   PRIORITY_BACKGROUND,
@@ -288,7 +289,8 @@ export async function openPdf(source: File | ArrayBuffer, opts: OpenPdfOptions =
     loadingTask = lib.getDocument({
       ...PDFJS_DOC_ASSETS,
       data,
-      password: opts.password || undefined,
+      // A result this page locked again opens with the password it was locked with.
+      password: opts.password || passwordOfLockedOutput(source) || undefined,
     });
     const doc = await loadingTask.promise;
     return new Handle(doc, loadingTask, renderScheduler);

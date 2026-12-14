@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { relockOutput } from '@/lib/pdf/locked-pdf';
 import DropZone from '@/components/islands/shared/DropZone';
 import NextStep from '@/components/islands/shared/NextStep';
 import ToolWorkspace from '@/components/islands/workspace/ToolWorkspace';
@@ -469,7 +470,7 @@ export default function WatermarkPdfTool({
         if (response.status === 'error') throw new Error(response.message || 'The watermark could not be added.');
         if (response.status !== 'success') throw new Error('The watermark could not be added.');
         setCompare('after');
-        return new File([response.result], outputName, { type: 'application/pdf' });
+        return await relockOutput(file, new File([response.result], outputName, { type: 'application/pdf' }));
       } finally {
         port1.close();
       }

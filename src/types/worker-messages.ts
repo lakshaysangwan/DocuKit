@@ -305,6 +305,8 @@ export type WorkerRequest =
   | { op: 'sign-visual'; buffer: ArrayBuffer; options: SignVisualOptions; progressPort: MessagePort }
   | { op: 'encrypt'; buffer: ArrayBuffer; options: EncryptOptions; progressPort: MessagePort }
   | { op: 'decrypt'; buffer: ArrayBuffer; password: string; progressPort: MessagePort }
+  /** Lock `buffer` again the way `original` (an encrypted file) is locked; `password` opens `original`. */
+  | { op: 'relock'; buffer: ArrayBuffer; original: ArrayBuffer; password: string; progressPort: MessagePort }
   | { op: 'watermark'; buffer: ArrayBuffer; options: WatermarkOptions; progressPort: MessagePort }
   | { op: 'add-page-numbers'; buffer: ArrayBuffer; options: PageNumberOptions; progressPort: MessagePort }
   | { op: 'crop'; buffer: ArrayBuffer; options: CropOptions; progressPort: MessagePort }
