@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { isCoarsePointer, isPhone } from '@/lib/viewport';
+import { isCoarsePointer, isPhone, PHONE_QUERY } from '@/lib/viewport';
 import { PenLine, Redo2, Trash2, Undo2 } from 'lucide-react';
 import DropZone from '@/components/islands/shared/DropZone';
 import NextStep from '@/components/islands/shared/NextStep';
@@ -25,7 +25,8 @@ import {
   REVERSIBLE_NOTE,
   blockSize,
   blurRadius,
-  coverImage,
+  JPEG_SAVE_QUALITY,
+  outputName,
   type CoverBox,
   type CoverMode,
   type CoveredImage,
@@ -64,13 +65,15 @@ interface Result extends CoveredImage {
   originalSize: number;
 }
 
+const MIME_OF = { jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' } as const;
+
 const plural = (n: number, word: string, many = `${word}s`) => `${n} ${n === 1 ? word : many}`;
 
 function formatNote(format: CoveredImage['format'], mime: string | null): string {
-  if (mime === 'image/heic' || mime === 'image/heif' || mime === 'image/avif') return 'Saved as a JPEG (quality 95).';
+  if (mime === 'image/heic' || mime === 'image/heif' || mime === 'image/avif') return `Saved as a JPEG (quality ${JPEG_SAVE_QUALITY}).`;
   if (format === 'png') return 'Saved as a PNG, the same kind as your original.';
   if (format === 'webp') return 'Saved as a WebP (quality 95), the same kind as your original.';
-  return 'Saved as a JPEG (quality 95), the same kind as your original.';
+  return `Saved as a JPEG (quality ${JPEG_SAVE_QUALITY}), the same kind as your original.`;
 }
 
 const toolbarButton =
@@ -78,7 +81,7 @@ const toolbarButton =
 const barButton =
   'inline-flex h-11 min-w-12 shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg px-1.5 text-[10px] font-medium leading-none text-[var(--color-text-primary)] hover:bg-[var(--color-background)] disabled:cursor-not-allowed disabled:opacity-40 sm:h-9 sm:flex-row sm:gap-1.5 sm:border sm:border-[var(--color-border)] sm:px-2.5 sm:text-xs';
 const chip =
-  'inline-flex h-9 items-center justify-center rounded-lg border px-3 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-40';
+  'inline-flex h-9 pointer-coarse:h-11 items-center justify-center rounded-lg border px-3 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-40';
 
 /** `initialMode` is the cover a task page starts on; the person can still change it. */
 export default function BlackOutImageTool({ initialMode = 'solid' }: { initialMode?: CoverMode } = {}) {
@@ -97,7 +100,7 @@ export default function BlackOutImageTool({ initialMode = 'solid' }: { initialMo
   const [announcement, setAnnouncement] = useState('');
   const [resultUrl, setResultUrl] = useState<string | null>(null);
   const wide = useMediaQuery('(min-width: 1024px)');
-  const phone = useMediaQuery('(max-width: 767px)');
+  const phone = useMediaQuery(PHONE_QUERY);
   const coarse = useMediaQuery('(pointer: coarse)');
   const run = useToolRun<Result>();
   const { invalidate } = run;
@@ -264,19 +267,21 @@ export default function BlackOutImageTool({ initialMode = 'solid' }: { initialMo
     if (!file || loading || blocked || boxes.length === 0) return;
     const list = boxes;
     const source = file;
-    void run.start(async () => {
+    void run.start(async (work) => {
       // Let "Covering…" paint before the picture is decoded.
       await new Promise((resolve) => setTimeout(resolve, 0));
-      let out: CoveredImage;
-      try {
-        out = await coverImage(source, list);
-      } catch (err) {
-        throw new Error(`${source.name} could not be covered${err instanceof Error && err.message ? `: ${err.message}` : '.'}`, { cause: err });
-      }
+      const could = (why: string) => new Error(`${source.name} could not be covered${why ? `: ${why}` : '.'}`);
+      // The picture is decoded, covered and saved in the image worker, so the page stays usable and shows real progress.
+      const buffer = await source.arrayBuffer();
+      const response = await work('image', { op: 'cover-image', buffer, boxes: list, progressPort: undefined as never }, [buffer]);
+      if (!response) return null;
+      if (response.status === 'error') throw could(response.message);
+      const cover = response.status === 'success' ? response.stats?.cover : undefined;
+      if (response.status !== 'success' || !cover) throw could('');
+      const blob = new Blob([response.result], { type: MIME_OF[cover.format] });
       // Read the new file back with the same reader that lists a photo's details.
-      const bytes = new Uint8Array(await out.blob.arrayBuffer());
-      const left = readPhotoMetadata(bytes, out.blob.type).items.length;
-      return { ...out, boxes: list, left, originalSize: source.size };
+      const left = readPhotoMetadata(new Uint8Array(response.result), blob.type).items.length;
+      return { name: outputName(source.name, cover.format), blob, ...cover, boxes: list, left, originalSize: source.size };
     });
   }, [file, loading, blocked, boxes, run]);
 
@@ -514,7 +519,7 @@ export default function BlackOutImageTool({ initialMode = 'solid' }: { initialMo
           onClick={applyToAll}
           disabled={boxes.length === 0}
           data-testid="apply-all"
-          className="inline-flex h-9 items-center justify-center rounded-lg border border-[var(--color-border)] px-3 text-xs font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-background)] disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex h-9 pointer-coarse:h-11 items-center justify-center rounded-lg border border-[var(--color-border)] px-3 text-xs font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-background)] disabled:cursor-not-allowed disabled:opacity-40"
         >
           Use this cover for all boxes
         </button>
@@ -639,6 +644,7 @@ export default function BlackOutImageTool({ initialMode = 'solid' }: { initialMo
           onRun={cover}
           disabledReason={disabledReason}
           hint={`${plural(boxes.length, 'box', 'boxes')} will be covered in a new copy (name-covered); your original is not changed.${weak ? ' Pixelate and blur can sometimes be undone.' : ''}`}
+          progress={run.progress}
           progressLabel={run.progressLabel}
           onCancel={run.cancel}
           download={

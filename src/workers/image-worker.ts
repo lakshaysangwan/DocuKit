@@ -8,6 +8,7 @@
  */
 import type { WorkerRequest, WorkerResponse } from '../types/worker-messages';
 import { compressImage, convertImage, resizeImage } from '../lib/image-ops';
+import { coverBytes } from '../lib/black-out-image';
 
 self.onmessage = async (e: MessageEvent<WorkerRequest>) => {
   const { progressPort, ...msg } = e.data as WorkerRequest & { progressPort: MessagePort };
@@ -23,6 +24,14 @@ self.onmessage = async (e: MessageEvent<WorkerRequest>) => {
         status: 'success',
         result,
         stats: { originalSize: msg.buffer.byteLength, outputSize: result.byteLength, image: stats },
+      };
+      (self as unknown as { postMessage(msg: unknown, transfer: Transferable[]): void }).postMessage(response, [result]);
+    } else if (msg.op === 'cover-image') {
+      const { bytes: result, ...cover } = await coverBytes(msg.buffer, msg.boxes, sendProgress);
+      const response: WorkerResponse = {
+        status: 'success',
+        result,
+        stats: { originalSize: msg.buffer.byteLength, outputSize: result.byteLength, cover },
       };
       (self as unknown as { postMessage(msg: unknown, transfer: Transferable[]): void }).postMessage(response, [result]);
     } else if (msg.op === 'resize-image') {

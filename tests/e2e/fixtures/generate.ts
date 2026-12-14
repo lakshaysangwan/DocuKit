@@ -74,6 +74,10 @@ export const FIXTURE = {
   jpgLarge: path.join(FIXTURES_DIR, 'photo-large.jpg'),
   // The same pixels with a JFIF density of 300 DPI, as a scanner writes it.
   jpgLarge300dpi: path.join(FIXTURES_DIR, 'photo-large-300dpi.jpg'),
+  // A 12-megapixel photo with grain, 4000×3000: unlike photo-large.jpg it cannot be
+  // squeezed under 100 KB by quality alone, as a real phone photo cannot. Seeded, so
+  // it is the same picture on every run.
+  jpgDetailed: path.join(FIXTURES_DIR, 'photo-detailed.jpg'),
   /**
    * A real HEVC-coded HEIC, as an iPhone produces. Committed rather than
    * generated: nothing in the toolchain can encode HEIC (it was made once with
@@ -265,6 +269,37 @@ export async function generateFixtures(): Promise<void> {
       for (let y = 0; y <= h; y += 250) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
       return c;
     };
+    // Grain from a seeded generator (mulberry32): the same picture on every run.
+    const drawDetailed = (w, h) => {
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+      const g = ctx.createLinearGradient(0, 0, w, h);
+      g.addColorStop(0, 'hsl(25,60%,60%)');
+      g.addColorStop(1, 'hsl(210,60%,30%)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+      let s = 0x2f6e2b1;
+      const rnd = () => {
+        s = (s + 0x6d2b79f5) | 0;
+        let t = Math.imul(s ^ (s >>> 15), 1 | s);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+      for (let i = 0; i < 400; i++) {
+        ctx.beginPath();
+        ctx.arc(rnd() * w, rnd() * h, 20 + rnd() * 160, 0, Math.PI * 2);
+        ctx.fillStyle = 'hsla(' + Math.floor(rnd() * 360) + ',70%,55%,0.35)';
+        ctx.fill();
+      }
+      const img = ctx.getImageData(0, 0, w, h);
+      const d = img.data;
+      for (let i = 0; i < d.length; i += 4) {
+        const n = (rnd() - 0.5) * 60;
+        d[i] += n; d[i + 1] += n; d[i + 2] += n;
+      }
+      ctx.putImageData(img, 0, 0);
+      return c;
+    };
     const toB64 = async (c, type, q) => {
       const blob = await new Promise((res) => c.toBlob((b) => res(b), type, q));
       const buf = await blob.arrayBuffer();
@@ -279,9 +314,10 @@ export async function generateFixtures(): Promise<void> {
       png: await toB64(draw(800, 800, 140), 'image/png'),
       webp: await toB64(draw(1000, 700, 300), 'image/webp', 0.9),
       large: await toB64(drawPlain(4000, 3000), 'image/jpeg', 0.85),
+      detailed: await toB64(drawDetailed(4000, 3000), 'image/jpeg', 0.9),
     };
   })()`;
-  const encoded = await page.evaluate(browserScript) as Record<'jpg' | 'jpg2' | 'png' | 'webp' | 'large', string>;
+  const encoded = await page.evaluate(browserScript) as Record<'jpg' | 'jpg2' | 'png' | 'webp' | 'large' | 'detailed', string>;
   const signPhoto = await page.evaluate(signaturePhotoScript()) as string;
   await browser.close();
 
@@ -290,6 +326,7 @@ export async function generateFixtures(): Promise<void> {
   await writeFile(FIXTURE.png, Buffer.from(encoded.png, 'base64'));
   await writeFile(FIXTURE.webp, Buffer.from(encoded.webp, 'base64'));
   await writeFile(FIXTURE.jpgLarge, Buffer.from(encoded.large, 'base64'));
+  await writeFile(FIXTURE.jpgDetailed, Buffer.from(encoded.detailed, 'base64'));
   await writeFile(FIXTURE.jpgLarge300dpi, withJfifDpi(Buffer.from(encoded.large, 'base64'), 300));
   await writeFile(FIXTURE.signPhoto, Buffer.from(signPhoto, 'base64'));
 

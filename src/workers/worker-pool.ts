@@ -90,7 +90,7 @@ const WORKER_URLS: Record<WorkerModule, string> = {
  * `OffscreenCanvas` cannot draw at all, so on those browsers these run inline on
  * the main thread via the same functions the worker would have called.
  */
-const CANVAS_OPS: ReadonlySet<string> = new Set(['compress-image', 'resize-image', 'convert-image', 'compress-pdf']);
+const CANVAS_OPS: ReadonlySet<string> = new Set(['compress-image', 'cover-image', 'resize-image', 'convert-image', 'compress-pdf']);
 
 /**
  * Workers that are let finish an aborted job, and only then ended, instead of
@@ -266,6 +266,15 @@ class WorkerPool {
           status: 'success',
           result: out.buffer,
           stats: { originalSize: message.buffer.byteLength, outputSize: out.buffer.byteLength, image: out.stats },
+        };
+      } else if (message.op === 'cover-image') {
+        const { coverBytes } = await import('../lib/black-out-image');
+        const { bytes, ...cover } = await coverBytes(message.buffer, message.boxes, sendProgress);
+        if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+        return {
+          status: 'success',
+          result: bytes,
+          stats: { originalSize: message.buffer.byteLength, outputSize: bytes.byteLength, cover },
         };
       } else if (message.op === 'resize-image') {
         result = await resizeImage(message.buffer, message.mimeType, message.options, sendProgress);

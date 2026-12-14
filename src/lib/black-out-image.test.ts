@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyBoxes, blockSize, boxToPixels, outputName, saveFormatFor, type CoverBox, type PixelData } from './black-out-image';
+import { dropJpegMetadata, applyBoxes, blockSize, boxToPixels, outputName, saveFormatFor, type CoverBox, type PixelData } from './black-out-image';
 
 /** Black and white stripes of 1 to 3 px: as busy as small text. */
 function textLike(width: number, height: number): PixelData {
@@ -84,5 +84,31 @@ describe('saving', () => {
     expect(saveFormatFor('image/heic')).toBe('jpeg');
     expect(saveFormatFor('image/avif')).toBe('jpeg');
     expect(outputName('IMG 1.HEIC', 'jpeg')).toBe('IMG 1-covered.jpg');
+  });
+});
+
+describe('dropJpegMetadata', () => {
+  const seg = (marker: number, ...body: number[]) => [0xff, marker, 0, body.length + 2, ...body];
+  const SOI = [0xff, 0xd8];
+  const SCAN = [0xff, 0xda, 0, 4, 1, 2, 9, 9, 0xff, 0xd9];
+
+  it('drops colour profiles, EXIF, XMP and comments, and keeps JFIF, tables and the picture byte for byte', () => {
+    const jpeg = new Uint8Array([
+      ...SOI,
+      ...seg(0xe0, 74, 70, 73, 70), // JFIF
+      ...seg(0xe1, 1, 2, 3), // EXIF / XMP
+      ...seg(0xe2, 4, 5), // ICC profile
+      ...seg(0xfe, 6), // comment
+      ...seg(0xdb, 7, 7), // quantisation table
+      ...SCAN,
+    ]);
+    expect([...dropJpegMetadata(jpeg)]).toEqual([...SOI, ...seg(0xe0, 74, 70, 73, 70), ...seg(0xdb, 7, 7), ...SCAN]);
+  });
+
+  it('hands back anything that is not a well-formed JPEG as it was', () => {
+    const notJpeg = new Uint8Array([1, 2, 3, 4, 5]);
+    expect(dropJpegMetadata(notJpeg)).toBe(notJpeg);
+    const cut = new Uint8Array([...SOI, 0xff, 0xe1, 0, 200, 1]);
+    expect(dropJpegMetadata(cut)).toBe(cut);
   });
 });

@@ -1,4 +1,5 @@
 import type { RectNorm } from '@/lib/pdf/page-geometry';
+import { createCanvas2D, canvasToBlob } from './canvas-2d';
 import { bufferToImageData, encodeImageData } from './image-codec';
 import { sniffImageMime } from './compress-image';
 import { suffixedName } from './output-name';
@@ -50,6 +51,12 @@ export const REVERSIBLE_NOTE =
 
 /** Quality of a saved JPEG or WebP. */
 export const SAVE_QUALITY = 95;
+
+/**
+ * JPEG is saved at about 90: a phone's own file is usually near this, so the copy is
+ * not bigger than the photo it came from, which 95 made it.
+ */
+export const JPEG_SAVE_QUALITY = 90;
 
 /** The image formats this tool takes. */
 export const BLACK_OUT_INPUTS = 'JPEG, PNG, WebP, HEIC, AVIF';
@@ -136,17 +143,43 @@ function pixelate(img: PixelData, r: PixelRect, size: number) {
   }
 }
 
-/** One box-blur pass along a line of `n` pixels, reading only inside the line (the edge pixel repeats). */
-function blurLine(src: Float32Array, dst: Float32Array, n: number, radius: number) {
-  const at = (p: number, c: number) => src[Math.min(n - 1, Math.max(0, p)) * 4 + c];
-  const span = radius * 2 + 1;
-  for (let c = 0; c < 4; c++) {
-    let sum = 0;
-    for (let k = -radius; k <= radius; k++) sum += at(k, c);
-    for (let p = 0; p < n; p++) {
-      dst[p * 4 + c] = sum / span;
-      sum += at(p + radius + 1, c) - at(p - radius, c);
+/** The first cell of a line of `n` cells that a window of `radius` either side reaches, clamped to the line (the edge cell repeats). */
+const clampIndex = (p: number, n: number) => (p < 0 ? 0 : p > n - 1 ? n - 1 : p);
+
+/** One box-blur pass along every row of a `w × h` block of RGBA floats, `src` into `dst`. */
+function blurRows(src: Float32Array, dst: Float32Array, w: number, h: number, radius: number) {
+  const scale = 1 / (radius * 2 + 1);
+  for (let y = 0; y < h; y++) {
+    const row = y * w * 4;
+    for (let c = 0; c < 4; c++) {
+      let sum = 0;
+      for (let k = -radius; k <= radius; k++) sum += src[row + clampIndex(k, w) * 4 + c];
+      for (let x = 0; x < w; x++) {
+        dst[row + x * 4 + c] = sum * scale;
+        sum += src[row + clampIndex(x + radius + 1, w) * 4 + c] - src[row + clampIndex(x - radius, w) * 4 + c];
+      }
     }
+  }
+}
+
+/**
+ * One box-blur pass down every column, `src` into `dst`. Whole rows are added and
+ * taken away together, so memory is read in order instead of one column at a time.
+ */
+function blurColumns(src: Float32Array, dst: Float32Array, w: number, h: number, radius: number) {
+  const stride = w * 4;
+  const scale = 1 / (radius * 2 + 1);
+  const sum = new Float32Array(stride);
+  for (let k = -radius; k <= radius; k++) {
+    const from = clampIndex(k, h) * stride;
+    for (let i = 0; i < stride; i++) sum[i] += src[from + i];
+  }
+  for (let y = 0; y < h; y++) {
+    const to = y * stride;
+    for (let i = 0; i < stride; i++) dst[to + i] = sum[i] * scale;
+    const add = clampIndex(y + radius + 1, h) * stride;
+    const drop = clampIndex(y - radius, h) * stride;
+    for (let i = 0; i < stride; i++) sum[i] += src[add + i] - src[drop + i];
   }
 }
 
@@ -156,28 +189,18 @@ function blur(img: PixelData, r: PixelRect, radius: number) {
   const a = new Float32Array(w * h * 4);
   const b = new Float32Array(w * h * 4);
   for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      const from = ((r.y + y) * img.width + r.x + x) * 4;
-      const to = (y * w + x) * 4;
-      for (let c = 0; c < 4; c++) a[to + c] = img.data[from + c];
-    }
+    const from = ((r.y + y) * img.width + r.x) * 4;
+    const to = y * w * 4;
+    for (let i = 0; i < w * 4; i++) a[to + i] = img.data[from + i];
   }
-  const column = new Float32Array(h * 4);
-  const columnOut = new Float32Array(h * 4);
   for (let pass = 0; pass < 3; pass++) {
-    for (let y = 0; y < h; y++) blurLine(a.subarray(y * w * 4, (y + 1) * w * 4), b.subarray(y * w * 4, (y + 1) * w * 4), w, radius);
-    for (let x = 0; x < w; x++) {
-      for (let y = 0; y < h; y++) for (let c = 0; c < 4; c++) column[y * 4 + c] = b[(y * w + x) * 4 + c];
-      blurLine(column, columnOut, h, radius);
-      for (let y = 0; y < h; y++) for (let c = 0; c < 4; c++) a[(y * w + x) * 4 + c] = columnOut[y * 4 + c];
-    }
+    blurRows(a, b, w, h, radius);
+    blurColumns(b, a, w, h, radius);
   }
   for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      const to = ((r.y + y) * img.width + r.x + x) * 4;
-      const from = (y * w + x) * 4;
-      for (let c = 0; c < 4; c++) img.data[to + c] = Math.round(a[from + c]);
-    }
+    const to = ((r.y + y) * img.width + r.x) * 4;
+    const from = y * w * 4;
+    for (let i = 0; i < w * 4; i++) img.data[to + i] = Math.round(a[from + i]);
   }
 }
 
@@ -222,25 +245,108 @@ export interface CoveredImage {
 }
 
 /**
+ * A JPEG without its application segments (APP1 to APP15) and comments: some browsers
+ * write a colour profile or other details into the JPEG they encode, and this tool's
+ * promise is that only pixels are in the new file. APP0 (JFIF), the tables and the
+ * picture are kept, byte for byte. Anything that is not a well-formed JPEG comes back as it was.
+ */
+export function dropJpegMetadata(jpeg: Uint8Array): Uint8Array {
+  if (jpeg.length < 4 || jpeg[0] !== 0xff || jpeg[1] !== 0xd8) return jpeg;
+  const kept: Uint8Array[] = [jpeg.subarray(0, 2)];
+  let at = 2;
+  while (at + 4 <= jpeg.length) {
+    if (jpeg[at] !== 0xff) return jpeg;
+    const marker = jpeg[at + 1];
+    if (marker === 0xff) {
+      at++;
+      continue;
+    }
+    // The picture itself follows the start-of-scan header: keep the rest as it is.
+    if (marker === 0xda) {
+      kept.push(jpeg.subarray(at));
+      break;
+    }
+    const length = (jpeg[at + 2] << 8) | jpeg[at + 3];
+    if (length < 2 || at + 2 + length > jpeg.length) return jpeg;
+    const metadata = (marker >= 0xe1 && marker <= 0xef) || marker === 0xfe;
+    if (!metadata) kept.push(jpeg.subarray(at, at + 2 + length));
+    at += 2 + length;
+  }
+  const out = new Uint8Array(kept.reduce((n, part) => n + part.length, 0));
+  let to = 0;
+  for (const part of kept) {
+    out.set(part, to);
+    to += part.length;
+  }
+  return out;
+}
+
+/**
+ * Encode the pixels as a JPEG with the browser's own encoder, which takes a fraction of
+ * the time the WebAssembly one does on a large photo. Null when the browser would not
+ * make a JPEG (it must say so in the type of what it returns), so the caller can use
+ * the WebAssembly encoder instead.
+ */
+async function nativeJpeg(pixels: ImageData): Promise<ArrayBuffer | null> {
+  try {
+    const { canvas, ctx } = createCanvas2D(pixels.width, pixels.height);
+    ctx.putImageData(pixels, 0, 0);
+    const blob = await canvasToBlob(canvas, 'image/jpeg', JPEG_SAVE_QUALITY / 100);
+    if (blob.type !== 'image/jpeg') return null;
+    const clean = dropJpegMetadata(new Uint8Array(await blob.arrayBuffer()));
+    return clean.buffer.slice(clean.byteOffset, clean.byteOffset + clean.byteLength) as ArrayBuffer;
+  } catch {
+    return null;
+  }
+}
+
+export interface CoveredBytes {
+  bytes: ArrayBuffer;
+  format: SaveFormat;
+  width: number;
+  height: number;
+  /** Boxes that covered at least one pixel. */
+  applied: number;
+}
+
+type Progress = (percent: number, label?: string) => void;
+
+/**
  * Decode the image, cover the boxes, and encode the pixels as a new file.
  * Nothing but pixels is written: no EXIF, GPS, XMP, thumbnail or text.
+ *
+ * Pure bytes in and out, so it runs in the image worker (and inline where a
+ * worker cannot draw). The picture is decoded once, covered in place, and
+ * encoded once.
  */
-export async function coverImage(file: File, boxes: CoverBox[]): Promise<CoveredImage> {
-  const input = new Uint8Array(await file.arrayBuffer());
-  const mime = sniffImageMime(input);
+export async function coverBytes(buffer: ArrayBuffer, boxes: CoverBox[], progress: Progress = () => {}): Promise<CoveredBytes> {
+  const mime = sniffImageMime(new Uint8Array(buffer, 0, Math.min(buffer.byteLength, 64)));
   if (!mime || !BLACK_OUT_TYPES.includes(mime)) throw new Error(`This is not a ${BLACK_OUT_INPUTS} image.`);
   const format = saveFormatFor(mime);
+  progress(5, 'Reading the picture…');
   // A JPEG has no transparency: anything see-through is put on white.
-  const pixels = await bufferToImageData(input.buffer as ArrayBuffer, format === 'jpeg' ? '#ffffff' : undefined);
+  const pixels = await bufferToImageData(buffer, format === 'jpeg' ? '#ffffff' : undefined);
+  progress(30, 'Covering…');
   applyBoxes(pixels, boxes);
   const applied = boxes.filter((b) => boxToPixels(b.rect, pixels.width, pixels.height)).length;
-  const bytes = await encodeImageData(pixels, format, SAVE_QUALITY);
+  progress(60, 'Saving…');
+  const bytes =
+    format === 'jpeg'
+      ? ((await nativeJpeg(pixels)) ?? (await encodeImageData(pixels, 'jpeg', JPEG_SAVE_QUALITY)))
+      : await encodeImageData(pixels, format, SAVE_QUALITY);
+  progress(95, 'Finalizing…');
+  return { bytes, format, width: pixels.width, height: pixels.height, applied };
+}
+
+/** The same, from a file: for the main thread, and for tests. */
+export async function coverImage(file: File, boxes: CoverBox[]): Promise<CoveredImage> {
+  const out = await coverBytes(await file.arrayBuffer(), boxes);
   return {
-    name: outputName(file.name, format),
-    blob: new Blob([bytes], { type: MIME[format] }),
-    format,
-    width: pixels.width,
-    height: pixels.height,
-    applied,
+    name: outputName(file.name, out.format),
+    blob: new Blob([out.bytes], { type: MIME[out.format] }),
+    format: out.format,
+    width: out.width,
+    height: out.height,
+    applied: out.applied,
   };
 }

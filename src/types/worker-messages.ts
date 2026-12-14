@@ -1,4 +1,5 @@
 import type { WatermarkWriteOptions } from '../lib/watermark-write';
+import type { CoverBox } from '../lib/black-out-image';
 import type { PageGeometry } from '../lib/pdf/page-geometry';
 import type { PageNumberPageTarget, PageNumberWriteOptions } from '../lib/page-number-write';
 // ─── Request types (main thread → worker) ───────────────────────────────────
@@ -208,15 +209,22 @@ export type CompressImageOptions = {
   quality?: number;
   /** Target size mode: the most bytes the output may have. */
   targetBytes?: number;
+  /**
+   * Target size mode: when even a fairly low quality does not fit, also make the picture
+   * smaller in pixels until it does. Without it the pixel size is never changed.
+   */
+  shrinkPixels?: boolean;
 };
 
 /** What a Compress Image run actually produced, for the facts shown beside the compare view. */
 export interface CompressImageStats {
   /** MIME type of the bytes returned — the real format, whatever was asked for. */
   mime: string;
-  /** Pixel size of the output (always the input's: nothing is resized). */
+  /** Pixel size of the output (the input's, unless `shrunkFrom` says it was made smaller). */
   width: number;
   height: number;
+  /** Target size mode with `shrinkPixels`: the input's pixel size, when the output had to be made smaller to fit. */
+  shrunkFrom?: { width: number; height: number };
   /** The format that was encoded. With `returnedOriginal` the bytes are not this. */
   encodedFormat: CompressImageFormat;
   /** Quality of that encode; null for PNG (lossless). */
@@ -305,6 +313,7 @@ export type WorkerRequest =
   | { op: 'render-thumbnails'; buffer: ArrayBuffer; pageIndices: number[]; size: number; progressPort: MessagePort }
   | { op: 'extract-text'; buffer: ArrayBuffer; progressPort: MessagePort }
   | { op: 'compress-image'; buffer: ArrayBuffer; options: CompressImageOptions; progressPort: MessagePort }
+  | { op: 'cover-image'; buffer: ArrayBuffer; boxes: CoverBox[]; progressPort: MessagePort }
   | { op: 'resize-image'; buffer: ArrayBuffer; mimeType: string; options: ResizeImageOptions; progressPort: MessagePort }
   | { op: 'convert-image'; buffer: ArrayBuffer; mimeType: string; options: ConvertImageOptions; progressPort: MessagePort }
   | { op: 'crop-rotate-image'; buffer: ArrayBuffer; mimeType: string; options: CropRotateImageOptions; progressPort: MessagePort };
@@ -333,6 +342,8 @@ export interface ProcessingStats {
   image?: CompressImageStats;
   /** convert-image: what was produced. */
   convert?: ConvertImageStats;
+  /** cover-image: what was produced. */
+  cover?: { format: 'jpeg' | 'png' | 'webp'; width: number; height: number; applied: number };
 }
 
 export type WorkerResponse =
