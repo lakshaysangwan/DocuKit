@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { decryptPdf } from '../helpers/encrypted-pdf';
 import { FIXTURE } from '../fixtures/generate';
 import {
   addSingleFileAndWait,
@@ -236,7 +237,10 @@ test.describe('Merge PDF — pages in the merged PDF', () => {
     // Its pages are now ordinary pages: put locked.pdf's page 2 first.
     await dragPage(page, 6, 0);
     await expect.poll(() => gridOrder(page).then((o) => o[0])).toBe('B · page 2');
-    const bytes = await mergeAndDownload(page, 90_000);
+    const locked = await mergeAndDownload(page, 90_000);
+    // The locked file went in, so the merged file is locked again with the same password.
+    expect(locked.toString('latin1')).toContain('/Encrypt');
+    const bytes = await decryptPdf(locked, 'correct horse');
     expect(await filePageOrder(bytes)).toEqual(['3:2', '5:1', '5:2', '5:3', '5:4', '5:5', '3:1', '3:3']);
   });
 
