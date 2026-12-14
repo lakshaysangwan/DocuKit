@@ -12,8 +12,11 @@ import { compressPdf } from '../lib/pdf-compress';
 import { cutProbePage, openProbe, type ProbeDocument } from '../lib/pdf-compress-probe';
 import { layoutImagePage } from '../lib/images-to-pdf-layout';
 import { countUnclosedGraphicsStates } from '../lib/pdf/content-balance';
-import { finishPageSubset, type PlacedPage } from '../lib/pdf/page-subset';
-import { displayedSize } from '../lib/organize-write';
+// Type only: page-subset and organize-write import pdf-lib, so they are loaded with
+// `await import` below. A static import would put pdf-lib inside this entry chunk, and
+// the lazily loaded write modules would then import the entry itself (a second copy of
+// pdf-lib in WebKit, whose PDFName keys no longer match).
+import type { PlacedPage } from '../lib/pdf/page-subset';
 import type {
   WorkerRequest,
   WorkerResponse,
@@ -125,7 +128,11 @@ async function merge(
   options: MergeOptions,
   sendProgress: (pct: number, label?: string) => void
 ): Promise<ArrayBuffer> {
-  const { PDFDocument } = await import('pdf-lib');
+  const [{ PDFDocument }, { finishPageSubset }, { displayedSize }] = await Promise.all([
+    import('pdf-lib'),
+    import('../lib/pdf/page-subset'),
+    import('../lib/organize-write'),
+  ]);
   const parts = mergeParts(buffers.length, options);
   const used = new Set(parts.map((p) => p.file));
 
@@ -189,7 +196,7 @@ async function split(
   options: SplitOptions,
   sendProgress: (pct: number, label?: string) => void
 ): Promise<ArrayBuffer | ArrayBuffer[]> {
-  const { PDFDocument } = await import('pdf-lib');
+  const [{ PDFDocument }, { finishPageSubset }] = await Promise.all([import('pdf-lib'), import('../lib/pdf/page-subset')]);
 
   sendProgress(10, 'Loading document…');
   const src = await PDFDocument.load(toUint8Array(buffer), { ignoreEncryption: true });

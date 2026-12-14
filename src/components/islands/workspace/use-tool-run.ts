@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { useWorker } from '@/hooks/use-worker';
-import { plainFailure } from '@/lib/offline-messages';
+import { isConnectionFailure, plainFailure } from '@/lib/offline-messages';
 
 /**
  * `ready`    waiting for the visitor (the action may be disabled, with a reason).
@@ -70,7 +70,9 @@ export function useToolRun<R>(): ToolRun<R> {
     async (...args) => {
       const response = await runRaw(...args);
       const failure = response === null ? takeFailure() : null;
-      if (failure !== null) throw new Error(failure);
+      // Only a part that could not be fetched is explained here; any other worker
+      // failure stays null so the tool says it in its own words (what, and what to do).
+      if (failure !== null && isConnectionFailure(failure)) throw new Error(failure);
       return response;
     },
     [runRaw, takeFailure],
