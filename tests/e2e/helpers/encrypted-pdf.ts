@@ -35,10 +35,12 @@ export interface EncryptOptions {
   owner: string;
   /** Withhold every permission (the default), or grant them all. */
   allow?: 'nothing' | 'everything';
+  /** qpdf permission options to use instead of `allow` (for a file that grants some things and withholds others). */
+  args?: string[];
 }
 
 /** `source` (a path or bytes) encrypted with AES-256. */
-export async function encryptPdf(source: string | Buffer, { user, owner, allow = 'nothing' }: EncryptOptions): Promise<Buffer> {
+export async function encryptPdf(source: string | Buffer, { user, owner, allow = 'nothing', args }: EncryptOptions): Promise<Buffer> {
   const bytes = typeof source === 'string' ? await readFile(source) : source;
   const q = await getQpdf();
   const yn = allow === 'everything' ? 'y' : 'n';
@@ -49,12 +51,14 @@ export async function encryptPdf(source: string | Buffer, { user, owner, allow =
       ...(user ? [`--user-password=${user}`] : []),
       `--owner-password=${owner}`,
       '--bits=256',
-      `--print=${allow === 'everything' ? 'full' : 'none'}`,
-      `--extract=${yn}`,
-      `--modify-other=${yn}`,
-      `--annotate=${yn}`,
-      `--form=${yn}`,
-      `--assemble=${yn}`,
+      ...(args ?? [
+        `--print=${allow === 'everything' ? 'full' : 'none'}`,
+        `--extract=${yn}`,
+        `--modify-other=${yn}`,
+        `--annotate=${yn}`,
+        `--form=${yn}`,
+        `--assemble=${yn}`,
+      ]),
       '--',
       '/in.pdf',
       '/out.pdf',
@@ -75,4 +79,26 @@ export async function encryptPdf(source: string | Buffer, { user, owner, allow =
 export async function addPdfBuffer(page: Page, slug: string, bytes: Buffer, name = 'locked.pdf') {
   await page.goto(`/${slug}`);
   await uploadBuffer(page, { name, mimeType: 'application/pdf', buffer: bytes });
+}
+
+/** `source` with its encryption removed, opened with `password`. Throws if the password does not open it. */
+export async function decryptPdf(source: Buffer, password: string): Promise<Buffer> {
+  const q = await getQpdf();
+  q.FS.writeFile('/in.pdf', new Uint8Array(source));
+  try {
+    q.callMain([`--password=${password}`, '--decrypt', '/in.pdf', '/out.pdf']);
+    try {
+      return Buffer.from(q.FS.readFile('/out.pdf'));
+    } catch {
+      throw new Error('That password does not open the file');
+    }
+  } finally {
+    for (const path of ['/in.pdf', '/out.pdf']) {
+      try {
+        q.FS.unlink(path);
+      } catch {
+        /* not there */
+      }
+    }
+  }
 }

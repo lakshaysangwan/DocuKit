@@ -20,12 +20,28 @@ import { exifTiff, FIXTURE_XMP, jpegWith, pngWith, webpWith } from './photo-meta
 import { makeMetadataPdf } from './pdf-metadata';
 import { makeCropOffsetPdf, makeMarkerPng, makeMixedPagesPdf, makeRotatedPdf, makeUnbalancedPdf, signaturePhotoScript } from './sign-fixtures';
 import { makeSignedPdf } from './signed-pdf';
+import { encryptPdf } from '../helpers/encrypted-pdf';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 export const FIXTURES_DIR = path.join(DIR, 'files');
 
+/** The passwords of the locked fixtures. Made up for the tests; they open nothing else. */
+export const LOCKED = {
+  open: { user: 'Open-Sesame-4821', owner: 'Hidden-Owner-7390' },
+  both: { user: 'Both-Open-5512', owner: 'Both-Owner-6603' },
+  restrictedOnly: { owner: 'Only-Owner-1184' },
+} as const;
+
 export const FIXTURE = {
   pdf3page: path.join(FIXTURES_DIR, 'doc-3page.pdf'),
+  // Locked copies of doc-3page.pdf (passwords in LOCKED). Locked PDFs in every
+  // PDF tool: each carries restrictions the tool must put back on its result.
+  //   pdfLockedOpen   an open password; printing at low resolution only, no copying or editing.
+  //   pdfLockedBoth   an open password and a separate permissions password; everything withheld.
+  //   pdfRestrictedOnly  no open password at all, only restrictions.
+  pdfLockedOpen: path.join(FIXTURES_DIR, 'doc-3page-locked-open.pdf'),
+  pdfLockedBoth: path.join(FIXTURES_DIR, 'doc-3page-locked-both.pdf'),
+  pdfRestrictedOnly: path.join(FIXTURES_DIR, 'doc-3page-restricted-only.pdf'),
   pdf5page: path.join(FIXTURES_DIR, 'doc-5page.pdf'),
   pdf1page: path.join(FIXTURES_DIR, 'doc-1page.pdf'),
   // Long enough that per-page costs show: thumbnails for it must not re-render
@@ -219,6 +235,13 @@ export async function generateFixtures(): Promise<void> {
 
   // ── PDFs (node) ──────────────────────────────────────────────────────────
   await writeFile(FIXTURE.pdf3page, await makePdf(3));
+  const plain3 = Buffer.from(await makePdf(3));
+  await writeFile(
+    FIXTURE.pdfLockedOpen,
+    await encryptPdf(plain3, { user: LOCKED.open.user, owner: LOCKED.open.owner, args: ['--print=low', '--extract=n', '--modify-other=n', '--annotate=y', '--form=y', '--assemble=n'] }),
+  );
+  await writeFile(FIXTURE.pdfLockedBoth, await encryptPdf(plain3, { user: LOCKED.both.user, owner: LOCKED.both.owner }));
+  await writeFile(FIXTURE.pdfRestrictedOnly, await encryptPdf(plain3, { owner: LOCKED.restrictedOnly.owner }));
   await writeFile(FIXTURE.pdf5page, await makePdf(5));
   await writeFile(FIXTURE.pdf1page, await makePdf(1));
   await writeFile(FIXTURE.pdf48page, await makePdf(48));
