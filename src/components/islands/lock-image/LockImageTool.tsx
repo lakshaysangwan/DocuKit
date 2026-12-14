@@ -8,6 +8,7 @@ import ImageStage from '@/components/islands/workspace/ImageStage';
 import { useToolRun } from '@/components/islands/workspace/use-tool-run';
 import { loadImage, type LoadedImage } from '@/components/islands/workspace/load-image';
 import { useMediaQuery } from '@/hooks/use-media-query';
+import { PHONE_QUERY } from '@/lib/viewport';
 import { downloadBlob } from '@/lib/download';
 import { formatName, sniffImageMime } from '@/lib/compress-image';
 import {
@@ -56,15 +57,19 @@ interface Result {
 
 const px = (w: number, h: number) => `${w} × ${h} px`;
 
+/** A shorter password is let through only when the visitor says they know what that means. */
+export const MIN_PASSWORD_LENGTH = 8;
+
 export default function LockImageTool() {
   const [item, setItem] = useState<Loaded | null>(null);
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [show, setShow] = useState(false);
+  const [allowShort, setAllowShort] = useState(false);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [progress, setProgress] = useState(0);
   const wide = useMediaQuery('(min-width: 1024px)');
-  const phone = useMediaQuery('(max-width: 767px)');
+  const phone = useMediaQuery(PHONE_QUERY);
   const run = useToolRun<Result>();
   const { invalidate } = run;
 
@@ -131,12 +136,14 @@ export default function LockImageTool() {
   const loading = !!item && (!item.sniffed || (!item.info && !item.failed));
   const unusable = !!item && !loading && (item.failed || !item.mime);
   const mismatch = !!password && !!confirm && password !== confirm;
+  const tooShort = !!password && password.length < MIN_PASSWORD_LENGTH;
+  const needsTick = tooShort && !allowShort;
   const running = run.phase === 'running';
   const done = run.phase === 'done' && !!run.result;
   const result = run.result;
 
   const lock = useCallback(() => {
-    if (!item || loading || unusable || !password || password !== confirm || !item.mime) return;
+    if (!item || loading || unusable || !password || password !== confirm || !item.mime || needsTick) return;
     const { file, mime } = item;
     const pw = password;
     void run.start(async () => {
@@ -151,7 +158,7 @@ export default function LockImageTool() {
       setProgress(100);
       return { name: lockedFileName(file.name), blob: new Blob([html], { type: 'text/html' }), mime, imageBytes: file.size };
     });
-  }, [item, loading, unusable, password, confirm, run]);
+  }, [item, loading, unusable, password, confirm, needsTick, run]);
 
   /* ── Stage ────────────────────────────────────────────────────────────── */
 
@@ -249,6 +256,21 @@ export default function LockImageTool() {
             </p>
           )}
         </div>
+        {tooShort && (
+          <label className="flex items-start gap-2 text-sm text-[var(--color-text-primary)]" data-testid="short-password">
+            <input
+              type="checkbox"
+              checked={allowShort}
+              onChange={(e) => change(setAllowShort)(e.target.checked)}
+              data-testid="allow-short-password"
+              className="mt-0.5 size-4 shrink-0 accent-[var(--color-primary)]"
+            />
+            <span>
+              This password is shorter than {MIN_PASSWORD_LENGTH} characters. Anyone with the file can try short passwords
+              very quickly. I understand, and want to use it.
+            </span>
+          </label>
+        )}
         <label className="flex items-center gap-2 text-sm text-[var(--color-text-primary)]">
           <input
             type="checkbox"
@@ -343,6 +365,8 @@ export default function LockImageTool() {
   else if (mismatch) {
     prompt = 'The passwords do not match: type the same password in both fields.';
     promptTone = 'error';
+  } else if (needsTick) {
+    prompt = `Use at least ${MIN_PASSWORD_LENGTH} characters, or tick the box under the password to use a shorter one.`;
   } else prompt = 'Press Lock image to make the locked file.';
 
   const disabledReason = loading
@@ -355,7 +379,9 @@ export default function LockImageTool() {
           ? 'Type the password again to confirm it'
           : mismatch
             ? 'The two passwords do not match'
-            : null;
+            : needsTick
+              ? `Use at least ${MIN_PASSWORD_LENGTH} characters, or tick the box to use a shorter password`
+              : null;
 
   return (
     <ToolWorkspace

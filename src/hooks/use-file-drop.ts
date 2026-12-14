@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { MAX_FILE_SIZE } from '../lib/file-utils';
+import { MAX_FILE_SIZE, unsupportedFileMessage } from '../lib/file-utils';
 import { formatBytes } from '../lib/utils';
 import { toast } from 'sonner';
 
@@ -28,6 +28,8 @@ export function useFileDrop(options: UseFileDropOptions) {
   const validateFiles = useCallback((files: File[]): File[] => {
     const valid: File[] = [];
     const errors: string[] = [];
+    // An image this tool does not take can be turned into one it does with Convert Image.
+    let offerConvert = false;
 
     for (const file of files) {
       // MIME check
@@ -36,7 +38,8 @@ export function useFileDrop(options: UseFileDropOptions) {
         return file.type === a || file.name.toLowerCase().endsWith(a.replace('image/', '.').replace('application/', '.'));
       });
       if (!mimeOk) {
-        errors.push(`"${file.name}" is not a supported file type.`);
+        errors.push(unsupportedFileMessage(file.name, accept));
+        if (file.type.startsWith('image/') && accept.some((a) => a.startsWith('image/'))) offerConvert = true;
         continue;
       }
       // Size check
@@ -52,7 +55,15 @@ export function useFileDrop(options: UseFileDropOptions) {
     }
 
     if (errors.length > 0) {
-      errors.forEach(e => toast.error(e));
+      const onConvert = typeof window !== 'undefined' && window.location.pathname.startsWith('/convert-image');
+      errors.forEach((e) =>
+        toast.error(
+          e,
+          offerConvert && !onConvert
+            ? { action: { label: 'Open Convert Image', onClick: () => window.location.assign('/convert-image/') } }
+            : undefined,
+        ),
+      );
     }
 
     if (!multiple && valid.length > 1) {

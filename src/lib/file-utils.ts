@@ -84,3 +84,33 @@ export async function getClipboardImage(): Promise<File | null> {
   }
   return null;
 }
+
+const ACCEPT_NAME: Record<string, string> = {
+  'application/pdf': 'PDF',
+  'image/jpeg': 'JPEG',
+  'image/png': 'PNG',
+  'image/webp': 'WebP',
+  'image/avif': 'AVIF',
+  'image/heic': 'HEIC',
+  'image/heif': 'HEIC',
+  'image/gif': 'GIF',
+  'image/bmp': 'BMP',
+};
+
+/**
+ * The formats a drop zone takes, in words: ["image/jpeg", "image/png", "image/heif", "image/heic"]
+ * gives "JPEG, PNG, HEIC". Duplicates are listed once; a wildcard gives its group ("image/*" → "images").
+ */
+export function describeAccepted(accept: string[]): string {
+  const names: string[] = [];
+  for (const type of accept) {
+    const name = type.endsWith('/*') ? `${type.slice(0, -2)}s` : (ACCEPT_NAME[type] ?? type.split('/').pop()!.toUpperCase());
+    if (!names.includes(name)) names.push(name);
+  }
+  return names.join(', ');
+}
+
+/** The message for a file a tool does not take: what it is, and what does work. */
+export function unsupportedFileMessage(fileName: string, accept: string[]): string {
+  return `"${fileName}" is not a supported file type. This tool opens ${describeAccepted(accept)}.`;
+}
