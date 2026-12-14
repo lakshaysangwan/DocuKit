@@ -252,13 +252,15 @@ Dropped: workspace step 1c (splitting `pdf-worker.ts`) — it only served parall
 
 ### Now (updated 2026-12-15)
 
-**2026-12-15 (sixth session):** the previous session ended with WF1, F1, F2 and F3 mid-build. WF1 has 4 commits on its branch; F1, F2 and F3 have only uncommitted work in their worktrees (keep it, do not reset). Resume them one at a time in the second slot after WF1.
+**2026-12-15 (sixth session):** WF1, F2, F3, S7, F1 and S8 are **live** (`3b8a7c0`, then `598863b`; see WORKLOG "2026-12-15 — sixth coordinator session"). Branches stack: F4 sits on `598863b`, L3 on F4.
 
 | Task | State |
 |---|---|
-| S7 search snippets | **Building** (task/s7-snippets). Lakshay approved 2026-12-15 after reviewing a 3-month Search Console export: rewrite title + description of page-1 pages with low CTR (view-once-photo-discord pos 4.7 / 2.5%, lock-image 7.9 / 3.3%, whatsapp view-once guide 8.0 / 0%, unsee-alternative 8.4 / 3.2%, password-protect-jpg/png ~6.8 / 0%); shorten the over-160 descriptions (black-out-image, signature-to-transparent-png, remove-pdf-metadata; view-once-image left alone, it has 90% of all clicks); extend the description-length test to TOOLS. Copy-only: light gate |
-| S8 grow the one-time photo cluster | **Queued after S7**: more task pages + guides around one-time / self-destruct photo links (we rank 1–3 there, 25–50% CTR, and Google AI answers cite us as an unsee.cc alternative), cross-linked. "Crawled – currently not indexed" went 37 → 0 by 2026-12-15 on its own, so exam/View-Once page depth is optional |
-| WF1 | **Resumed** 2026-12-15 in slot 2 (finish, test, report) |
+| F4 image-tool fixes | **Built, waiting for its gate** (task/f4-image-fixes, tip `43cc0cb`): size targets also shrink pixels and say so (tick box, on by default on the 100/50 KB pages); Blur/Pixelate/Black Out in the worker (12 MP at 4x throttle: 57/40/44 s → 1–5 s; browser JPEG q90); Compress keeps each image's format; Convert defaults to PNG for JPG and JPG for everything else (coordinator's choice, Lakshay may change it); Lock Image 8+ chars or a tick; unsupported-file message lists formats; 44 px targets, 2-line hint, phone landscape layout; GPS note when Compress returns the original |
+| L3 Locked PDFs in every tool | **Building** (task/l3-locked-pdfs, on F4): inline password, unlock in memory, re-lock with the same password and /P bits, link to Unlock PDF via the handoff |
+| F3b AVIF offline on WebKit | **Queued**: F3 only shows the plain message; find the real failure first, then decide whether to hide AVIF offline |
+| Decisions taken by default (Lakshay may overrule) | Crop refuses margins that leave nothing (spec said clamp); Merge always keeps bookmarks (switch removed); Convert default as above; PNG with a size target saves JPEG |
+| Cleanup waiting on Lakshay | Worktrees `D:/Project/docukit-wt/verify` (junction still inside: rmdir it first) and `verify3` (junction gone, Windows refused the delete): their agents were blocked; Lakshay was given the commands |
 
 **Everything built this session is live** (see WORKLOG from "2026-12-04 — fifth coordinator session"): N5, N2, the CI audit fix, M1 phone scrolling, L1 Lock Image, M3a offline honesty, the big batch (M2, N6, N7, D1, View-Once pages + preview card + sender tip, Persian page, three guides, phone photo-to-PDF pages, Signature to Transparent PNG, brand JSON-LD, Discord + unsee.cc pages, early-typing fix), M3b and V7. CI is green on main; only the main worktree remains; shared `node_modules` synced (`npm ci`, cross-spawn 7.1.2).
 
