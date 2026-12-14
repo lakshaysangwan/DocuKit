@@ -147,15 +147,15 @@ export default function ActionBar({
       className="flex h-full flex-col justify-center gap-1.5 px-3 sm:px-4 lg:gap-2.5"
     >
       {continueRow}
-      {/* Line 1: always the same height, whatever it says. */}
-      <div className="flex h-5 items-center gap-3 text-xs lg:h-9 lg:text-sm">
+      {/* Line 1: always the same height, whatever it says: room for two lines. */}
+      <div className="flex h-9 items-center gap-3 text-xs lg:text-sm">
         {phase === 'ready' && (
           <p
             id={hintId}
             data-testid="action-hint"
             data-disabled-reason={disabled ? 'true' : undefined}
             className={cn(
-              'min-w-0 truncate lg:line-clamp-2 lg:whitespace-normal',
+              'min-w-0 line-clamp-2',
               disabled ? 'font-medium text-[var(--color-text-primary)]' : 'text-[var(--color-text-secondary)]',
             )}
           >
@@ -193,7 +193,7 @@ export default function ActionBar({
           <>
             <p
               data-testid="result-summary"
-              className="min-w-0 flex-1 truncate font-medium text-[var(--color-success)] lg:line-clamp-2 lg:whitespace-normal lg:text-xs"
+              className="min-w-0 flex-1 line-clamp-2 font-medium text-[var(--color-success)] lg:text-xs"
             >
               {summary ?? 'Ready to download'}
             </p>
@@ -211,7 +211,7 @@ export default function ActionBar({
         )}
 
         {phase === 'error' && (
-          <p role="alert" data-testid="action-error" className="min-w-0 truncate font-medium text-[var(--color-error)] lg:line-clamp-2 lg:whitespace-normal">
+          <p role="alert" data-testid="action-error" className="min-w-0 line-clamp-2 font-medium text-[var(--color-error)]">
             {connectionFailure && workspace ? 'Reconnect, then try again.' : error || 'Something went wrong. Try again.'}
           </p>
         )}
@@ -226,7 +226,7 @@ export default function ActionBar({
             aria-expanded={workspace.optionsOpen}
             aria-controls={workspace.optionsId}
             data-testid="options-toggle"
-            className="inline-flex h-11 shrink-0 items-center gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 text-sm font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-background)] md:hidden"
+            className="inline-flex h-11 shrink-0 items-center gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 text-sm font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-background)] roomy:hidden"
           >
             <SlidersHorizontal className="size-4" aria-hidden="true" />
             Options

@@ -11,6 +11,7 @@ import ImageStage from '@/components/islands/workspace/ImageStage';
 import { useToolRun } from '@/components/islands/workspace/use-tool-run';
 import { displayUrlFor, loadImage, type LoadedImage } from '@/components/islands/workspace/load-image';
 import { useMediaQuery } from '@/hooks/use-media-query';
+import { PHONE_QUERY } from '@/lib/viewport';
 import { downloadBlob } from '@/lib/download';
 import { decodeToBitmap } from '@/lib/image-codec';
 import { formatName, sniffImageMime, uniqueNames } from '@/lib/compress-image';
@@ -143,7 +144,7 @@ const px = (w: number, h: number) => `${w} × ${h} px`;
 
 const choice = (on: boolean) =>
   cn(
-    'h-9 rounded-lg border px-3 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40',
+    'h-9 pointer-coarse:h-11 rounded-lg border px-3 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40',
     on
       ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/5 text-[var(--color-primary)]'
       : 'border-[var(--color-border)] text-[var(--color-text-primary)] hover:bg-[var(--color-background)]',
@@ -181,7 +182,7 @@ export default function ResizeImageTool({ presets }: ResizeImageToolProps = {}) 
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [step, setStep] = useState({ index: 0, count: 1 });
   const wide = useMediaQuery('(min-width: 1024px)');
-  const phone = useMediaQuery('(max-width: 767px)');
+  const phone = useMediaQuery(PHONE_QUERY);
   const run = useToolRun<RunResult>();
   const { invalidate } = run;
 

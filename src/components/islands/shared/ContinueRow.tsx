@@ -21,7 +21,7 @@ interface ContinueRowProps {
 }
 
 const CHIP =
-  'inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 text-xs font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-background)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)] pointer-coarse:h-11 pointer-coarse:px-3 pointer-coarse:text-sm';
+  'inline-flex h-8 pointer-coarse:h-11 items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 text-xs font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-background)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)] pointer-coarse:h-11 pointer-coarse:px-3 pointer-coarse:text-sm';
 
 function typeOf(file: ContinueFile): string {
   if (file.blob.type) return file.blob.type;

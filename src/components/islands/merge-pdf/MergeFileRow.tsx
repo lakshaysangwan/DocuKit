@@ -209,7 +209,7 @@ export default function MergeFileRow({
               onFocus={onUnlockIntent}
               disabled={disabled || !password.trim()}
               data-testid="merge-unlock"
-              className="h-9 shrink-0 rounded-lg border border-[var(--color-border)] px-3 text-xs font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-background)] disabled:cursor-not-allowed disabled:opacity-50"
+              className="h-9 pointer-coarse:h-11 shrink-0 rounded-lg border border-[var(--color-border)] px-3 text-xs font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-background)] disabled:cursor-not-allowed disabled:opacity-50"
             >
               Unlock
             </button>

@@ -9,6 +9,7 @@ import { pageCardButtonClass } from '@/components/islands/workspace/PageCard';
 import { useToolRun } from '@/components/islands/workspace/use-tool-run';
 import { useHistory } from '@/hooks/use-history';
 import { useMediaQuery } from '@/hooks/use-media-query';
+import { PHONE_QUERY } from '@/lib/viewport';
 import { useNearViewport } from '@/hooks/use-near-viewport';
 import { usePageThumb } from '@/hooks/use-page-thumb';
 import { usePdfDocument } from '@/hooks/use-pdf-document';
@@ -48,7 +49,7 @@ const NO_PAGES: OrganizePage[] = [];
 const heading = 'text-sm font-semibold text-[var(--color-text-primary)]';
 const note = 'text-xs text-[var(--color-text-secondary)]';
 const controlButton =
-  'inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-sm font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-background)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-11';
+  'inline-flex min-h-9 pointer-coarse:min-h-11 items-center justify-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-sm font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-background)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-11';
 const toolbarButton =
   'inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2 text-xs font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-background)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-40 pointer-coarse:h-11 pointer-coarse:min-w-11 pointer-coarse:justify-center';
 
@@ -138,7 +139,7 @@ export default function OrganizePagesTool() {
 
   const run = useToolRun<File>();
   const { invalidate, start } = run;
-  const phone = useMediaQuery('(max-width: 767px)');
+  const phone = useMediaQuery(PHONE_QUERY);
 
   const { doc, pageCount: total, status: docStatus } = usePdfDocument(file);
   const output = usePdfDocument(run.result);

@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from 'react';
 import { OFFLINE_PART_MESSAGE } from '@/lib/offline-messages';
+import { PHONE_QUERY } from '@/lib/viewport';
 import StepPrompt, { type PromptTone } from './StepPrompt';
 
 /**
@@ -94,7 +95,7 @@ export interface ToolWorkspaceProps {
   onOptionsOpenChange?: (open: boolean) => void;
 }
 
-const PHONE = '(max-width: 767px)';
+const PHONE = PHONE_QUERY;
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex], [contenteditable="true"]';

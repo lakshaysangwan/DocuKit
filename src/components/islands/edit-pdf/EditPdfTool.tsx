@@ -29,6 +29,7 @@ import { useToolRun } from '@/components/islands/workspace/use-tool-run';
 import { usePdfDocument } from '@/hooks/use-pdf-document';
 import { useHistory } from '@/hooks/use-history';
 import { useMediaQuery } from '@/hooks/use-media-query';
+import { PHONE_QUERY } from '@/lib/viewport';
 import type { PageGeometry, RectNorm } from '@/lib/pdf/page-geometry';
 import { moveRect } from '@/lib/workspace/overlay-math';
 import { helveticaWidthEm, isPlainAscii } from '@/lib/sign/date-text';
@@ -121,7 +122,7 @@ const LINE_DIRECTIONS: { value: Direction; label: string }[] = [
 ];
 
 const outlineButton =
-  'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 text-sm font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-background)] disabled:cursor-not-allowed disabled:opacity-40';
+  'inline-flex h-9 pointer-coarse:h-11 items-center justify-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 text-sm font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-background)] disabled:cursor-not-allowed disabled:opacity-40';
 const pressedButton = 'border-[var(--color-primary)] bg-[var(--color-primary)]/10 text-[var(--color-primary)]';
 const toolbarButton =
   'inline-flex h-8 min-w-8 pointer-coarse:h-11 pointer-coarse:min-w-11 items-center justify-center gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2 text-xs font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-background)] disabled:cursor-not-allowed disabled:opacity-40';
@@ -260,7 +261,7 @@ export default function EditPdfTool() {
   const run = useToolRun<File>();
   const output = usePdfDocument(run.result);
   const wide = useMediaQuery('(min-width: 1024px)');
-  const phone = useMediaQuery('(max-width: 767px)');
+  const phone = useMediaQuery(PHONE_QUERY);
   const coarse = useMediaQuery('(pointer: coarse)');
 
   const active = !!file;

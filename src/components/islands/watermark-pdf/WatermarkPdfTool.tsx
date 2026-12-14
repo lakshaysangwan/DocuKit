@@ -11,6 +11,7 @@ import { useToolRun } from '@/components/islands/workspace/use-tool-run';
 import WatermarkPreview from './WatermarkPreview';
 import { usePdfDocument } from '@/hooks/use-pdf-document';
 import { useMediaQuery } from '@/hooks/use-media-query';
+import { PHONE_QUERY } from '@/lib/viewport';
 import { PDF_IMAGE_ACCEPT, prepareImageForPdf, type EmbedMime } from '@/lib/image-for-pdf';
 import { parsePageRange } from '@/lib/pdf-page-range';
 import { notifyPdfLoadError } from '@/lib/notify';
@@ -218,7 +219,7 @@ export default function WatermarkPdfTool({
   const run = useToolRun<File>();
   const output = usePdfDocument(run.result);
   const wide = useMediaQuery('(min-width: 1024px)');
-  const phone = useMediaQuery('(max-width: 767px)');
+  const phone = useMediaQuery(PHONE_QUERY);
   const [optionsOpen, setOptionsOpen] = useState(false);
 
   const active = !!file;
@@ -800,7 +801,7 @@ export default function WatermarkPdfTool({
               type="button"
               data-testid="wm-image-choose"
               onClick={() => imageInput.current?.click()}
-              className="h-9 shrink-0 rounded-lg border border-[var(--color-border)] px-3 text-xs font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-background)]"
+              className="h-9 pointer-coarse:h-11 shrink-0 rounded-lg border border-[var(--color-border)] px-3 text-xs font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-background)]"
             >
               {image ? 'Change image' : 'Choose image'}
             </button>

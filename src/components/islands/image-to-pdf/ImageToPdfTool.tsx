@@ -9,6 +9,7 @@ import PageGrid, { type PageGridSize, type PageGridView } from '@/components/isl
 import OutputPagePreview from '@/components/islands/workspace/OutputPagePreview';
 import { useToolRun } from '@/components/islands/workspace/use-tool-run';
 import { useMediaQuery } from '@/hooks/use-media-query';
+import { PHONE_QUERY } from '@/lib/viewport';
 import { downloadBlob } from '@/lib/download';
 import { renamedWithExtension } from '@/lib/output-name';
 import { toast } from 'sonner';
@@ -142,7 +143,7 @@ export default function ImageToPdfTool() {
   const { invalidate, start } = run;
 
   const wide = useMediaQuery('(min-width: 1024px)');
-  const phone = useMediaQuery('(max-width: 767px)');
+  const phone = useMediaQuery(PHONE_QUERY);
   const coarse = useMediaQuery('(pointer: coarse)');
 
   // Ids still in the list, and the object URLs made for them — both needed from

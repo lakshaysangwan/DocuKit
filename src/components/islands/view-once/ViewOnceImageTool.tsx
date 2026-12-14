@@ -9,6 +9,7 @@ import ImageStage from '@/components/islands/workspace/ImageStage';
 import { useToolRun } from '@/components/islands/workspace/use-tool-run';
 import { loadImage, type LoadedImage } from '@/components/islands/workspace/load-image';
 import { useMediaQuery } from '@/hooks/use-media-query';
+import { PHONE_QUERY } from '@/lib/viewport';
 import { validateFileSize, VIEW_ONCE_MAX_SIZE } from '@/lib/file-utils';
 import { formatName, sniffImageMime } from '@/lib/compress-image';
 import {
@@ -98,7 +99,7 @@ function SingleImageTool({
   const [copyFailed, setCopyFailed] = useState(false);
   const linkRef = useRef<HTMLInputElement>(null);
   const wide = useMediaQuery('(min-width: 1024px)');
-  const phone = useMediaQuery('(max-width: 767px)');
+  const phone = useMediaQuery(PHONE_QUERY);
   const run = useToolRun<Result>();
   const { invalidate } = run;
 

@@ -5,6 +5,8 @@
    default to the `prefers-color-scheme` media query and silently no-op whenever
    the user's manual choice differs from their OS setting. */
 @custom-variant dark (&:where(.dark, .dark *));
+/* The workspace layout that is not the phone one (see PHONE_QUERY in lib/viewport.ts): 768px and up, except a phone on its side. */
+@custom-variant roomy (@media (min-width: 768px) and (not ((pointer: coarse) and (max-height: 500px))));
 
 @theme {
   /* ── Typography ──────────────────────────── */
@@ -339,7 +341,8 @@ html[data-ws="active"] .tool-shell {
   /* The sticky site header is 61px and html has scroll-padding-top: 4.5rem, so a
      frame scrolled to the top starts 72px down; 8px of air is left underneath. */
   --ws-height: calc(100dvh - 5rem);
-  --ws-action-height: 5rem;
+  /* Two lines of hint (2 x 1rem), a 2.75rem button and the gaps. */
+  --ws-action-height: 5.75rem;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -403,7 +406,7 @@ html[data-ws="active"] .tool-shell {
   background: var(--color-surface);
 }
 
-@media (min-width: 768px) {
+@media (min-width: 768px) and (not ((pointer: coarse) and (max-height: 500px))) {
   /* Tablet: stacked, everything on screen at once. The frame is the height of
      the viewport; the controls are always open underneath the document, take
      what they need up to 45% of the viewport and scroll inside themselves; the
@@ -432,7 +435,7 @@ html[data-ws="active"] .tool-shell {
   }
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 1024px) and (not ((pointer: coarse) and (max-height: 500px))) {
   .ws-frame {
     --ws-action-height: 7rem;
     display: grid;
@@ -472,7 +475,7 @@ html[data-ws="active"] .tool-shell {
   }
 }
 
-@media (min-width: 1280px) {
+@media (min-width: 1280px) and (not ((pointer: coarse) and (max-height: 500px))) {
   .ws-frame {
     grid-template-columns: 104px minmax(0, 1fr) 380px;
     grid-template-areas:
@@ -498,6 +501,25 @@ html[data-ws="active"] .tool-shell {
     border-right: 1px solid var(--color-border);
     border-top: 1px solid var(--color-border);
     background: var(--color-background);
+  }
+}
+
+/* A phone held on its side is wide but only about 360px high: it keeps the phone layout
+   (Options in a panel, the action bar pinned), with the document given most of the height. */
+@media (pointer: coarse) and (max-height: 500px) {
+  .ws-stage {
+    flex-basis: 70dvh;
+  }
+}
+
+/* Under a finger every control is at least 44px: sliders, and the label around a tick box
+   (the box itself stays small; the whole line is what is tapped). */
+@media (pointer: coarse) {
+  input[type="range"] {
+    min-height: 2.75rem;
+  }
+  label:has(> input[type="checkbox"], > input[type="radio"]) {
+    min-height: 2.75rem;
   }
 }
 

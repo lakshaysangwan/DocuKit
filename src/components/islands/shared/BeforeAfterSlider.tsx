@@ -105,7 +105,7 @@ export default function BeforeAfterSlider({
         aria-label="Comparison divider"
         className={cn(
           'absolute top-1/2 -translate-x-1/2 -translate-y-1/2',
-          'flex h-9 w-9 cursor-grab items-center justify-center rounded-full',
+          'flex h-9 pointer-coarse:h-11 w-9 pointer-coarse:w-11 cursor-grab items-center justify-center rounded-full',
           'border-2 border-white bg-white shadow-lg',
           'focus-visible:outline-2 focus-visible:outline-[var(--color-primary)]',
           isDragging && 'cursor-grabbing'

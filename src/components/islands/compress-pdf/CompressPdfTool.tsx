@@ -12,6 +12,7 @@ import { useCompressPreview } from './use-compress-preview';
 import { usePdfDocument } from '@/hooks/use-pdf-document';
 import { usePageRender } from '@/hooks/use-page-render';
 import { useMediaQuery } from '@/hooks/use-media-query';
+import { PHONE_QUERY } from '@/lib/viewport';
 import { buildFacts, pageBytesLine } from '@/lib/compress-facts';
 import { comparePage, pagesByImageChange, pagesToCheck } from '@/lib/compress-check';
 import { compressOptionsFor, LEVEL_PRESETS, type CompressLevel, type CompressSettings } from '@/lib/pdf-compress-presets';
@@ -149,7 +150,7 @@ export default function CompressPdfTool({ initialTargetKb }: CompressPdfToolProp
   const run = useToolRun<CompressOutput>();
   const output = usePdfDocument(run.result?.file ?? null);
   const wide = useMediaQuery('(min-width: 1024px)');
-  const phone = useMediaQuery('(max-width: 767px)');
+  const phone = useMediaQuery(PHONE_QUERY);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [displayWidth, setDisplayWidth] = useState(0);
 

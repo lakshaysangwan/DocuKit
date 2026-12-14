@@ -10,6 +10,7 @@ import ImageStage from '@/components/islands/workspace/ImageStage';
 import { useToolRun } from '@/components/islands/workspace/use-tool-run';
 import { loadImage, type LoadedImage } from '@/components/islands/workspace/load-image';
 import { useMediaQuery } from '@/hooks/use-media-query';
+import { PHONE_QUERY } from '@/lib/viewport';
 import { downloadBlob } from '@/lib/download';
 import { formatName, uniqueNames } from '@/lib/compress-image';
 import { CLEAN_INPUTS, CLEAN_TYPES, HEIC_JPEG_QUALITY, cleanPhoto, inspectPhoto, type CleanedPhoto } from '@/lib/clean-photo';
@@ -94,7 +95,7 @@ export default function RemovePhotoLocationTool() {
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [step, setStep] = useState({ index: 0, count: 1 });
   const wide = useMediaQuery('(min-width: 1024px)');
-  const phone = useMediaQuery('(max-width: 767px)');
+  const phone = useMediaQuery(PHONE_QUERY);
   const run = useToolRun<RunResult>();
   const { invalidate } = run;
 

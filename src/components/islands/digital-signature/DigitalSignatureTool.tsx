@@ -12,6 +12,7 @@ import { LockedStage, PASSWORD_INPUT_CLASS, EyeToggle, SECONDARY_BUTTON_CLASS } 
 import { usePdfDocument } from '@/hooks/use-pdf-document';
 import { useHistory } from '@/hooks/use-history';
 import { useMediaQuery } from '@/hooks/use-media-query';
+import { PHONE_QUERY } from '@/lib/viewport';
 import { notifyPdfLoadError } from '@/lib/notify';
 import { downloadBlob, triggerDownload } from '@/lib/download';
 import { suffixedName } from '@/lib/output-name';
@@ -89,7 +90,7 @@ const INPUT =
 const toolbarButton =
   'inline-flex h-8 min-w-8 pointer-coarse:h-11 pointer-coarse:min-w-11 items-center justify-center gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2 text-xs font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-background)] disabled:cursor-not-allowed disabled:opacity-40';
 const barButton =
-  'inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 text-xs font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-background)] disabled:cursor-not-allowed disabled:opacity-40';
+  'inline-flex h-9 pointer-coarse:h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 text-xs font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-background)] disabled:cursor-not-allowed disabled:opacity-40';
 
 const css = (c: readonly number[]) => `rgb(${c.map((v) => Math.round(v * 255)).join(' ')})`;
 
@@ -210,7 +211,7 @@ export default function DigitalSignatureTool({ initialCertSource = 'generate' }:
   const [compare, setCompare] = useState<'after' | 'before'>('after');
 
   const wide = useMediaQuery('(min-width: 1024px)');
-  const phone = useMediaQuery('(max-width: 767px)');
+  const phone = useMediaQuery(PHONE_QUERY);
   const [optionsOpen, setOptionsOpen] = useState(false);
 
   const { invalidate } = run;

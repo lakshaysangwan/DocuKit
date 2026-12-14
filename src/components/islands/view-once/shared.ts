@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 
 export const choice = (on: boolean) =>
   cn(
-    'h-9 rounded-lg border px-3 text-sm font-medium transition-colors',
+    'h-9 pointer-coarse:h-11 rounded-lg border px-3 text-sm font-medium transition-colors',
     on
       ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/5 text-[var(--color-primary)]'
       : 'border-[var(--color-border)] text-[var(--color-text-primary)] hover:bg-[var(--color-background)]',

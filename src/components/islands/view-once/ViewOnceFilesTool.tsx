@@ -8,6 +8,7 @@ import WorkspaceFileBar from '@/components/islands/workspace/WorkspaceFileBar';
 import { useToolRun } from '@/components/islands/workspace/use-tool-run';
 import { loadImage } from '@/components/islands/workspace/load-image';
 import { useMediaQuery } from '@/hooks/use-media-query';
+import { PHONE_QUERY } from '@/lib/viewport';
 import { decodeToBitmap } from '@/lib/image-codec';
 import { canvasToBlob, createCanvas2D } from '@/lib/canvas-2d';
 import { formatName, sniffImageMime } from '@/lib/compress-image';
@@ -114,7 +115,7 @@ export default function ViewOnceFilesTool({ initialFiles, initialTtl = DEFAULT_T
   const [copyFailed, setCopyFailed] = useState(false);
   const linkRef = useRef<HTMLInputElement>(null);
   const wide = useMediaQuery('(min-width: 1024px)');
-  const phone = useMediaQuery('(max-width: 767px)');
+  const phone = useMediaQuery(PHONE_QUERY);
   const run = useToolRun<Result>();
   const { invalidate } = run;
 
@@ -308,7 +309,7 @@ export default function ViewOnceFilesTool({ initialFiles, initialTtl = DEFAULT_T
   /* ── Stage: the list ──────────────────────────────────────────────────── */
 
   const pct = Math.min(100, Math.round((total / BUNDLE_MAX_BYTES) * 100));
-  const icon = 'inline-flex size-8 items-center justify-center rounded-lg border border-[var(--color-border)] text-[var(--color-text-primary)] hover:bg-[var(--color-background)] disabled:opacity-40';
+  const icon = 'inline-flex size-8 pointer-coarse:size-11 items-center justify-center rounded-lg border border-[var(--color-border)] text-[var(--color-text-primary)] hover:bg-[var(--color-background)] disabled:opacity-40';
 
   const stage = (
     <div className="flex h-full min-h-0 flex-col gap-3 overflow-auto p-3 sm:p-4">

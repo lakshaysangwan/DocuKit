@@ -16,6 +16,7 @@ import {
 } from '@/components/islands/protect-pdf/security-ui';
 import { usePdfDocument } from '@/hooks/use-pdf-document';
 import { useMediaQuery } from '@/hooks/use-media-query';
+import { PHONE_QUERY } from '@/lib/viewport';
 import { PdfPasswordError } from '@/lib/pdf/doc-handle';
 import { readEncryptionInfo, type EncryptionInfo } from '@/lib/pdf-encryption-info';
 import { NOT_A_PDF_MESSAGE, WRONG_PASSWORD_MESSAGE } from '@/lib/pdf-protect';
@@ -55,7 +56,7 @@ export default function UnlockPdfTool() {
   const run = useToolRun<File>();
   const output = usePdfDocument(run.result);
   const wide = useMediaQuery('(min-width: 1024px)');
-  const phone = useMediaQuery('(max-width: 767px)');
+  const phone = useMediaQuery(PHONE_QUERY);
   const [optionsOpen, setOptionsOpen] = useState(false);
 
   const active = !!file;

@@ -11,7 +11,7 @@ export default function ThemeToggle() {
   useEffect(() => setMounted(true), []);
 
   if (!mounted) {
-    return <div className="h-9 w-9" aria-hidden="true" />;
+    return <div className="h-9 pointer-coarse:h-11 w-9 pointer-coarse:w-11" aria-hidden="true" />;
   }
 
   const isDark = theme === 'dark' ||
@@ -24,7 +24,7 @@ export default function ThemeToggle() {
       onClick={toggle}
       aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
       className={cn(
-        'flex h-9 w-9 items-center justify-center rounded-lg',
+        'flex h-9 pointer-coarse:h-11 w-9 pointer-coarse:w-11 items-center justify-center rounded-lg',
         'text-[var(--color-text-secondary)] transition-colors duration-150',
         'hover:bg-[var(--color-border)] hover:text-[var(--color-text-primary)]',
         'focus-visible:outline-2 focus-visible:outline-[var(--color-primary)]',

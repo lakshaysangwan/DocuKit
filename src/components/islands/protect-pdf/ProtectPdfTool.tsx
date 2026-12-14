@@ -16,6 +16,7 @@ import {
 } from './security-ui';
 import { usePdfDocument } from '@/hooks/use-pdf-document';
 import { useMediaQuery } from '@/hooks/use-media-query';
+import { PHONE_QUERY } from '@/lib/viewport';
 import { PdfPasswordError } from '@/lib/pdf/doc-handle';
 import { notifyPdfLoadError } from '@/lib/notify';
 import { downloadBlob } from '@/lib/download';
@@ -113,7 +114,7 @@ export default function ProtectPdfTool() {
   const output = usePdfDocument(made?.file ?? null, { password: checkTried });
 
   const wide = useMediaQuery('(min-width: 1024px)');
-  const phone = useMediaQuery('(max-width: 767px)');
+  const phone = useMediaQuery(PHONE_QUERY);
   const [optionsOpen, setOptionsOpen] = useState(false);
 
   const strength = getPasswordStrength(userPassword);

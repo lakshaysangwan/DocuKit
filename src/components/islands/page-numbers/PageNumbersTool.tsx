@@ -9,6 +9,7 @@ import { useToolRun } from '@/components/islands/workspace/use-tool-run';
 import PageNumbersPreview from './PageNumbersPreview';
 import { usePdfDocument } from '@/hooks/use-pdf-document';
 import { useMediaQuery } from '@/hooks/use-media-query';
+import { PHONE_QUERY } from '@/lib/viewport';
 import { notifyPdfLoadError } from '@/lib/notify';
 import { downloadBlob } from '@/lib/download';
 import { suffixedName } from '@/lib/output-name';
@@ -92,7 +93,7 @@ export default function PageNumbersTool() {
   const run = useToolRun<File>();
   const output = usePdfDocument(run.result);
   const wide = useMediaQuery('(min-width: 1024px)');
-  const phone = useMediaQuery('(max-width: 767px)');
+  const phone = useMediaQuery(PHONE_QUERY);
   const [optionsOpen, setOptionsOpen] = useState(false);
 
   const active = !!file;

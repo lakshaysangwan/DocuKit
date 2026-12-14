@@ -7,6 +7,7 @@ import WorkspaceFileBar from '@/components/islands/workspace/WorkspaceFileBar';
 import PageGrid, { type PageGridSize, type PageMark } from '@/components/islands/workspace/PageGrid';
 import { useToolRun } from '@/components/islands/workspace/use-tool-run';
 import { useMediaQuery } from '@/hooks/use-media-query';
+import { PHONE_QUERY } from '@/lib/viewport';
 import { useNearViewport } from '@/hooks/use-near-viewport';
 import { usePageThumb } from '@/hooks/use-page-thumb';
 import { usePdfDocument } from '@/hooks/use-pdf-document';
@@ -110,7 +111,7 @@ export default function SplitPdfTool({ initialMode = 'extract' }: { initialMode?
   const { invalidate, start } = run;
 
   const wide = useMediaQuery('(min-width: 1024px)');
-  const phone = useMediaQuery('(max-width: 767px)');
+  const phone = useMediaQuery(PHONE_QUERY);
 
   const { doc, pageCount: total, status: docStatus } = usePdfDocument(file);
 

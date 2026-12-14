@@ -9,6 +9,7 @@ import { useToolRun } from '@/components/islands/workspace/use-tool-run';
 import CropPreview from './CropPreview';
 import { usePdfDocument } from '@/hooks/use-pdf-document';
 import { useMediaQuery } from '@/hooks/use-media-query';
+import { PHONE_QUERY } from '@/lib/viewport';
 import { notifyPdfLoadError } from '@/lib/notify';
 import { downloadBlob } from '@/lib/download';
 import { suffixedName } from '@/lib/output-name';
@@ -81,7 +82,7 @@ export default function CropPdfTool() {
   const run = useToolRun<File>();
   const output = usePdfDocument(run.result);
   const wide = useMediaQuery('(min-width: 1024px)');
-  const phone = useMediaQuery('(max-width: 767px)');
+  const phone = useMediaQuery(PHONE_QUERY);
   const [optionsOpen, setOptionsOpen] = useState(false);
 
   const active = !!file;
@@ -422,7 +423,7 @@ export default function CropPdfTool() {
             onClick={() => void autoCrop()}
             disabled={!geom || autoBusy}
             data-testid="crop-autocrop"
-            className="h-9 rounded-lg border border-[var(--color-border)] px-3 text-xs font-medium hover:border-[var(--color-primary)] disabled:opacity-50"
+            className="h-9 pointer-coarse:h-11 rounded-lg border border-[var(--color-border)] px-3 text-xs font-medium hover:border-[var(--color-primary)] disabled:opacity-50"
           >
             Auto-crop whitespace
           </button>

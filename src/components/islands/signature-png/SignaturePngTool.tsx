@@ -10,6 +10,7 @@ import { loadImage, type LoadedImage } from '@/components/islands/workspace/load
 import { CHECKERBOARD, useInkExtraction } from '@/components/islands/signature-photo/use-ink-extraction';
 import { InkExtractor, readSignaturePhoto, type SignaturePhoto } from '@/components/islands/sign-pdf/signature-image';
 import { useMediaQuery } from '@/hooks/use-media-query';
+import { PHONE_QUERY } from '@/lib/viewport';
 import { downloadBlob } from '@/lib/download';
 import { canvasToBlob } from '@/lib/canvas-2d';
 import { PDF_IMAGE_ACCEPT } from '@/lib/image-for-pdf';
@@ -46,7 +47,7 @@ export default function SignaturePngTool() {
   const [black, setBlack] = useState(false);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const wide = useMediaQuery('(min-width: 1024px)');
-  const phone = useMediaQuery('(max-width: 767px)');
+  const phone = useMediaQuery(PHONE_QUERY);
   const run = useToolRun<Result>();
   const { invalidate } = run;
   const extractor = useRef<InkExtractor | null>(null);
