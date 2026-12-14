@@ -3,13 +3,13 @@
  *
  * What is removed: the document information dictionary (/Info: Title, Author,
  * Subject, Keywords, Creator, Producer, CreationDate, ModDate and any other
- * entry in it) and the catalog's XMP metadata stream (/Metadata). Both objects
- * are deleted from the file, not just emptied, so their text is not left in the
- * bytes. pdf-lib's own habit of writing Producer and ModDate when it saves is
+ * entry in it), the catalog's XMP metadata stream and every other XMP
+ * stream (/Type /Metadata) on pages, images, fonts and the like, along with the
+ * /Metadata entries that point to them. The objects are deleted from the file,
+ * not just emptied, so their text is not left in the bytes. pdf-lib's own habit of writing Producer and ModDate when it saves is
  * switched off (updateMetadata: false).
  *
- * What is only reported: metadata that sits elsewhere (XMP on a page, an image
- * or a font), embedded files, annotation author names, filled-in form fields,
+ * What is only reported: embedded files, annotation author names, filled-in form fields,
  * JavaScript, and application-private /PieceInfo data. Removing those would
  * change the document's content or behaviour, so they are named and left alone.
  *
@@ -27,7 +27,7 @@ export interface MetaField {
 }
 
 export interface LeftAlone {
-  key: 'page-xmp' | 'attachments' | 'annotation-authors' | 'form-values' | 'signature' | 'javascript' | 'piece-info' | 'file-id';
+  key: 'attachments' | 'annotation-authors' | 'form-values' | 'signature' | 'javascript' | 'piece-info' | 'file-id';
   /** One plain sentence: what it is and how many. */
   text: string;
 }
@@ -39,6 +39,8 @@ export interface PdfMetaReport {
   info: MetaField[];
   /** XMP metadata stream on the catalog. */
   xmp: { bytes: number; details: MetaField[] } | null;
+  /** XMP streams on pages, images and other parts (removed too), with what they say. */
+  otherXmp: { count: number; details: MetaField[] } | null;
   /** Found, and not removed. */
   leftAlone: LeftAlone[];
   pageCount: number;
@@ -148,7 +150,18 @@ function allDicts(lib: PdfLib, context: PDFContext): PDFDict[] {
 }
 
 /** What the file holds that this tool does not remove. */
-function findLeftAlone(lib: PdfLib, context: PDFContext, catalogXmpRef: PDFObject | undefined, hasId: boolean): LeftAlone[] {
+/** Every XMP stream that is not the catalog's, with its object reference. */
+function otherXmpStreams(lib: PdfLib, context: PDFContext, catalogXmpRef: PDFObject | undefined) {
+  const out: { ref: PDFObject; obj: PDFObject }[] = [];
+  for (const [ref, obj] of context.enumerateIndirectObjects()) {
+    const dict = dictOf(lib, obj);
+    const type = dict?.get(lib.PDFName.of('Type'));
+    if (dict && type instanceof lib.PDFName && type.asString() === '/Metadata' && ref !== catalogXmpRef) out.push({ ref, obj });
+  }
+  return out;
+}
+
+function findLeftAlone(lib: PdfLib, context: PDFContext, hasId: boolean): LeftAlone[] {
   const { PDFName, PDFString, PDFHexString } = lib;
   const dicts = allDicts(lib, context);
   const has = (d: PDFDict, key: string) => d.get(PDFName.of(key)) !== undefined;
@@ -157,11 +170,6 @@ function findLeftAlone(lib: PdfLib, context: PDFContext, catalogXmpRef: PDFObjec
     return v instanceof PDFName ? v.asString() : null;
   };
 
-  let otherXmp = 0;
-  for (const [ref, obj] of context.enumerateIndirectObjects()) {
-    const dict = dictOf(lib, obj);
-    if (dict && nameValue(dict, 'Type') === '/Metadata' && ref !== catalogXmpRef) otherXmp++;
-  }
   const attachments = dicts.filter((d) => has(d, 'EF') && (nameValue(d, 'Type') === '/Filespec' || nameValue(d, 'Type') === '/F' || has(d, 'F') || has(d, 'UF'))).length;
   const fileAttachAnnots = dicts.filter((d) => nameValue(d, 'Subtype') === '/FileAttachment').length;
   const authors = new Set<string>();
@@ -183,7 +191,6 @@ function findLeftAlone(lib: PdfLib, context: PDFContext, catalogXmpRef: PDFObjec
   const piece = dicts.filter((d) => has(d, 'PieceInfo')).length;
 
   const out: LeftAlone[] = [];
-  if (otherXmp > 0) out.push({ key: 'page-xmp', text: `${plural(otherXmp, 'more metadata stream')} on pages, images or other parts (not removed).` });
   const files = Math.max(attachments, fileAttachAnnots);
   if (files > 0) out.push({ key: 'attachments', text: `${plural(files, 'embedded file')} (attachments) (not removed).` });
   if (authors.size > 0) {
@@ -210,12 +217,12 @@ export async function loadPdfLib(): Promise<PdfLib> {
 export async function inspectPdfMetadata(bytes: Uint8Array, lib?: PdfLib): Promise<PdfMetaReport> {
   const pdf = lib ?? (await loadPdfLib());
   const { readEncryptionInfo } = await import('./pdf-encryption-info');
-  if (readEncryptionInfo(bytes).encrypted) return { encrypted: true, info: [], xmp: null, leftAlone: [], pageCount: 0 };
+  if (readEncryptionInfo(bytes).encrypted) return { encrypted: true, info: [], xmp: null, otherXmp: null, leftAlone: [], pageCount: 0 };
   let doc;
   try {
     doc = await pdf.PDFDocument.load(bytes, { updateMetadata: false, throwOnInvalidObject: false });
   } catch (err) {
-    if (err instanceof pdf.EncryptedPDFError) return { encrypted: true, info: [], xmp: null, leftAlone: [], pageCount: 0 };
+    if (err instanceof pdf.EncryptedPDFError) return { encrypted: true, info: [], xmp: null, otherXmp: null, leftAlone: [], pageCount: 0 };
     throw err;
   }
   const { context } = doc;
@@ -237,17 +244,30 @@ export async function inspectPdfMetadata(bytes: Uint8Array, lib?: PdfLib): Promi
   const decoded = decodeXmp(pdf, xmpObj);
   const xmp = decoded ? { bytes: decoded.bytes, details: xmpDetails(decoded.xml) } : null;
   const hasId = context.trailerInfo.ID !== undefined;
+  const others = otherXmpStreams(pdf, context, doc.catalog.get(PDFName.of('Metadata')) as PDFObject | undefined);
+  const seen = new Set<string>();
+  const otherDetails: MetaField[] = [];
+  for (const { obj } of others) {
+    for (const d of xmpDetails(decodeXmp(pdf, obj)?.xml ?? '')) {
+      const id = `${d.key}|${d.value}`;
+      if (!seen.has(id) && !xmp?.details.some((x) => x.key === d.key && x.value === d.value)) {
+        seen.add(id);
+        otherDetails.push(d);
+      }
+    }
+  }
 
   return {
     encrypted: false,
     info,
     xmp,
-    leftAlone: findLeftAlone(pdf, context, doc.catalog.get(PDFName.of('Metadata')) as PDFObject | undefined, hasId),
+    otherXmp: others.length ? { count: others.length, details: otherDetails } : null,
+    leftAlone: findLeftAlone(pdf, context, hasId),
     pageCount: doc.getPageCount(),
   };
 }
 
-/** The same file without its /Info dictionary and catalog /Metadata. Pages are copied as they are. */
+/** The same file without its /Info dictionary and any XMP metadata. Pages are copied as they are. */
 export async function removePdfMetadata(bytes: Uint8Array, lib?: PdfLib): Promise<Uint8Array> {
   const pdf = lib ?? (await loadPdfLib());
   const doc = await pdf.PDFDocument.load(bytes, { updateMetadata: false, throwOnInvalidObject: false });
@@ -262,8 +282,16 @@ export async function removePdfMetadata(bytes: Uint8Array, lib?: PdfLib): Promis
   if (metaRef instanceof PDFRef) context.delete(metaRef);
   doc.catalog.delete(PDFName.of('Metadata'));
 
+  // XMP streams on pages, images, fonts and so on: delete each, and the /Metadata entries pointing at it.
+  const doomed = otherXmpStreams(pdf, context, undefined);
+  if (doomed.length > 0) {
+    const key = PDFName.of('Metadata');
+    for (const d of allDicts(pdf, context)) if (d.get(key) !== undefined) d.delete(key);
+    for (const { ref } of doomed) if (ref instanceof PDFRef) context.delete(ref);
+  }
+
   return doc.save({ updateFieldAppearances: false });
 }
 
 /** Whether a report holds anything this tool removes. */
-export const removableCount = (r: PdfMetaReport) => r.info.length + (r.xmp ? 1 : 0);
+export const removableCount = (r: PdfMetaReport) => r.info.length + (r.xmp ? 1 : 0) + (r.otherXmp ? 1 : 0);

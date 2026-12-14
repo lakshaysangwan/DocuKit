@@ -49,6 +49,14 @@ function removable(report: PdfMetaReport): MetaField[] {
     });
     for (const d of report.xmp.details) out.push({ ...d, label: `XMP: ${d.label}` });
   }
+  if (report.otherXmp) {
+    out.push({
+      key: 'xmp-other',
+      label: 'XMP metadata on pages, images and other parts',
+      value: plural(report.otherXmp.count, 'stream'),
+    });
+    for (const d of report.otherXmp.details) out.push({ ...d, key: `other-${d.key}`, label: `XMP on a page or image: ${d.label}` });
+  }
   return out;
 }
 

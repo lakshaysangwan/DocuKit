@@ -38,7 +38,7 @@ test.describe('Remove PDF Metadata', () => {
     await expect(list).toContainText('XMP metadata');
     await expect(list).toContainText(PDF_META_MARKERS.xmpAuthor);
     const left = page.getByTestId('left-alone-list');
-    await expect(left.locator('[data-kind="page-xmp"]')).toContainText('not removed');
+    await expect(list).toContainText('XMP metadata on pages, images and other parts');
     await expect(left.locator('[data-kind="attachments"]')).toContainText('1 embedded file');
     await expect(left.locator('[data-kind="annotation-authors"]')).toContainText(PDF_META_MARKERS.commenter);
     await expect(left.locator('[data-kind="form-values"]')).toContainText('1 form field');
@@ -82,13 +82,15 @@ test.describe('Remove PDF Metadata', () => {
     expect(meta.hasInfo).toBe(false);
     expect(meta.hasCatalogMetadata).toBe(false);
     const text = bytes.toString('latin1');
-    // The attachment, the page-level XMP and the form value are still there: the tool says it leaves them.
-    expect(text).toContain(PDF_META_MARKERS.pageXmp);
+    // The page-level XMP is removed too, so none of the author or title text is left.
+    expect(text).not.toContain(PDF_META_MARKERS.pageXmp);
+    for (const m of ['title', 'author', 'xmpAuthor'] as const) expect(text.includes(PDF_META_MARKERS[m]), m).toBe(false);
+    // The attachment and the form value are still there: the tool says it leaves them.
     expect((await readPdfMetadataArtifacts(bytes)).attachments).toEqual([PDF_META_MARKERS.attachment]);
     expect(await pdfFormFieldNames(bytes)).toContain('employee');
     const notRemoved = page.getByTestId('not-removed-list');
     await expect(notRemoved.locator('[data-kind="attachments"]')).toContainText('not removed');
-    await expect(notRemoved.locator('[data-kind="page-xmp"]')).toContainText('not removed');
+    await expect(notRemoved.locator('[data-kind="page-xmp"]')).toHaveCount(0);
     await expect(notRemoved.locator('[data-kind="annotation-authors"]')).toContainText(PDF_META_MARKERS.commenter);
     await expect(page.getByTestId('verify')).toHaveAttribute('data-left', '0');
   });

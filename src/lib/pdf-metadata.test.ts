@@ -30,7 +30,8 @@ describe('inspectPdfMetadata', () => {
     expect(report.info.find((f) => f.key === 'Company')!.label).toBe('Other field: Company');
     expect(report.xmp!.details.map((d) => d.value)).toEqual(expect.arrayContaining([PDF_META_MARKERS.title, PDF_META_MARKERS.xmpAuthor, PDF_META_MARKERS.xmpTool]));
     const left = report.leftAlone.map((l) => l.key);
-    expect(left).toEqual(expect.arrayContaining(['page-xmp', 'attachments', 'annotation-authors', 'form-values']));
+    expect(left).toEqual(expect.arrayContaining(['attachments', 'annotation-authors', 'form-values']));
+    expect(report.otherXmp!.count).toBe(1);
     expect(report.leftAlone.find((l) => l.key === 'annotation-authors')!.text).toContain(PDF_META_MARKERS.commenter);
     expect(report.pageCount).toBe(2);
   });
@@ -40,7 +41,7 @@ describe('inspectPdfMetadata', () => {
     expect(report.info).toEqual([]);
     expect(report.xmp).toBeNull();
     expect(removableCount(report)).toBe(0);
-    expect(report.leftAlone.map((l) => l.key)).not.toContain('page-xmp');
+    expect(report.otherXmp).toBeNull();
   });
 
   it('finds JavaScript', async () => {
@@ -89,7 +90,20 @@ describe('removePdfMetadata', () => {
     }
     expect(PDF_META_PAGE_TEXT).toHaveLength(2);
     const report = await inspectPdfMetadata(out);
-    expect(report.leftAlone.map((l) => l.key)).toEqual(expect.arrayContaining(['page-xmp', 'attachments', 'annotation-authors', 'form-values']));
+    expect(report.leftAlone.map((l) => l.key)).toEqual(expect.arrayContaining(['attachments', 'annotation-authors', 'form-values']));
+  });
+
+  it('also deletes XMP on pages, so no author or title text is left anywhere in the bytes', async () => {
+    const out = await removePdfMetadata(await makeMetadataPdf());
+    const text = latin1(out);
+    for (const m of ['title', 'author', 'xmpAuthor', 'xmpTool', 'pageXmp'] as const) {
+      expect(text.includes(PDF_META_MARKERS[m]), m).toBe(false);
+    }
+    const doc = await PDFDocument.load(out, { updateMetadata: false });
+    expect(doc.getPages()[0].node.get(PDFName.of('Metadata'))).toBeUndefined();
+    const report = await inspectPdfMetadata(out);
+    expect(report.otherXmp).toBeNull();
+    expect(removableCount(report)).toBe(0);
   });
 
   it('does not add Producer or a modified date when saving a file that had no metadata', async () => {
