@@ -9,6 +9,7 @@ import WorkspaceFileBar from '@/components/islands/workspace/WorkspaceFileBar';
 import ImageStage from '@/components/islands/workspace/ImageStage';
 import { useToolRun } from '@/components/islands/workspace/use-tool-run';
 import { useMediaQuery } from '@/hooks/use-media-query';
+import { PHONE_QUERY } from '@/lib/viewport';
 import { downloadBlob } from '@/lib/download';
 import { OFFLINE_PART_MESSAGE } from '@/lib/offline-messages';
 import { formatBytes, generateId, cn } from '@/lib/utils';
@@ -24,8 +25,12 @@ import {
   savedPercent,
   targetLabel,
   uniqueNames,
+  sameFormatAs,
+  sniffImageMime,
+  TARGET_SHRINK_MIN_QUALITY,
   type ImageFacts,
 } from '@/lib/compress-image';
+import { inspectPhoto } from '@/lib/clean-photo';
 import type { CompressImageFormat, CompressImageOptions, CompressImageStats } from '@/types/worker-messages';
 import { COMPRESS_PREVIEW, useImagePreview } from '@/components/islands/workspace/use-image-preview';
 import { displayUrlFor, loadImage, type LoadedImage } from '@/components/islands/workspace/load-image';
@@ -52,6 +57,8 @@ interface Item {
   id: string;
   file: File;
   info: LoadedImage | null;
+  /** The file's real format, from its first bytes. */
+  mime: string | null;
   failed: boolean;
 }
 
@@ -63,6 +70,8 @@ interface Output {
   stats: CompressImageStats;
   originalBytes: number;
   facts: ImageFacts;
+  /** The original is what came back, and it carries the place the photo was taken. */
+  hasLocation: boolean;
 }
 
 interface RunResult {
@@ -73,7 +82,7 @@ interface RunResult {
 interface CompressImageToolProps {
   /** Start in Target size mode at this many KB — set by the size-specific landing pages. */
   initialTargetKb?: number;
-  /** Pre-selected output format. Upload forms with a size limit usually want a JPG. */
+  /** Pre-selected output format. Without it the output is the input's own format. Upload forms with a size limit usually want a JPG. */
   initialFormat?: CompressImageFormat;
 }
 
@@ -81,7 +90,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 const choice = (on: boolean) =>
   cn(
-    'h-9 rounded-lg border px-3 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40',
+    'h-9 pointer-coarse:h-11 rounded-lg border px-3 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40',
     on
       ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/5 text-[var(--color-primary)]'
       : 'border-[var(--color-border)] text-[var(--color-text-primary)] hover:bg-[var(--color-background)]',
@@ -95,7 +104,7 @@ function FactList({ facts, testId }: { facts: ImageFacts; testId: string }) {
           key={f.key}
           data-testid={`fact-${f.key}`}
           className={cn(
-            (f.key === 'target-missed' || f.key === 'original') && 'font-medium text-[var(--color-text-primary)]',
+            (f.key === 'target-missed' || f.key === 'original' || f.key === 'location' || (f.key === 'pixels' && facts.facts.some((x) => x.text.startsWith('Pixel size made smaller')))) && 'font-medium text-[var(--color-text-primary)]',
           )}
         >
           {f.text}
@@ -105,17 +114,19 @@ function FactList({ facts, testId }: { facts: ImageFacts; testId: string }) {
   );
 }
 
-export default function CompressImageTool({ initialTargetKb, initialFormat = 'webp' }: CompressImageToolProps) {
+export default function CompressImageTool({ initialTargetKb, initialFormat }: CompressImageToolProps) {
   const [items, setItems] = useState<Item[]>([]);
   const [selected, setSelected] = useState(0);
-  const [format, setFormat] = useState<CompressImageFormat>(initialFormat);
+  // Null until the visitor picks one: each image then keeps its own format.
+  const [format, setFormat] = useState<CompressImageFormat | null>(initialFormat ?? null);
+  const [shrinkPixels, setShrinkPixels] = useState(!!initialTargetKb);
   const [mode, setMode] = useState<'quality' | 'target-size'>(initialTargetKb ? 'target-size' : 'quality');
   const [quality, setQuality] = useState(75);
   const [targetKb, setTargetKb] = useState<number>(initialTargetKb ?? 200);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [step, setStep] = useState({ index: 0, count: 1 });
   const wide = useMediaQuery('(min-width: 1024px)');
-  const phone = useMediaQuery('(max-width: 767px)');
+  const phone = useMediaQuery(PHONE_QUERY);
   const run = useToolRun<RunResult>();
   const { invalidate } = run;
 
@@ -125,15 +136,23 @@ export default function CompressImageTool({ initialTargetKb, initialFormat = 'we
   const item = items[index] ?? null;
   const targetBytes = Math.round(targetKb * 1024);
   const targetInvalid = mode === 'target-size' && !(targetBytes >= 1024);
-  const effectiveFormat: CompressImageFormat = mode === 'target-size' && format === 'png' ? 'webp' : format;
-
-  const options = useMemo<CompressImageOptions>(
-    () =>
-      mode === 'target-size'
-        ? { format: effectiveFormat, mode, targetBytes }
-        : { format: effectiveFormat, mode, quality: hasQuality(effectiveFormat) ? quality : undefined },
-    [effectiveFormat, mode, quality, targetBytes],
+  // Until a format is chosen each image keeps its own. PNG has no quality to aim a size with: a target on a PNG saves a JPEG instead.
+  const formatFor = useCallback(
+    (mime: string | null): CompressImageFormat => {
+      const chosen = format ?? sameFormatAs(mime);
+      return mode === 'target-size' && chosen === 'png' ? 'jpeg' : chosen;
+    },
+    [format, mode],
   );
+  const optionsFor = useCallback(
+    (f: CompressImageFormat): CompressImageOptions =>
+      mode === 'target-size'
+        ? { format: f, mode, targetBytes, shrinkPixels }
+        : { format: f, mode, quality: hasQuality(f) ? quality : undefined },
+    [mode, quality, targetBytes, shrinkPixels],
+  );
+  const effectiveFormat = formatFor(item?.mime ?? null);
+  const options = useMemo(() => optionsFor(effectiveFormat), [optionsFor, effectiveFormat]);
 
   /* ── Files ────────────────────────────────────────────────────────────── */
 
@@ -148,6 +167,14 @@ export default function CompressImageTool({ initialTargetKb, initialFormat = 'we
 
   const read = useCallback((added: Item[]) => {
     for (const it of added) {
+      it.file
+        .slice(0, 64)
+        .arrayBuffer()
+        .then((head) => {
+          const mime = sniffImageMime(new Uint8Array(head));
+          setItems((prev) => prev.map((p) => (p.id === it.id ? { ...p, mime } : p)));
+        })
+        .catch(() => {});
       loadImage(it.file).then(
         (info) => {
           urls.current.set(it.id, info.url);
@@ -170,7 +197,7 @@ export default function CompressImageTool({ initialTargetKb, initialFormat = 'we
     (files: File[]) => {
       if (files.length === 0) return;
       invalidate();
-      const added = files.map((file) => ({ id: generateId(), file, info: null, failed: false }));
+      const added = files.map((file) => ({ id: generateId(), file, info: null, mime: null, failed: false }));
       setItems((prev) => {
         if (prev.length === 0) setSelected(0);
         return [...prev, ...added];
@@ -184,7 +211,7 @@ export default function CompressImageTool({ initialTargetKb, initialFormat = 'we
     (files: File[]) => {
       if (files.length === 0) return;
       invalidate();
-      const added = files.map((file) => ({ id: generateId(), file, info: null, failed: false }));
+      const added = files.map((file) => ({ id: generateId(), file, info: null, mime: null, failed: false }));
       setItems((prev) => {
         drop(prev);
         return added;
@@ -242,7 +269,6 @@ export default function CompressImageTool({ initialTargetKb, initialFormat = 'we
 
   const compress = useCallback(() => {
     if (!active || targetInvalid) return;
-    const used = options;
     const list = items;
     void run.start(async (work) => {
       // Let "Compressing…" paint, even when every image's preview can be reused.
@@ -250,6 +276,7 @@ export default function CompressImageTool({ initialTargetKb, initialFormat = 'we
       const outputs: Output[] = [];
       for (const [i, it] of list.entries()) {
         setStep({ index: i, count: list.length });
+        const used = optionsFor(formatFor(it.mime));
         let blob: Blob;
         let stats: CompressImageStats;
         // The preview of this image at these settings is the same pass: reuse its bytes.
@@ -273,6 +300,13 @@ export default function CompressImageTool({ initialTargetKb, initialFormat = 'we
           stats = response.stats.image;
           blob = new Blob([response.result], { type: stats.mime });
         }
+        // A kept original still holds whatever it held: say so when that includes where the photo was taken.
+        const hasLocation = stats.returnedOriginal
+          ? await inspectPhoto(it.file).then(
+              (found) => !!found?.report.items.some((m) => m.kind === 'location'),
+              () => false,
+            )
+          : false;
         outputs.push({
           itemId: it.id,
           name: outputFileName(it.file.name, stats.mime),
@@ -280,7 +314,8 @@ export default function CompressImageTool({ initialTargetKb, initialFormat = 'we
           url: await displayUrlFor(blob),
           stats,
           originalBytes: it.file.size,
-          facts: buildImageFacts(it.file.size, blob.size, stats),
+          facts: buildImageFacts(it.file.size, blob.size, stats, hasLocation),
+          hasLocation,
         });
       }
       const names = uniqueNames(outputs.map((o) => o.name));
@@ -290,7 +325,7 @@ export default function CompressImageTool({ initialTargetKb, initialFormat = 'we
         files: outputs.map((o) => ({ name: o.name, blob: o.blob, width: o.stats.width, height: o.stats.height })),
       };
     });
-  }, [active, targetInvalid, options, items, run, preview]);
+  }, [active, targetInvalid, optionsFor, formatFor, items, run, preview]);
 
   // The outputs' object URLs live as long as the result.
   const result = run.result;
@@ -491,11 +526,29 @@ export default function CompressImageTool({ initialTargetKb, initialFormat = 'we
               onChange={(e) => change(setTargetKb)(e.target.value === '' ? NaN : Number(e.target.value))}
               className="w-32 rounded-lg border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
             />
-            <p className={note}>
-              Tries qualities from {TARGET_MAX_QUALITY} down to {TARGET_MIN_QUALITY} and keeps the highest whose file fits.
-              The pixel size is not changed; if even quality {TARGET_MIN_QUALITY} does not fit, you are told the smallest
-              size it reached.
-            </p>
+            <label className="flex items-start gap-2 text-sm text-[var(--color-text-primary)]">
+              <input
+                type="checkbox"
+                data-testid="shrink-pixels"
+                checked={shrinkPixels}
+                onChange={(e) => change(setShrinkPixels)(e.target.checked)}
+                className="mt-1 size-4 accent-[var(--color-primary)]"
+              />
+              <span>Also make the picture smaller in pixels if needed</span>
+            </label>
+            {shrinkPixels ? (
+              <p className={note}>
+                Tries qualities from {TARGET_MAX_QUALITY} down to {TARGET_SHRINK_MIN_QUALITY} and keeps the highest whose file
+                fits. If even quality {TARGET_SHRINK_MIN_QUALITY} does not fit, the picture is made smaller in pixels until it
+                does, and the result tells you the new size.
+              </p>
+            ) : (
+              <p className={note}>
+                Tries qualities from {TARGET_MAX_QUALITY} down to {TARGET_MIN_QUALITY} and keeps the highest whose file fits.
+                The pixel size is not changed; if even quality {TARGET_MIN_QUALITY} does not fit, you are told the smallest
+                size it reached.
+              </p>
+            )}
           </div>
         )}
       </section>
@@ -544,7 +597,7 @@ export default function CompressImageTool({ initialTargetKb, initialFormat = 'we
         </section>
       )}
 
-      <DropZone accept={ACCEPTED} multiple onFiles={addFiles} compact compactLabel="Add images" hint="JPEG, PNG, WebP, AVIF, HEIC" />
+      <DropZone accept={ACCEPTED} multiple onFiles={addFiles} compact compactLabel="Add images" hint="JPEG, PNG, WebP, AVIF, HEIC, GIF, BMP" />
 
       <p className={note}>
         Compressing re-encodes the image from its pixels, so EXIF and other metadata (camera, location, date) are not
@@ -608,6 +661,12 @@ export default function CompressImageTool({ initialTargetKb, initialFormat = 'we
           </section>
         )}
 
+        {result.outputs.some((o) => o.hasLocation) && (
+          <NextStep href="/remove-photo-location/" label="Remove Photo Location">
+            {batch ? 'A kept original still has its location.' : 'Your original still has its location.'} Take it out with
+          </NextStep>
+        )}
+
         {missed ? (
           <NextStep href="/resize-image/" label="Resize Image">
             Still too large? Make it smaller in pixels with
@@ -665,7 +724,7 @@ export default function CompressImageTool({ initialTargetKb, initialFormat = 'we
 
   const hint =
     mode === 'target-size'
-      ? `Finds the highest ${formatLabel(effectiveFormat)} quality that fits under ${targetInvalid ? 'the size you enter' : targetLabel(targetBytes)}.`
+      ? `Finds the highest ${formatLabel(effectiveFormat)} quality that fits under ${targetInvalid ? 'the size you enter' : targetLabel(targetBytes)}${shrinkPixels ? ', making the picture smaller in pixels only if it has to' : ''}.`
       : effectiveFormat === 'png'
         ? 'Saves a lossless PNG at the same pixel size, or keeps your original if that is smaller.'
         : `Saves ${formatLabel(effectiveFormat)} at quality ${quality}, same pixel size — or keeps your original if that is smaller.`;
@@ -707,7 +766,7 @@ export default function CompressImageTool({ initialTargetKb, initialFormat = 'we
     <ToolWorkspace
       toolId="compress-image"
       active={active}
-      empty={<DropZone accept={ACCEPTED} multiple onFiles={addFiles} hint="JPEG, PNG, WebP, AVIF, HEIC · single or batch" />}
+      empty={<DropZone accept={ACCEPTED} multiple onFiles={addFiles} hint="JPEG, PNG, WebP, AVIF, HEIC, GIF, BMP · single or batch" />}
       title={batch ? 'Compress these images' : 'Compress this image'}
       prompt={prompt}
       promptTone={promptTone}

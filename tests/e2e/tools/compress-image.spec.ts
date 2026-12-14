@@ -27,7 +27,7 @@ test.describe('Compress Image', () => {
     // Uploaded image preview is visibly rendered.
     await expectImageRendered(page.locator('#main-content img').first());
 
-    // Default: WebP format, By quality mode.
+    // Default: the input's own format (JPEG), By quality mode.
     await page.getByTestId('tool-action').click();
     await expect(page.getByTestId('download-button')).toBeVisible({ timeout: 30_000 });
 
@@ -36,9 +36,9 @@ test.describe('Compress Image', () => {
     await expectImageRendered(page.getByTestId('compare-after'));
 
     const { bytes, name } = await expectDownload(page, () => page.getByTestId('download-button').click());
-    // The default output is WebP.
-    assertImage(bytes, 'webp');
-    expect(name).toMatch(/-compressed\.webp$/);
+    // A JPG stays a JPG: no WebP unless it is asked for.
+    assertImage(bytes, 'jpeg');
+    expect(name).toMatch(/-compressed\.jpg$/);
   });
 
   test('explicit JPEG output with a quality slider', async ({ page }) => {
@@ -60,7 +60,9 @@ test.describe('Compress Image', () => {
     await page.getByTestId('tool-action').click();
     await expect(page.getByTestId('download-button')).toBeVisible({ timeout: 45_000 });
     const files = await expectDownloads(page, () => page.getByTestId('download-button').click(), 2);
-    for (const f of files) assertImage(f.bytes, 'webp');
+    // Each keeps its own format.
+    expect(files.map((f) => f.name).sort()).toEqual(['graphic-compressed.png', 'photo-compressed.jpg']);
+    for (const f of files) assertImage(f.bytes, f.name.endsWith('.png') ? 'png' : 'jpeg');
     const { bytes, name } = await expectDownload(page, () => page.getByTestId('download-zip').click());
     assertZip(bytes);
     expect(name).toMatch(/compressed-images\.zip$/);

@@ -12,8 +12,9 @@ import { CONVERT_PREVIEW, useImagePreview } from '@/components/islands/workspace
 import { OFFLINE_PART_MESSAGE } from '@/lib/offline-messages';
 import { displayUrlFor, loadImage, type LoadedImage } from '@/components/islands/workspace/load-image';
 import { useMediaQuery } from '@/hooks/use-media-query';
+import { PHONE_QUERY } from '@/lib/viewport';
 import { downloadBlob } from '@/lib/download';
-import { canPreviewLive, formatName, hasQuality, sniffImageMime, uniqueNames } from '@/lib/compress-image';
+import { canPreviewLive, formatName, hasQuality, sameFormatAs, sniffImageMime, uniqueNames } from '@/lib/compress-image';
 import {
   CONVERT_FORMATS,
   CONVERT_LABEL,
@@ -86,7 +87,7 @@ const px = (w: number, h: number) => `${w} × ${h} px`;
 
 const choice = (on: boolean) =>
   cn(
-    'h-9 rounded-lg border px-3 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40',
+    'h-9 pointer-coarse:h-11 rounded-lg border px-3 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40',
     on
       ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/5 text-[var(--color-primary)]'
       : 'border-[var(--color-border)] text-[var(--color-text-primary)] hover:bg-[var(--color-background)]',
@@ -108,15 +109,16 @@ function FactList({ facts, testId }: { facts: ConvertFacts; testId: string }) {
   );
 }
 
-export default function ConvertImageTool({ initialFormat = 'webp' }: ConvertImageToolProps) {
+export default function ConvertImageTool({ initialFormat }: ConvertImageToolProps) {
   const [items, setItems] = useState<Item[]>([]);
   const [selected, setSelected] = useState(0);
-  const [format, setFormat] = useState<ConvertFormat>(initialFormat);
+  // Null until the visitor picks one: the output then keeps the first image's format.
+  const [chosenFormat, setFormat] = useState<ConvertFormat | null>(initialFormat ?? null);
   const [quality, setQuality] = useState(DEFAULT_QUALITY);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [step, setStep] = useState({ index: 0, count: 1 });
   const wide = useMediaQuery('(min-width: 1024px)');
-  const phone = useMediaQuery('(max-width: 767px)');
+  const phone = useMediaQuery(PHONE_QUERY);
   const run = useToolRun<RunResult>();
   const { invalidate } = run;
 
@@ -124,6 +126,7 @@ export default function ConvertImageTool({ initialFormat = 'webp' }: ConvertImag
   const batch = items.length > 1;
   const index = Math.min(selected, Math.max(0, items.length - 1));
   const item = items[index] ?? null;
+  const format: ConvertFormat = chosenFormat ?? sameFormatAs(items[0]?.mime ?? null);
   const label = CONVERT_LABEL[format];
   const lossy = hasQuality(format);
 
@@ -390,7 +393,7 @@ export default function ConvertImageTool({ initialFormat = 'webp' }: ConvertImag
               onClick={preview.request}
               disabled={preview.status === 'working' || preview.current}
               data-testid="preview-convert"
-              className="inline-flex h-9 shrink-0 items-center rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-background)] disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-9 pointer-coarse:h-11 shrink-0 items-center rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-background)] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {preview.status === 'working' ? 'Making preview…' : 'Preview'}
             </button>

@@ -29,7 +29,12 @@ import {
   mimeForFormat,
   searchTargetQuality,
   sniffImageMime,
+  MAX_SHRINK_STEPS,
+  MIN_SHRINK_SIDE,
+  nextShrinkFactor,
+  TARGET_MAX_QUALITY,
   TARGET_MIN_QUALITY,
+  TARGET_SHRINK_MIN_QUALITY,
 } from './compress-image';
 import { BACKGROUND_CSS, RESIZE_QUALITY, backgroundFor, outputMimeFor, resizeLayout } from './resize-image';
 
@@ -107,6 +112,19 @@ export async function resizeImage(
   return out;
 }
 
+/** A function that gives the pixels scaled to `width × height`, always from the full-size original. */
+function scaler(data: ImageData): (width: number, height: number) => ImageData {
+  const source = createCanvas2D(data.width, data.height);
+  source.ctx.putImageData(data, 0, 0);
+  return (width, height) => {
+    const { ctx } = createCanvas2D(width, height);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(source.canvas, 0, 0, width, height);
+    return ctx.getImageData(0, 0, width, height);
+  };
+}
+
 export interface CompressImageResult {
   buffer: ArrayBuffer;
   stats: CompressImageStats;
@@ -134,7 +152,7 @@ export async function compressImage(
   const format: CompressImageFormat = options.format;
   const originalMime = sniffImageMime(new Uint8Array(buffer));
   const data = await bufferToImageData(buffer);
-  const { width, height } = data;
+  let { width, height } = data;
 
   let flattenedOnWhite = false;
   if (format === 'jpeg' && hasTransparency(data.data)) {
@@ -142,11 +160,18 @@ export async function compressImage(
     flattenedOnWhite = true;
   }
 
-  const base = { width, height, flattenedOnWhite, encodedFormat: format };
+  const sourceSize = { width, height };
+  const base = () => ({
+    width,
+    height,
+    flattenedOnWhite,
+    encodedFormat: format,
+    ...(width !== sourceSize.width || height !== sourceSize.height ? { shrunkFrom: sourceSize } : {}),
+  });
   const original = (encoded: ArrayBuffer, quality: number | null, target?: CompressImageStats['target']): CompressImageResult => ({
     buffer,
     stats: {
-      ...base,
+      ...base(),
       mime: originalMime ?? 'application/octet-stream',
       encodedQuality: quality,
       encodedBytes: encoded.byteLength,
@@ -157,7 +182,7 @@ export async function compressImage(
   const encodedResult = (encoded: ArrayBuffer, quality: number | null, target?: CompressImageStats['target']): CompressImageResult => ({
     buffer: encoded,
     stats: {
-      ...base,
+      ...base(),
       mime: sniffImageMime(new Uint8Array(encoded)) ?? mimeForFormat(format),
       encodedQuality: quality,
       encodedBytes: encoded.byteLength,
@@ -168,12 +193,41 @@ export async function compressImage(
 
   if (options.mode === 'target-size' && options.targetBytes && hasQuality(format)) {
     const targetBytes = options.targetBytes;
+    const shrink = !!options.shrinkPixels;
     let tries = 0;
-    const found = await searchTargetQuality(async (q) => {
-      sendProgress(Math.min(90, 15 + tries++ * 9), `Trying quality ${q}…`);
-      return encodeImageData(data, format, q);
-    }, targetBytes);
+    const encodeStep = (pixels: ImageData) => async (q: number) => {
+      sendProgress(Math.min(90, 15 + tries++ * 5), `Trying quality ${q}…`);
+      return encodeImageData(pixels, format, q);
+    };
+    const floor = shrink ? TARGET_SHRINK_MIN_QUALITY : TARGET_MIN_QUALITY;
+    let found = await searchTargetQuality(encodeStep(data), targetBytes, floor, TARGET_MAX_QUALITY);
+    // Quality alone cannot get there: make the picture smaller until it does, always from the full-size pixels.
+    if (shrink && !found.met) {
+      const scaleTo = scaler(data);
+      let side = 1;
+      for (let step = 0; step < MAX_SHRINK_STEPS && !found.met; step++) {
+        side *= nextShrinkFactor(found.bytes.byteLength, targetBytes);
+        const w = Math.max(MIN_SHRINK_SIDE, Math.round(sourceSize.width * side));
+        const h = Math.max(MIN_SHRINK_SIDE, Math.round(sourceSize.height * side));
+        if (w === width && h === height) break;
+        sendProgress(Math.min(90, 15 + tries * 5), 'Making the picture smaller…');
+        const scaled = scaleTo(w, h);
+        width = w;
+        height = h;
+        found = await searchTargetQuality(encodeStep(scaled), targetBytes, floor, TARGET_MAX_QUALITY);
+      }
+    }
     sendProgress(95, 'Finalizing…');
+    // The original's bytes are only an answer while the picture is the same size.
+    if (width !== sourceSize.width || height !== sourceSize.height) {
+      const sameFormatFits = originalMime === mimeForFormat(format) && buffer.byteLength <= targetBytes && buffer.byteLength < found.bytes.byteLength;
+      if (sameFormatFits) {
+        width = sourceSize.width;
+        height = sourceSize.height;
+        return original(found.bytes, found.quality, { bytes: targetBytes, met: true });
+      }
+      return encodedResult(found.bytes, found.quality, { bytes: targetBytes, met: found.met });
+    }
     const sameFormat = originalMime === mimeForFormat(format);
     const originalSmaller = buffer.byteLength < found.bytes.byteLength;
     if (found.met) {

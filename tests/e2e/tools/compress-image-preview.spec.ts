@@ -24,17 +24,17 @@ const download = (page: import('@playwright/test').Page) =>
   expectDownload(page, () => page.getByTestId('download-button').click());
 
 test.describe('Compress Image — the file that downloads', () => {
-  test('normal path: WebP bytes, a .webp name, the same pixel size, and facts from the file', async ({ page }) => {
+  test("normal path: JPEG bytes (the input's format), a .jpg name, the same pixel size, and facts from the file", async ({ page }) => {
     await openCompressImage(page, FIXTURE.jpg);
     await settledPreview(page);
     await compressImages(page);
     const { bytes, name } = await download(page);
-    assertImage(bytes, 'webp');
-    expect(name).toBe('photo-compressed.webp');
+    assertImage(bytes, 'jpeg');
+    expect(name).toBe('photo-compressed.jpg');
     const decoded = await decodeImage(page, bytes);
     expect([decoded.width, decoded.height]).toEqual([1200, 800]);
 
-    await expect(page.getByTestId('fact-format')).toHaveText('Format: WebP');
+    await expect(page.getByTestId('fact-format')).toHaveText('Format: JPEG');
     await expect(page.getByTestId('fact-quality')).toHaveText('Quality: 75');
     await expect(page.getByTestId('fact-pixels')).toHaveText('Pixel size: 1200 × 800 px (unchanged)');
     const original = (await readFile(FIXTURE.jpg)).length;
@@ -45,11 +45,11 @@ test.describe('Compress Image — the file that downloads', () => {
 
   test('original returned: the download is the original, named and typed as the JPEG it is', async ({ page }) => {
     await openCompressImage(page, FIXTURE.jpg);
-    // WebP at quality 100 is larger than this small JPEG, so the original comes back.
+    // JPEG at quality 100 is larger than this quality-92 JPEG, so the original comes back.
     await setQuality(page, 100);
     await settledPreview(page);
     await compressImages(page);
-    await expect(page.getByTestId('fact-original')).toContainText('Your original is kept: as WebP at quality 100 it came to');
+    await expect(page.getByTestId('fact-original')).toContainText('Your original is kept: as JPEG at quality 100 it came to');
     await expect(page.getByTestId('fact-format')).toHaveText('Format: JPEG — your original file, unchanged.');
     await expect(page.getByTestId('step-prompt')).toContainText('your original is kept');
     const { bytes, name } = await download(page);
@@ -58,18 +58,18 @@ test.describe('Compress Image — the file that downloads', () => {
     expect(bytes.equals(await readFile(FIXTURE.jpg)), 'the original bytes, unchanged').toBe(true);
   });
 
-  test('Target size never uses PNG: a PNG choice becomes WebP, and the file is WebP', async ({ page }) => {
+  test('Target size never uses PNG: a PNG choice becomes JPEG, and the file is JPEG', async ({ page }) => {
     await openCompressImage(page, FIXTURE.png);
     await chooseFormat(page, 'png');
     await expect(page.getByTestId('png-note')).toContainText('PNG is lossless');
     await expect(page.getByLabel('Quality', { exact: true })).toHaveCount(0);
     await setTarget(page, 200);
     await expect(page.getByTestId('format-png')).toBeDisabled();
-    await expect(page.getByTestId('format-webp')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('format-jpeg')).toHaveAttribute('aria-pressed', 'true');
     await compressImages(page);
     const { bytes, name } = await download(page);
-    assertImage(bytes, 'webp');
-    expect(name).toBe('graphic-compressed.webp');
+    assertImage(bytes, 'jpeg');
+    expect(name).toBe('graphic-compressed.jpg');
     expect(bytes.length).toBeLessThanOrEqual(200 * 1024);
   });
 
@@ -150,7 +150,7 @@ test.describe('Compress Image — the file that downloads', () => {
     await expect(page.getByTestId('stage-status')).toHaveAttribute('data-live', 'true');
     for (const q of [30, 55, 10, 90, 42]) await setQuality(page, q);
     await settledPreview(page);
-    await expect(page.getByTestId('stage-status')).toContainText('WebP at quality 42');
+    await expect(page.getByTestId('stage-status')).toContainText('JPEG at quality 42');
     await expect(page.getByTestId('preview-facts').getByTestId('fact-quality')).toHaveText('Quality: 42');
     const shown = await imageBytes(page, 'compare-after');
     await compressImages(page);
@@ -184,15 +184,15 @@ test.describe('Compress Image — the file that downloads', () => {
 
     await expect(page.getByTestId('batch-fact')).toHaveCount(3);
     await expect(page.getByTestId('multi-download')).toBeVisible();
-    await expect(page.getByTestId('facts-heading')).toContainText('photo-2-compressed.webp');
+    await expect(page.getByTestId('facts-heading')).toContainText('photo-2-compressed.jpg');
     await page.getByTestId('image-strip-item').nth(2).click();
-    await expect(page.getByTestId('facts-heading')).toContainText('graphic-compressed.webp');
+    await expect(page.getByTestId('facts-heading')).toContainText('graphic-compressed.png');
     await expect(page.getByTestId('fact-pixels')).toHaveText('Pixel size: 800 × 800 px (unchanged)');
 
     const files = await expectDownloads(page, () => page.getByTestId('download-button').click(), 3);
     const names = files.map((f) => f.name).sort();
-    expect(names).toEqual(['graphic-compressed.webp', 'photo-2-compressed.webp', 'photo-compressed.webp']);
-    for (const f of files) assertImage(f.bytes, 'webp');
+    expect(names).toEqual(['graphic-compressed.png', 'photo-2-compressed.jpg', 'photo-compressed.jpg']);
+    for (const f of files) assertImage(f.bytes, f.name.endsWith('.png') ? 'png' : 'jpeg');
     const sizes = await Promise.all(files.map((f) => decodeImage(page, f.bytes)));
     expect(sizes.map((s) => `${s.width}x${s.height}`).sort()).toEqual(['1200x800', '800x800', '900x1200']);
   });
@@ -242,8 +242,9 @@ test.describe('Compress Image — the file that downloads', () => {
     await openCompressImage(page, FIXTURE.heic);
     await compressImages(page);
     const { bytes, name } = await download(page);
-    assertImage(bytes, 'webp');
-    expect(name).toBe('photo-compressed.webp');
+    // HEIC cannot be written here, so it becomes a JPEG, the format forms take.
+    assertImage(bytes, 'jpeg');
+    expect(name).toBe('photo-compressed.jpg');
     const decoded = await decodeImage(page, bytes);
     expect([decoded.width, decoded.height]).toEqual([600, 400]);
   });

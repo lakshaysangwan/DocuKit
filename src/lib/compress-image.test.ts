@@ -5,7 +5,9 @@ import {
   extForMime,
   flattenOnWhite,
   hasTransparency,
+  nextShrinkFactor,
   outputFileName,
+  sameFormatAs,
   savedPercent,
   searchTargetQuality,
   sniffImageMime,
@@ -22,6 +24,30 @@ const bytes = (...parts: (number[] | string)[]) => {
   while (out.length < 32) out.push(0);
   return new Uint8Array(out);
 };
+
+describe('nextShrinkFactor', () => {
+  it('follows the square root of how far over the target it is, with a little spare', () => {
+    expect(nextShrinkFactor(400_000, 100_000)).toBeCloseTo(0.46, 2);
+  });
+  it('always shrinks by at least 10%', () => {
+    expect(nextShrinkFactor(101_000, 100_000)).toBe(0.9);
+  });
+  it('halves when the sizes make no sense', () => {
+    expect(nextShrinkFactor(0, 100)).toBe(0.5);
+  });
+});
+
+describe('sameFormatAs', () => {
+  it('keeps the input format, and makes JPEG of what it cannot write', () => {
+    expect(sameFormatAs('image/jpeg')).toBe('jpeg');
+    expect(sameFormatAs('image/png')).toBe('png');
+    expect(sameFormatAs('image/webp')).toBe('webp');
+    expect(sameFormatAs('image/avif')).toBe('avif');
+    expect(sameFormatAs('image/heic')).toBe('jpeg');
+    expect(sameFormatAs('image/gif')).toBe('jpeg');
+    expect(sameFormatAs(null)).toBe('jpeg');
+  });
+});
 
 describe('sniffImageMime', () => {
   it('reads the real format from the signature', () => {
@@ -166,6 +192,30 @@ describe('buildImageFacts', () => {
     expect(text(png, 'quality')).toMatch(/^Quality: lossless/);
     const jpeg = buildImageFacts(700_000, 60_000, stats({ mime: 'image/jpeg', encodedFormat: 'jpeg', flattenedOnWhite: true }));
     expect(text(jpeg, 'background')).toBe('Transparent areas are filled with white, because JPEG cannot store transparency.');
+  });
+
+  it('says plainly when the pixels were made smaller to fit', () => {
+    const f = buildImageFacts(
+      5_000_000,
+      98_000,
+      stats({ mime: 'image/jpeg', encodedFormat: 'jpeg', encodedQuality: 61, width: 1000, height: 750, shrunkFrom: { width: 4000, height: 3000 }, target: { bytes: 102_400, met: true } }),
+    );
+    expect(text(f, 'pixels')).toBe(
+      'Pixel size made smaller: 4000 × 3000 px → 1000 × 750 px, because quality alone could not get it under 100 KB.',
+    );
+    expect(f.outcome).toBe('98% smaller — pixels reduced to 1000 × 750');
+    expect(f.warning).toBe(false);
+  });
+
+  it('says the pixel size is unchanged when it is', () => {
+    expect(text(buildImageFacts(500_000, 99_000, stats({ target: { bytes: 102_400, met: true } })), 'pixels')).toContain('(unchanged)');
+  });
+
+  it('says a kept original still has its location, only when it does and only when it is kept', () => {
+    const kept = stats({ mime: 'image/jpeg', encodedBytes: 31_000, returnedOriginal: true });
+    expect(text(buildImageFacts(25_600, 25_600, kept, true), 'location')).toMatch(/still contains the place the photo was taken/);
+    expect(text(buildImageFacts(25_600, 25_600, kept, false), 'location')).toBeUndefined();
+    expect(text(buildImageFacts(25_600, 9000, stats({}), true), 'location')).toBeUndefined();
   });
 
   it('says when a file came out larger', () => {

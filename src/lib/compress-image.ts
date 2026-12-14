@@ -16,10 +16,45 @@ export const TARGET_MIN_QUALITY = 5;
 export const TARGET_MAX_QUALITY = 95;
 
 /**
+ * When a target may also shrink the pixels, quality is not lowered below this:
+ * under it a photo turns blocky, and a smaller picture looks better than a very
+ * low quality one.
+ */
+export const TARGET_SHRINK_MIN_QUALITY = 40;
+
+/** The most pixel-size steps a target search takes before it gives up. */
+export const MAX_SHRINK_STEPS = 8;
+
+/** The smallest side, in pixels, a target search will shrink a picture to. */
+export const MIN_SHRINK_SIDE = 16;
+
+/**
+ * How much smaller (as a fraction of the current side length) to try next, given
+ * that `bytes` did not fit in `targetBytes`. File size follows pixel count, so
+ * the side length follows its square root; a little extra is taken off so the
+ * next try usually fits, and a step never shrinks by less than 10%.
+ */
+export function nextShrinkFactor(bytes: number, targetBytes: number): number {
+  if (!(bytes > 0) || !(targetBytes > 0)) return 0.5;
+  return Math.min(0.9, Math.sqrt(targetBytes / bytes) * 0.92);
+}
+
+/**
  * Above this many pixels the quality preview waits to be asked for instead of
  * following the slider: each update would take seconds.
  */
 export const LIVE_PIXEL_LIMIT = 12_000_000;
+
+/**
+ * The output format that keeps what the input is: JPEG stays JPEG, PNG stays PNG,
+ * WebP and AVIF stay as they are; anything else (HEIC, GIF, BMP, unknown) becomes JPEG.
+ */
+export function sameFormatAs(mime: string | null): CompressImageFormat {
+  if (mime === 'image/png') return 'png';
+  if (mime === 'image/webp') return 'webp';
+  if (mime === 'image/avif') return 'avif';
+  return 'jpeg';
+}
 
 /** The formats a lossy quality setting applies to. PNG has none. */
 export const hasQuality = (format: CompressImageFormat) => format !== 'png';
@@ -175,7 +210,7 @@ export async function searchTargetQuality(
 
 export interface ImageFact {
   /** Stable id: `fact-<key>` in the page. */
-  key: 'format' | 'quality' | 'pixels' | 'bytes' | 'saved' | 'background' | 'metadata' | 'original' | 'target-missed';
+  key: 'format' | 'quality' | 'pixels' | 'bytes' | 'saved' | 'background' | 'metadata' | 'location' | 'original' | 'target-missed';
   text: string;
 }
 
@@ -202,7 +237,13 @@ export const targetLabel = (bytes: number) => formatBytes(bytes, 0);
  * The facts about one compressed image, in plain sentences, from the stats of
  * the bytes that will download.
  */
-export function buildImageFacts(originalBytes: number, outputBytes: number, s: CompressImageStats): ImageFacts {
+export function buildImageFacts(
+  originalBytes: number,
+  outputBytes: number,
+  s: CompressImageStats,
+  /** The original is a photo that carries the place it was taken (GPS). Only said when the original is what comes back. */
+  originalHasLocation = false,
+): ImageFacts {
   const facts: ImageFact[] = [];
   const saved = savedPercent(originalBytes, outputBytes);
   const encodedName = formatLabel(s.encodedFormat);
@@ -230,7 +271,12 @@ export function buildImageFacts(originalBytes: number, outputBytes: number, s: C
     }
   }
 
-  facts.push({ key: 'pixels', text: `Pixel size: ${s.width} × ${s.height} px (unchanged)` });
+  facts.push({
+    key: 'pixels',
+    text: s.shrunkFrom
+      ? `Pixel size made smaller: ${s.shrunkFrom.width} × ${s.shrunkFrom.height} px → ${s.width} × ${s.height} px, because quality alone could not get it under ${targetLabel(s.target?.bytes ?? outputBytes)}.`
+      : `Pixel size: ${s.width} × ${s.height} px (unchanged)`,
+  });
   facts.push({ key: 'bytes', text: `Size: ${formatBytes(originalBytes)} → ${formatBytes(outputBytes)}` });
   facts.push({
     key: 'saved',
@@ -268,11 +314,20 @@ export function buildImageFacts(originalBytes: number, outputBytes: number, s: C
       : 'Metadata: none — the image is re-encoded from its pixels, so EXIF (camera, location, date) is not carried over.',
   });
 
+  if (s.returnedOriginal && originalHasLocation) {
+    facts.push({
+      key: 'location',
+      text: 'Location: your original still contains the place the photo was taken (GPS), because it is kept unchanged. Remove Photo Location takes it out.',
+    });
+  }
+
   let outcome: string;
   if (targetMissed && s.target) outcome = `Not under ${targetLabel(s.target.bytes)}`;
   else if (s.returnedOriginal) outcome = 'Original kept — compressing did not make it smaller';
   else if (saved > 0) outcome = `${saved}% smaller`;
   else outcome = saved === 0 ? 'The same size as your original' : `${-saved}% larger than your original`;
+
+  if (s.shrunkFrom) outcome += ` — pixels reduced to ${s.width} × ${s.height}`;
 
   return { outcome, savedPct: saved, warning: targetMissed || s.returnedOriginal || saved < 0, facts };
 }

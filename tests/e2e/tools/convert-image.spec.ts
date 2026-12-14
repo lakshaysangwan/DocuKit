@@ -181,6 +181,7 @@ test.describe('Convert Image', () => {
     await openConvert(page, [FIXTURE.jpg, FIXTURE.png]);
     await expect(page.getByTestId('image-strip-item')).toHaveCount(2);
     await expect(page.getByTestId('file-info')).toHaveAttribute('data-count', '2');
+    await pickFormat(page, 'webp');
     await expect(page.getByTestId('tool-action')).toHaveText('Convert 2 images to WebP');
     await page.getByTestId('image-strip-item').nth(1).click();
     await expect(page.getByTestId('image-stage')).toHaveAttribute('data-selected', '1');
