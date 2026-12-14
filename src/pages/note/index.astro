@@ -2,6 +2,7 @@
 import BaseLayout from '@/components/layout/BaseLayout.astro';
 import Header from '@/components/layout/Header.astro';
 import Footer from '@/components/layout/Footer.astro';
+import OfflineBanner from '@/components/islands/shared/OfflineBanner';
 import ViewOnceRecipient from '@/components/islands/view-once/ViewOnceRecipient';
 
 // Static page — Cloudflare Pages rewrites /note/:id → /note via _redirects
@@ -28,6 +29,7 @@ import ViewOnceRecipient from '@/components/islands/view-once/ViewOnceRecipient'
         </div>
       </div>
 
+      <OfflineBanner client:load needsConnection recipient />
       <ViewOnceRecipient client:load kind="note" />
     </div>
   </main>

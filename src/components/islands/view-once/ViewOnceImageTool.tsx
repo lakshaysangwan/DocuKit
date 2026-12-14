@@ -383,10 +383,7 @@ function SingleImageTool({
   const beside = wide ? 'on the right' : 'below';
   let prompt: string;
   let promptTone: 'info' | 'success' | 'error' = 'info';
-  if (!online) {
-    prompt = 'You are offline. View-Once needs a connection to store the encrypted image: reconnect, then create the link.';
-    promptTone = 'error';
-  } else if (loading) prompt = 'Reading your image…';
+  if (loading) prompt = 'Reading your image…';
   else if (unusable) {
     prompt = `${item!.file.name} cannot be shared: choose a ${INPUTS} image up to ${MAX}.`;
     promptTone = 'error';
@@ -404,7 +401,7 @@ function SingleImageTool({
   else prompt = `Choose when the link expires ${beside}, optionally add a password, then press Create view-once link.`;
 
   const disabledReason = !online
-    ? 'You are offline: View-Once needs a connection'
+    ? 'You are offline'
     : loading
     ? 'Reading the image…'
     : unusable
@@ -413,16 +410,6 @@ function SingleImageTool({
 
   return (
     <>
-    {!online && (
-      <p
-        role="alert"
-        data-testid="view-once-offline"
-        className="mb-4 rounded-lg border border-[var(--color-error)]/40 px-3 py-2 text-sm font-medium text-[var(--color-error)]"
-      >
-        You are offline. View-Once needs a connection to store the encrypted image, so it cannot make a link right now.
-        Your other Docukit tools keep working offline.
-      </p>
-    )}
     <ToolWorkspace
       toolId="view-once-image"
       active={!!item}

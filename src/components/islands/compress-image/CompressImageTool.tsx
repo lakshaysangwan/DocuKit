@@ -10,6 +10,7 @@ import ImageStage from '@/components/islands/workspace/ImageStage';
 import { useToolRun } from '@/components/islands/workspace/use-tool-run';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { downloadBlob } from '@/lib/download';
+import { OFFLINE_PART_MESSAGE } from '@/lib/offline-messages';
 import { formatBytes, generateId, cn } from '@/lib/utils';
 import {
   TARGET_MAX_QUALITY,
@@ -331,7 +332,7 @@ export default function CompressImageTool({ initialTargetKb, initialFormat = 'we
   } else if (preview.status === 'working') {
     source = preview.shown ? 'preview' : 'original';
     stageStatus = `Making the preview as ${tried}…`;
-  } else if (preview.status === 'error') stageStatus = `The preview could not be made: ${preview.error}`;
+  } else if (preview.status === 'error') stageStatus = preview.error === OFFLINE_PART_MESSAGE ? preview.error : `The preview could not be made: ${preview.error}`;
   else
     stageStatus = `Your original. Press Preview to see it as ${tried}${live ? '' : effectiveFormat === 'avif' ? ' (AVIF is slow to encode, so it waits to be asked)' : pixels > 12_000_000 ? ' (a large image, so it waits to be asked)' : ''}.`;
 

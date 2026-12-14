@@ -3,6 +3,7 @@ import BaseLayout from '@/components/layout/BaseLayout.astro';
 import Header from '@/components/layout/Header.astro';
 import TrustBanner from '@/components/layout/TrustBanner.astro';
 import OfflineControl from './OfflineControl.astro';
+import OfflineBanner from '@/components/islands/shared/OfflineBanner';
 import Footer from '@/components/layout/Footer.astro';
 import ToolHero from './ToolHero.astro';
 import HowToSteps from './HowToSteps.astro';
@@ -96,6 +97,7 @@ const howToSchema = JSON.stringify({
          widens this column for it; before upload, and for every tool without a
          workspace, the column is the same 72rem it has always been. -->
     <div class="tool-shell mx-auto max-w-6xl px-4 py-6 sm:px-6">
+      <OfflineBanner client:load needsConnection={!!tool.needsConnection} />
       <slot />
     </div>
 
@@ -110,6 +112,6 @@ const howToSchema = JSON.stringify({
     <FaqSection faqs={tool.faqs} toolName={tool.name} />
   </main>
 
-  <OfflineControl needsConnection={tool.slug === 'view-once-image' || tool.slug === 'one-time-note'} />
+  <OfflineControl needsConnection={!!tool.needsConnection} />
   <Footer />
 </BaseLayout>

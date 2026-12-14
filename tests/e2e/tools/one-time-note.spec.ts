@@ -376,7 +376,7 @@ test.describe('One-Time Note — pages and links', () => {
       Object.defineProperty(Navigator.prototype, 'onLine', { get: () => false, configurable: true });
       window.dispatchEvent(new Event('offline'));
     });
-    await expect(page.getByTestId('view-once-offline')).toContainText('You are offline');
+    await expect(page.getByTestId('offline-banner')).toContainText('You are offline');
     await expect(page.getByTestId('action-hint')).toContainText('offline');
   });
 });

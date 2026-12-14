@@ -327,8 +327,8 @@ test.describe('Offline', () => {
       await goOffline(context, proxy);
 
       await page.reload();
-      await expect(page.getByTestId('view-once-offline')).toContainText('You are offline');
-      await expect(page.getByTestId('view-once-offline')).toContainText('needs a connection');
+      await expect(page.getByTestId('offline-banner')).toContainText('You are offline');
+      await expect(page.getByTestId('offline-banner')).toContainText('needs the internet');
       await expect(page.getByTestId('dropzone')).toBeVisible();
       // The control keeps saying only the page is kept.
       await expect(status(page)).toHaveText(PAGE_ONLY, { timeout: 30_000 });
@@ -348,12 +348,11 @@ test.describe('Offline', () => {
       await goOffline(context, proxy);
 
       await page.reload();
-      await expect(page.getByTestId('view-once-offline')).toContainText('You are offline');
-      await expect(page.getByTestId('view-once-offline')).toContainText('needs a connection');
+      await expect(page.getByTestId('offline-banner')).toContainText('You are offline');
+      await expect(page.getByTestId('offline-banner')).toContainText('needs the internet');
       await page.getByTestId('note-input').fill('Door code: 4821');
-      await expect(page.getByTestId('step-prompt')).toContainText('needs a connection');
-      await expect(page.getByTestId('tool-action')).toBeDisabled();
-      await expect(page.getByTestId('tool-action')).toHaveAccessibleDescription(/offline.*needs a connection/);
+            await expect(page.getByTestId('tool-action')).toBeDisabled();
+      await expect(page.getByTestId('tool-action')).toHaveAccessibleDescription(/offline/);
       await expect(status(page)).toHaveText(PAGE_ONLY);
     } finally {
       await context.close();

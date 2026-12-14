@@ -142,10 +142,7 @@ export default function OneTimeNoteTool({ initialTtl = DEFAULT_TTL, askPassword 
 
   let prompt: string;
   let tone: PromptTone = 'info';
-  if (!online) {
-    prompt = 'You are offline. One-Time Note needs a connection to store the encrypted note: reconnect, then create the link.';
-    tone = 'error';
-  } else if (tooLong) {
+  if (tooLong) {
     const over = length - NOTE_MAX_CHARS;
     prompt = `The note is ${over.toLocaleString('en-US')} character${over === 1 ? '' : 's'} over the ${LIMIT} limit: shorten it.`;
     tone = 'error';
@@ -161,7 +158,7 @@ export default function OneTimeNoteTool({ initialTtl = DEFAULT_TTL, askPassword 
   else prompt = 'Choose when the link expires, optionally add a password, then press Create note link.';
 
   const disabledReason = !online
-    ? 'You are offline: One-Time Note needs a connection'
+    ? 'You are offline'
     : empty
       ? 'Write a note first'
       : tooLong
@@ -178,18 +175,6 @@ export default function OneTimeNoteTool({ initialTtl = DEFAULT_TTL, askPassword 
       prompt={prompt}
       promptTone={tone}
       busy={running}
-      banner={
-        !online && (
-          <p
-            role="alert"
-            data-testid="view-once-offline"
-            className="rounded-lg border border-[var(--color-error)]/40 px-3 py-2 text-sm font-medium text-[var(--color-error)]"
-          >
-            You are offline. One-Time Note needs a connection to store the encrypted note, so it cannot make a link right
-            now. Your other Docukit tools keep working offline.
-          </p>
-        )
-      }
       input={
         <section className="flex flex-col gap-2" aria-labelledby="note-text-heading">
           <h2 id="note-text-heading" className={heading}>

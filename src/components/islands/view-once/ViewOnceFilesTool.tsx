@@ -502,10 +502,7 @@ export default function ViewOnceFilesTool({ initialFiles, initialTtl = DEFAULT_T
   const beside = wide ? 'on the right' : 'below';
   let prompt: string;
   let promptTone: 'info' | 'success' | 'error' = 'info';
-  if (!online) {
-    prompt = 'You are offline. View-Once needs a connection to store the encrypted files: reconnect, then create the link.';
-    promptTone = 'error';
-  } else if (busy) prompt = 'Reading your files…';
+  if (busy) prompt = 'Reading your files…';
   else if (capError) {
     prompt = 'Something did not fit: see the message above the list. Remove a file or send it in another link.';
     promptTone = 'error';
@@ -521,7 +518,7 @@ export default function ViewOnceFilesTool({ initialFiles, initialTtl = DEFAULT_T
   else prompt = `Check the list, choose when the link expires ${beside}, optionally add a password, then press Create view-once link.`;
 
   const disabledReason = !online
-    ? 'You are offline: View-Once needs a connection'
+    ? 'You are offline'
     : busy
       ? 'Reading the files…'
       : !entries.length
@@ -530,16 +527,6 @@ export default function ViewOnceFilesTool({ initialFiles, initialTtl = DEFAULT_T
 
   return (
     <>
-      {!online && (
-        <p
-          role="alert"
-          data-testid="view-once-offline"
-          className="mb-4 rounded-lg border border-[var(--color-error)]/40 px-3 py-2 text-sm font-medium text-[var(--color-error)]"
-        >
-          You are offline. View-Once needs a connection to store the encrypted files, so it cannot make a link right now.
-          Your other Docukit tools keep working offline.
-        </p>
-      )}
       <ToolWorkspace
         toolId="view-once-image"
         active

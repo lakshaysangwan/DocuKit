@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { workerPool } from '@/workers/worker-pool';
 import { displayUrlFor } from '@/components/islands/workspace/load-image';
+import { plainFailure } from '@/lib/offline-messages';
 import type {
   CompressImageOptions,
   CompressImageStats,
@@ -244,7 +245,7 @@ export function useImagePreview<O, S>({
     status,
     shown,
     current: !!exact,
-    error: failed && failed.key === key ? failed.message : null,
+    error: failed && failed.key === key ? plainFailure(failed.message) : null,
     request,
     lookup,
   };

@@ -6,6 +6,7 @@ import DownloadButton from '@/components/islands/shared/DownloadButton';
 import ProgressBar from '@/components/islands/shared/ProgressBar';
 import { cn } from '@/lib/utils';
 import { useWorkspace } from './ToolWorkspace';
+import { OFFLINE_PART_MESSAGE } from '@/lib/offline-messages';
 import type { ToolPhase } from './use-tool-run';
 
 export interface ActionBarProps {
@@ -104,6 +105,14 @@ export default function ActionBar({
   const barRef = useRef<HTMLDivElement>(null);
   const hintId = useId();
   const previous = useRef<ToolPhase>(phase);
+
+  // A failure that is really the connection: the workspace prompt says it in the same words, not "Try again".
+  const connectionFailure = phase === 'error' && error === OFFLINE_PART_MESSAGE;
+  const setConnectionFailure = workspace?.setConnectionFailure;
+  useEffect(() => {
+    setConnectionFailure?.(connectionFailure);
+    return () => setConnectionFailure?.(false);
+  }, [connectionFailure, setConnectionFailure]);
 
   // The slot swaps one button for another; without this, focus would be left on
   // a button that no longer exists.

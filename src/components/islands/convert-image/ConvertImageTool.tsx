@@ -9,6 +9,7 @@ import WorkspaceFileBar from '@/components/islands/workspace/WorkspaceFileBar';
 import ImageStage from '@/components/islands/workspace/ImageStage';
 import { useToolRun } from '@/components/islands/workspace/use-tool-run';
 import { CONVERT_PREVIEW, useImagePreview } from '@/components/islands/workspace/use-image-preview';
+import { OFFLINE_PART_MESSAGE } from '@/lib/offline-messages';
 import { displayUrlFor, loadImage, type LoadedImage } from '@/components/islands/workspace/load-image';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { downloadBlob } from '@/lib/download';
@@ -346,7 +347,7 @@ export default function ConvertImageTool({ initialFormat = 'webp' }: ConvertImag
   } else if (preview.status === 'working') {
     source = preview.shown ? 'preview' : 'original';
     stageStatus = `Making the preview as ${as}…`;
-  } else if (preview.status === 'error') stageStatus = `The preview could not be made: ${preview.error}`;
+  } else if (preview.status === 'error') stageStatus = preview.error === OFFLINE_PART_MESSAGE ? preview.error : `The preview could not be made: ${preview.error}`;
   else
     stageStatus = `Your original${item.mime ? ` (${formatName(item.mime)})` : ''}. Press Preview to see it as ${as}${
       format === 'avif' ? ' (AVIF is slow to encode, so it waits to be asked)' : pixels > 12_000_000 ? ' (a large image, so it waits to be asked)' : ''

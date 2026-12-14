@@ -13,6 +13,8 @@ export interface HowToStep {
 
 export interface ToolDef {
   slug: string;
+  /** True when the tool's real work is a server call (a link is made or opened), so it cannot work offline. */
+  needsConnection?: boolean;
   name: string;
   shortDescription: string;
   longDescription: string;
@@ -791,6 +793,7 @@ export const TOOLS: ToolDef[] = [
   },
   {
     slug: 'view-once-image',
+    needsConnection: true,
     name: 'View-Once Image',
     shortDescription: 'Share an image by a link that opens once',
     longDescription: 'Share an image, or several images and small PDFs together, by a link that opens once. The files are encrypted in your browser before upload, and the key is only in the link, after the #, which is never sent to our server. You can add a password, so the link alone cannot open them. An encrypted copy is stored until the link is first opened, when it is deleted from the server, or until the link expires.',
@@ -836,6 +839,7 @@ export const TOOLS: ToolDef[] = [
   },
   {
     slug: 'one-time-note',
+    needsConnection: true,
     name: 'One-Time Note',
     shortDescription: 'Send a password or note in a link that opens once',
     longDescription: 'Share a short text, such as a password, a message or an address, by a link that opens once. The note is encrypted in your browser before upload, and the key is only in the link, after the #, which is never sent to our server. You can add a password, so the link alone cannot open it. The first time the link is opened the encrypted note is deleted from the server; if nobody opens it, it is deleted when the link expires.',

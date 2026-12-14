@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { useWorker } from '@/hooks/use-worker';
+import { plainFailure } from '@/lib/offline-messages';
 
 /**
  * `ready`    waiting for the visitor (the action may be disabled, with a reason).
@@ -83,7 +84,7 @@ export function useToolRun<R>(): ToolRun<R> {
         commit({
           phase: 'error',
           result: null,
-          error: err instanceof Error ? err.message : 'Something went wrong.',
+          error: plainFailure(err instanceof Error ? err.message : 'Something went wrong.'),
         });
       }
     },

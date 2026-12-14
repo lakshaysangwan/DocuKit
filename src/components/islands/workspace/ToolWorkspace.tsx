@@ -10,6 +10,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { OFFLINE_PART_MESSAGE } from '@/lib/offline-messages';
 import StepPrompt, { type PromptTone } from './StepPrompt';
 
 /**
@@ -54,6 +55,8 @@ interface WorkspaceContextValue {
   continueEl: HTMLElement | null;
   /** Where a warning about the open file is drawn, under the step prompt. */
   noticeEl: HTMLElement | null;
+  /** The action bar reports a failure caused by the connection, so the prompt can say so once. */
+  setConnectionFailure: (failed: boolean) => void;
 }
 
 const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
@@ -211,8 +214,9 @@ export default function ToolWorkspace({
     };
   }, [active]);
 
+  const [connectionFailure, setConnectionFailure] = useState(false);
   const context = useMemo<WorkspaceContextValue>(
-    () => ({ optionsOpen: open, setOptionsOpen: setOpen, optionsId, toolId, continueEl, noticeEl }),
+    () => ({ optionsOpen: open, setOptionsOpen: setOpen, optionsId, toolId, continueEl, noticeEl, setConnectionFailure }),
     [open, setOpen, optionsId, toolId, continueEl, noticeEl],
   );
 
@@ -272,7 +276,10 @@ export default function ToolWorkspace({
         </div>
 
         <div className="ws-prompt">
-          <StepPrompt text={prompt} tone={promptTone} />
+          <StepPrompt
+            text={connectionFailure ? OFFLINE_PART_MESSAGE : prompt}
+            tone={connectionFailure ? 'error' : promptTone}
+          />
           {/* Drawn into by WorkspaceFileBar: a warning about the open file. */}
           <div ref={setNoticeEl} data-testid="ws-notice-slot" />
         </div>
