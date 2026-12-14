@@ -11,6 +11,7 @@ import { useToolRun } from '@/components/islands/workspace/use-tool-run';
 import { CONVERT_PREVIEW, useImagePreview } from '@/components/islands/workspace/use-image-preview';
 import { OFFLINE_PART_MESSAGE } from '@/lib/offline-messages';
 import { displayUrlFor, loadImage, type LoadedImage } from '@/components/islands/workspace/load-image';
+import { AVIF_OFFLINE_REASON, useAvifUnavailable } from '@/hooks/use-avif-unavailable';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { PHONE_QUERY } from '@/lib/viewport';
 import { downloadBlob } from '@/lib/download';
@@ -114,6 +115,7 @@ export default function ConvertImageTool({ initialFormat }: ConvertImageToolProp
   const [items, setItems] = useState<Item[]>([]);
   const [selected, setSelected] = useState(0);
   // Null until the visitor picks one: the output is the most useful target for the first image's format.
+  const avifOff = useAvifUnavailable();
   const [chosenFormat, setFormat] = useState<ConvertFormat | null>(initialFormat ?? null);
   const [quality, setQuality] = useState(DEFAULT_QUALITY);
   const [optionsOpen, setOptionsOpen] = useState(false);
@@ -422,6 +424,7 @@ export default function ConvertImageTool({ initialFormat }: ConvertImageToolProp
               type="button"
               aria-pressed={format === f}
               data-testid={`format-${f}`}
+              disabled={f === 'avif' && avifOff}
               onClick={() => change(setFormat)(f)}
               className={choice(format === f)}
             >
@@ -432,6 +435,11 @@ export default function ConvertImageTool({ initialFormat }: ConvertImageToolProp
         <p data-testid="format-note" className={note}>
           {FORMAT_NOTE[format]}
         </p>
+        {avifOff && (
+          <p data-testid="avif-offline-reason" className={note}>
+            {AVIF_OFFLINE_REASON}
+          </p>
+        )}
       </section>
 
       {lossy && (

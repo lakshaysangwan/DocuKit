@@ -9,6 +9,7 @@ import ActionBar from '@/components/islands/workspace/ActionBar';
 import WorkspaceFileBar from '@/components/islands/workspace/WorkspaceFileBar';
 import PageGrid, { type PageGridSize, type PageMark } from '@/components/islands/workspace/PageGrid';
 import { useToolRun } from '@/components/islands/workspace/use-tool-run';
+import { AVIF_OFFLINE_REASON, useAvifUnavailable } from '@/hooks/use-avif-unavailable';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { PHONE_QUERY } from '@/lib/viewport';
 import { useNearViewport } from '@/hooks/use-near-viewport';
@@ -85,6 +86,7 @@ function PageThumb({ doc, pageIndex, longEdge, aspect }: { doc: PdfDocHandle | n
 
 export default function PdfToImageTool({ initialFormat = 'png' }: { initialFormat?: OutputFormat }) {
   const [file, setFile] = useState<File | null>(null);
+  const avifOff = useAvifUnavailable();
   const [format, setFormat] = useState<OutputFormat>(initialFormat);
   const [dpi, setDpi] = useState<ExportDpi>(150);
   const [quality, setQuality] = useState(85);
@@ -455,13 +457,18 @@ export default function PdfToImageTool({ initialFormat = 'png' }: { initialForma
                 setFormat(f);
               }}
               aria-pressed={format === f}
-              disabled={busy}
+              disabled={busy || (f === 'avif' && avifOff)}
               className={cn(choice(format === f), 'font-medium uppercase')}
             >
               {f}
             </button>
           ))}
         </div>
+        {avifOff && (
+          <p data-testid="avif-offline-reason" className="text-xs leading-5 text-[var(--color-text-secondary)]">
+            {AVIF_OFFLINE_REASON}
+          </p>
+        )}
       </section>
 
       <section className="flex flex-col gap-2" aria-labelledby="p2i-dpi-title">
