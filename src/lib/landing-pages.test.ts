@@ -65,6 +65,15 @@ describe('landing pages', () => {
 });
 
 describe('page titles in search results', () => {
+  it('keep every tool description within search-result length', () => {
+    // view-once-image earns about 90% of clicks at 18% CTR; its 172-character snippet is deliberately left as it is.
+    const KEPT_AS_IS = ['view-once-image'];
+    const tooLong = TOOLS
+      .filter((p) => !KEPT_AS_IS.includes(p.slug) && p.metaDescription.length > 160)
+      .map((p) => `${p.slug} description (${p.metaDescription.length})`);
+    expect(tooLong).toEqual([]);
+  });
+
   it('keep every tool and landing title, brand suffix included, within 65 characters', () => {
     const tooLong = [...TOOLS, ...LANDING_PAGES]
       .filter((p) => p.pageTitle.length > 65)

@@ -20,9 +20,9 @@ export const GUIDES: GuideDef[] = [
   {
     slug: 'whatsapp-view-once-vs-view-once-link',
     name: 'WhatsApp View Once vs a view-once link',
-    title: 'View Once on WhatsApp vs a View-Once Link: What Each Can Stop | Docukit',
+    title: 'Is WhatsApp View Once Safe? What It Cannot Stop | Docukit',
     description:
-      'What WhatsApp View Once does, what it cannot stop, how a view-once link works instead, and when to use which. With sources.',
+      'Is WhatsApp View Once safe? What it does, when you can tell a photo was opened, what it cannot stop, and how a view-once link differs. With sources.',
     h1: 'View Once on WhatsApp vs a view-once link: what each can and cannot stop',
     datePublished: '2026-12-04',
     dateModified: '2026-12-04',

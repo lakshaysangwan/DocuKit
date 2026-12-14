@@ -777,8 +777,8 @@ export const LANDING_PAGES: LandingDef[] = [
     longDescription: 'A JPG or JPEG file has nowhere to keep a password, so password protecting one means putting it inside something that does. Add your JPG here and it is encrypted with your password and saved as one HTML file. Opening that file in a web browser asks for the password and then shows the photo, with a button to save the original JPG back out.',
     primaryKeyword: 'how to password protect a jpg',
     searchKeywords: ['jpeg', 'jpg lock', 'password protect jpeg', 'can you password protect a jpeg'],
-    pageTitle: 'How to Password Protect a JPG or JPEG | Docukit',
-    metaDescription: 'A JPG cannot hold a password, so lock a copy of it: encrypted in your browser, opened with the password. Nothing is uploaded.',
+    pageTitle: 'Password Protect a JPG File in Your Browser | Docukit',
+    metaDescription: 'Can you password protect a JPG or JPEG? Not the file itself, so lock a copy: encrypted in your browser, opened with the password. Nothing is uploaded.',
     h1: 'How to Password Protect a JPG or JPEG',
     faqs: [
       { q: 'Can a JPG file itself have a password?', a: 'No. The JPEG format has no password feature. What you can do is lock the photo inside another file, which is what this page does. The JPG you start with is not changed.' },
@@ -809,8 +809,8 @@ export const LANDING_PAGES: LandingDef[] = [
     longDescription: 'Lock a PNG, such as a screenshot, a scan or a picture with a transparent background, behind a password. PNG files cannot store a password, so the picture is encrypted into one HTML file instead. Unlocking it in a web browser gives back the very same PNG, transparency included.',
     primaryKeyword: 'how to password protect a png file',
     searchKeywords: ['png lock', 'lock png', 'password protect screenshot', 'password protected png'],
-    pageTitle: 'How to Password Protect a PNG File | Docukit',
-    metaDescription: 'Lock a PNG, screenshot or scan behind a password. It is encrypted in your browser into one file, and unlocking returns the same PNG.',
+    pageTitle: 'Password Protect a PNG File in Your Browser | Docukit',
+    metaDescription: 'How to password protect a PNG file: lock a copy behind a password, encrypted in your browser into one file. Unlocking returns the same PNG.',
     h1: 'How to Password Protect a PNG',
     faqs: [
       { q: 'Can I add a password to a PNG itself?', a: 'No, the PNG format cannot hold one. The locked copy this page makes is an HTML file that contains your PNG, encrypted. Your original PNG is left as it was.' },
@@ -1030,8 +1030,8 @@ export const LANDING_PAGES: LandingDef[] = [
     longDescription: 'Discord does not have view-once photos of its own, as far as we could find in its help pages: a photo you upload stays in the chat. Make a link to the photo here and paste the link into a Discord message instead. The link opens once, and the preview Discord shows for it says nothing about the photo. The expiry is already set to 24 hours.',
     primaryKeyword: 'send view once photo on discord',
     searchKeywords: ['discord view once image', 'discord one time view photo', 'discord disappearing photo', 'view once discord'],
-    pageTitle: 'Send a View-Once Photo on Discord | Docukit',
-    metaDescription: 'Discord has no view-once photos we could find. Paste a link that opens once into a chat or DM instead. Encrypted in your browser. Screenshots cannot be stopped.',
+    pageTitle: 'Does Discord Have View Once? Send a Photo Link | Docukit',
+    metaDescription: 'No, Discord has no view-once photos we could find. Paste a link that opens once into a DM instead. Encrypted in your browser. Screenshots cannot be stopped.',
     h1: 'Send a View-Once Photo on Discord',
     faqs: [
       { q: 'Does Discord have view-once photos?', a: 'We could not find one in Discord\'s help pages or announcements. A photo you upload to a channel or DM stays in the chat until it is deleted. If Discord adds the feature, use it by all means; this page is for the link route.' },
@@ -1061,8 +1061,8 @@ export const LANDING_PAGES: LandingDef[] = [
     longDescription: 'If you are looking for a site like unsee.cc, this does the same kind of job with a different design. You add a photo and get a link that opens once; the photo is encrypted in your browser first, and there is no account and no watermark added to it. This site is not connected to unsee.cc. The expiry is already set to 1 hour.',
     primaryKeyword: 'unsee alternative',
     searchKeywords: ['sites like unsee.cc', 'unsee.cc alternative', 'unsee.cc alternatives', 'unsee cc alternative', 'unsee image sharing'],
-    pageTitle: 'unsee.cc Alternative: Photo Link That Opens Once | Docukit',
-    metaDescription: 'Looking for a site like unsee.cc? Make a photo link that opens once, encrypted in your browser, no account. Not affiliated. Screenshots cannot be stopped.',
+    pageTitle: 'unsee.cc Alternative: One-Open Photo Link | Docukit',
+    metaDescription: 'Sites like unsee.cc: make an unsee-style photo link that opens once, encrypted in your browser, no account. Not affiliated. Screenshots cannot be stopped.',
     h1: 'An Alternative to unsee.cc for Photo Links',
     faqs: [
       { q: 'What did unsee.cc offer?', a: 'Descriptions of it say it was an image-sharing site where a picture could be deleted after a set time or after one view, with a viewer watermark and no account needed to look. We could not reach the site when we checked, so we cannot say whether it is still running. This page is not connected to it.' },
