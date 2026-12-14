@@ -250,7 +250,15 @@ Dropped: workspace step 1c (splitting `pdf-worker.ts`) — it only served parall
 
 ## 6. Queue
 
-### Now (updated 2026-12-05)
+### Now (updated 2026-12-15)
+
+**2026-12-15 (sixth session):** the previous session ended with WF1, F1, F2 and F3 mid-build. WF1 has 4 commits on its branch; F1, F2 and F3 have only uncommitted work in their worktrees (keep it, do not reset). Resume them one at a time in the second slot after WF1.
+
+| Task | State |
+|---|---|
+| S7 search snippets | **Building** (task/s7-snippets). Lakshay approved 2026-12-15 after reviewing a 3-month Search Console export: rewrite title + description of page-1 pages with low CTR (view-once-photo-discord pos 4.7 / 2.5%, lock-image 7.9 / 3.3%, whatsapp view-once guide 8.0 / 0%, unsee-alternative 8.4 / 3.2%, password-protect-jpg/png ~6.8 / 0%); shorten the over-160 descriptions (black-out-image, signature-to-transparent-png, remove-pdf-metadata; view-once-image left alone, it has 90% of all clicks); extend the description-length test to TOOLS. Copy-only: light gate |
+| S8 grow the one-time photo cluster | **Queued after S7**: more task pages + guides around one-time / self-destruct photo links (we rank 1–3 there, 25–50% CTR, and Google AI answers cite us as an unsee.cc alternative), cross-linked. "Crawled – currently not indexed" went 37 → 0 by 2026-12-15 on its own, so exam/View-Once page depth is optional |
+| WF1 | **Resumed** 2026-12-15 in slot 2 (finish, test, report) |
 
 **Everything built this session is live** (see WORKLOG from "2026-12-04 — fifth coordinator session"): N5, N2, the CI audit fix, M1 phone scrolling, L1 Lock Image, M3a offline honesty, the big batch (M2, N6, N7, D1, View-Once pages + preview card + sender tip, Persian page, three guides, phone photo-to-PDF pages, Signature to Transparent PNG, brand JSON-LD, Discord + unsee.cc pages, early-typing fix), M3b and V7. CI is green on main; only the main worktree remains; shared `node_modules` synced (`npm ci`, cross-spawn 7.1.2).
 
