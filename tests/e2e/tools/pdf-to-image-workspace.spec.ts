@@ -205,7 +205,7 @@ test.describe('PDF to Image — the enlarged page is the exported image', () => 
     await page.getByRole('button', { name: 'jpeg', exact: true }).click();
     await setRange(page, '1');
     const [file] = await convertAndRead(page);
-    expect(file.name).toBe('doc-3page-page-1.jpeg');
+    expect(file.name).toBe('doc-3page-page-1.jpg');
     assertImage(file.bytes, 'jpeg');
     expect(file.bytes.equals(q20.bytes), 'the JPEG previewed at quality 20 is the JPEG downloaded').toBe(true);
 

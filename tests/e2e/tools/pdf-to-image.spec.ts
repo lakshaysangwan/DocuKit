@@ -86,6 +86,6 @@ test.describe('PDF to Image', () => {
 
     const { bytes, name } = await expectDownload(page, () => page.getByTestId('download-button').click());
     assertImage(bytes, 'jpeg');
-    expect(name).toMatch(/-page-2\.jpeg$/);
+    expect(name).toMatch(/-page-2\.jpg$/);
   });
 });

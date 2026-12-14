@@ -60,7 +60,7 @@ export function stripPdfExtension(fileName: string): string {
  */
 export function pageFileName(base: string, pageNumber: number, pageCount: number, ext: string): string {
   const width = String(Math.max(pageCount, pageNumber, 1)).length;
-  return `${base}-page-${String(pageNumber).padStart(width, '0')}.${ext}`;
+  return `${base}-page-${String(pageNumber).padStart(width, '0')}.${ext === 'jpeg' ? 'jpg' : ext}`; // JPEG files are named .jpg: some upload forms accept only that
 }
 
 /** Start one browser download for a blob. */

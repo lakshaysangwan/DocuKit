@@ -22,7 +22,7 @@ import { checkPages, describePages, plural } from '@/lib/split-plan';
 import { cn, formatBytes } from '@/lib/utils';
 import ExportPreview from './ExportPreview';
 import { etaLabel, lowerDpi, shouldSuggestLowerDpi, SLOW_PAGE_MS } from './convert-eta';
-import { exportPixelSize, renderAsExported, type ExportDpi, type PageSizePt } from './export-render';
+import { cappedNote, effectiveDpi, exportPixelSize, renderAsExported, type ExportDpi, type PageSizePt } from './export-render';
 
 type OutputFormat = ImageFormat;
 
@@ -205,7 +205,10 @@ export default function PdfToImageTool({ initialFormat = 'png' }: { initialForma
 
   const baseName = file ? stripPdfExtension(file.name) : 'document';
   const nameOf = (i: number) => pageFileName(baseName, i + 1, total, format);
-  const outputs = pages.map((i) => ({ index: i, name: nameOf(i), ...exportPixelSize(sizeOf(i), dpi) }));
+  /** The DPI page `i` is really made at: the chosen one, or the most the browser can draw for a huge page. */
+  const dpiOf = (i: number) => effectiveDpi(sizeOf(i), dpi);
+  const outputs = pages.map((i) => ({ index: i, name: nameOf(i), usedDpi: dpiOf(i), ...exportPixelSize(sizeOf(i), dpiOf(i)) }));
+  const cappedCount = outputs.filter((o) => o.usedDpi < dpi).length;
 
   /** Write the field from a set of pages (clicking rewrites it). */
   const writePages = (next: Iterable<number>) => {
@@ -253,7 +256,10 @@ export default function PdfToImageTool({ initialFormat = 'png' }: { initialForma
 
   const convert = useCallback(() => {
     if (!file || !sizes || sizes.doc !== doc || pages.length === 0) return;
-    const plan = pages.map((i) => ({ index: i, name: pageFileName(baseName, i + 1, total, format), size: sizes.values[i] ?? DEFAULT_SIZE }));
+    const plan = pages.map((i) => {
+      const size = sizes.values[i] ?? DEFAULT_SIZE;
+      return { index: i, name: pageFileName(baseName, i + 1, total, format), size, dpi: effectiveDpi(size, dpi) };
+    });
     const settings = { format, dpi, quality };
     job.current?.abort();
     const controller = new AbortController();
@@ -271,7 +277,7 @@ export default function PdfToImageTool({ initialFormat = 'png' }: { initialForma
         const eta = etaLabel(k, plan.length, performance.now() - startedAt);
         setProgressLabel(`Converting page ${p.index + 1}: ${k} of ${plan.length} done${eta ? `, ${eta}` : ''}…`);
         const pageStart = performance.now();
-        const image = await renderAsExported(pdf, p.index, p.size, settings.dpi, settings.format, settings.quality, controller.signal).catch(
+        const image = await renderAsExported(pdf, p.index, p.size, p.dpi, settings.format, settings.quality, controller.signal).catch(
           (err: unknown) => {
             if (controller.signal.aborted) return null;
             throw err;
@@ -368,7 +374,7 @@ export default function PdfToImageTool({ initialFormat = 'png' }: { initialForma
 
   const detailOf = (i: number): string => {
     if (!selected.has(i)) return 'Not exported';
-    const s = exportPixelSize(sizeOf(i), dpi);
+    const s = exportPixelSize(sizeOf(i), dpiOf(i));
     return `${nameOf(i)} · ${s.width} × ${s.height} px`;
   };
 
@@ -391,7 +397,7 @@ export default function PdfToImageTool({ initialFormat = 'png' }: { initialForma
                 pageIndex={item.index}
                 size={sizeOf(item.index)}
                 format={format}
-                dpi={dpi}
+                dpi={dpiOf(item.index)}
                 quality={quality}
                 name={selected.has(item.index) ? nameOf(item.index) : null}
               />
@@ -587,7 +593,7 @@ export default function PdfToImageTool({ initialFormat = 'png' }: { initialForma
                 data-name={o.name}
                 data-width={o.width}
                 data-height={o.height}
-                className="flex min-w-0 items-baseline justify-between gap-2 rounded-lg border border-[var(--color-border)] px-2.5 py-1.5"
+                className="flex min-w-0 flex-wrap items-baseline justify-between gap-2 rounded-lg border border-[var(--color-border)] px-2.5 py-1.5"
               >
                 <span data-testid="p2i-output-name" className="truncate text-sm font-medium text-[var(--color-text-primary)]" title={o.name}>
                   {o.name}
@@ -595,9 +601,19 @@ export default function PdfToImageTool({ initialFormat = 'png' }: { initialForma
                 <span data-testid="p2i-output-size" className="shrink-0 text-xs tabular-nums text-[var(--color-text-secondary)]">
                   {o.width} × {o.height} px
                 </span>
+                {o.usedDpi < dpi && (
+                  <span data-testid="p2i-output-capped" className="basis-full text-xs text-[var(--color-text-secondary)]">
+                    {cappedNote(dpi, o.usedDpi)}
+                  </span>
+                )}
               </li>
             ))}
           </ol>
+        )}
+        {cappedCount > 0 && (
+          <p className={note} data-testid="p2i-capped-summary">
+            {plural(cappedCount, 'page')} too large for this browser at {dpi} DPI, so {cappedCount === 1 ? 'it is' : 'they are'} made at the highest DPI that fits.
+          </p>
         )}
         {outputs.length > 0 && (
           <p className={note}>

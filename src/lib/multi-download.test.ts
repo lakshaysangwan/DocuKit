@@ -19,7 +19,7 @@ describe('pageFileName', () => {
   it('pads to the width of the page count', () => {
     expect(pageFileName('report', 3, 9, 'png')).toBe('report-page-3.png');
     expect(pageFileName('report', 3, 10, 'png')).toBe('report-page-03.png');
-    expect(pageFileName('report', 3, 99, 'jpeg')).toBe('report-page-03.jpeg');
+    expect(pageFileName('report', 3, 99, 'jpeg')).toBe('report-page-03.jpg');
     expect(pageFileName('report', 3, 100, 'webp')).toBe('report-page-003.webp');
     expect(pageFileName('report', 100, 100, 'avif')).toBe('report-page-100.avif');
   });

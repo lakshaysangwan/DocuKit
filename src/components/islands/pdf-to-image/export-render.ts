@@ -2,6 +2,7 @@ import type { PDFDocumentProxy } from 'pdfjs-dist';
 // Relative imports: the unit test runs under Vitest, which has no "@/" alias.
 import { encodeImageData, formatMime, type ImageFormat } from '../../../lib/image-codec';
 import { isLowMemoryDevice } from '../../../lib/pdf/doc-handle';
+import { currentCanvasAreaLimit } from '../../../lib/large-photo';
 
 /**
  * How PDF to Image turns a page into an image file — one function used both
@@ -41,6 +42,43 @@ export function exportPixelSize({ widthPt, heightPt }: PageSizePt, dpi: number):
     width: Math.max(1, Math.floor(widthPt * scale + EPSILON)),
     height: Math.max(1, Math.floor(heightPt * scale + EPSILON)),
   };
+}
+
+/** The longest side a browser canvas can have (Chromium and Safari: 16,384 px). */
+export const MAX_CANVAS_SIDE_PX = 16_384;
+
+/**
+ * The highest whole DPI at which a page's image still fits one canvas: neither
+ * side over `maxSide` and the total area within `maxArea`. Never below 1.
+ */
+export function maxExportDpi(size: PageSizePt, maxArea: number, maxSide: number = MAX_CANVAS_SIDE_PX): number {
+  const fits = (d: number) => {
+    const s = exportPixelSize(size, d);
+    return s.width <= maxSide && s.height <= maxSide && s.width * s.height <= maxArea;
+  };
+  const exact = Math.min(
+    (maxSide * POINTS_PER_INCH) / Math.max(size.widthPt, size.heightPt),
+    POINTS_PER_INCH * Math.sqrt(maxArea / (size.widthPt * size.heightPt)),
+  );
+  let d = Math.max(1, Math.floor(exact));
+  while (d > 1 && !fits(d)) d--;
+  return d;
+}
+
+/** The DPI a page is really exported at: the chosen one, or the most it can be when that is too large. */
+export function effectiveDpi(size: PageSizePt, dpi: number, maxArea: number = currentCanvasAreaLimit()): number {
+  return Math.min(dpi, maxExportDpi(size, maxArea));
+}
+
+/** Plain words for a page that is made at a lower DPI than chosen. */
+export function cappedNote(chosenDpi: number, usedDpi: number): string {
+  return `Too large at ${chosenDpi} DPI — the most this page can be is ${usedDpi} DPI, so it is made at ${usedDpi} DPI.`;
+}
+
+/** Whether an error is the browser running out of canvas or memory. */
+export function isOutOfMemoryError(err: unknown): boolean {
+  const text = err instanceof Error ? `${err.name} ${err.message}` : String(err);
+  return /out of memory|getImageData|allocation|canvas/i.test(text);
 }
 
 /**
@@ -90,10 +128,31 @@ export async function renderAsExported(
 ): Promise<ExportedImage> {
   const page = await doc.getPage(pageIndex + 1);
   try {
+    return await drawPage(page, size, dpi, format, quality, signal);
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') throw err;
+    if (isOutOfMemoryError(err)) {
+      throw new Error(`Page ${pageIndex + 1} is too large to draw at ${dpi} DPI in this browser. Choose a lower resolution.`, { cause: err });
+    }
+    throw err;
+  } finally {
+    page.cleanup();
+  }
+}
+
+async function drawPage(
+  page: Awaited<ReturnType<PDFDocumentProxy['getPage']>>,
+  size: PageSizePt,
+  dpi: number,
+  format: ImageFormat,
+  quality: number,
+  signal?: AbortSignal,
+): Promise<ExportedImage> {
+  const canvas = document.createElement('canvas');
+  try {
     if (signal?.aborted) throw new DOMException('Cancelled', 'AbortError');
     const { width, height } = exportPixelSize(size, dpi);
     const viewport = page.getViewport({ scale: dpi / POINTS_PER_INCH });
-    const canvas = document.createElement('canvas');
     canvas.width = width;
     canvas.height = height;
     const ctx = canvas.getContext('2d');
@@ -115,6 +174,8 @@ export async function renderAsExported(
     const encoded = await encodeImageData(data, format, quality);
     return { blob: new Blob([encoded], { type: formatMime(format) }), width, height };
   } finally {
-    page.cleanup();
+    // Also when drawing or reading the pixels failed: never leave a big canvas behind.
+    canvas.width = 0;
+    canvas.height = 0;
   }
 }
