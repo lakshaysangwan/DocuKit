@@ -1,0 +1,75 @@
+---
+import GuideLayout from '@/components/layout/GuideLayout.astro';
+---
+
+<GuideLayout slug="how-to-tell-if-a-view-once-photo-was-opened">
+  <p data-testid="direct-answer">
+    <strong>It depends on the app, and with a view-once link you cannot tell.</strong> WhatsApp shows you that a View
+    Once message was opened only if the recipient has read receipts turned on. A Docukit link does not report back to
+    you at all. This guide covers what you can and cannot see, and how to find out without wasting the view.
+  </p>
+
+  <h2>On WhatsApp</h2>
+  <p>
+    As of December 2026, WhatsApp's help page about View Once says the sender sees that the media was opened only if the
+    recipient has read receipts turned on. If they have turned them off, you will not see it. Our
+    <a href="/guides/whatsapp-view-once-vs-view-once-link/">WhatsApp comparison</a> lists the other limits the page
+    mentions.
+  </p>
+
+  <h2>With a view-once link</h2>
+  <p>
+    The <a href="/view-once-image/">View-Once Image</a> tool has no accounts, so there is nobody to notify. The
+    server deletes the encrypted copy the first time the link is opened, and the page does not tell the sender. What
+    the link shows afterwards is the same whether it was opened, or expired unopened: that the image is gone.
+  </p>
+
+  <h2>Do not open the link to check</h2>
+  <p>
+    Opening the link yourself is the one open. If you press &ldquo;Open image&rdquo; to see whether it still works, the
+    stored copy is deleted and the recipient gets a dead link. Check the photo before you make the link instead. It is
+    shown large on the page.
+  </p>
+
+  <h2>How to find out</h2>
+  <ul>
+    <li>
+      <strong>Ask.</strong> Send the link in a message that asks for a quick reply, such as &ldquo;tell me when
+      you&rsquo;ve seen it.&rdquo;
+    </li>
+    <li>
+      <strong>Pick an expiry that matches the reply time.</strong> If you need an answer today,
+      <a href="/photo-link-deletes-after-one-hour/">a 1-hour link</a> or a 6-hour one makes a silence meaningful: the
+      photo will be gone either way.
+    </li>
+    <li>
+      <strong>Use a password</strong> and send it only once they confirm they are ready. The photo cannot be opened
+      before then, even by someone else who gets the link. See <a href="/send-photo-view-once/">sending with a password</a>.
+    </li>
+  </ul>
+
+  <h2>What you cannot know</h2>
+  <ul>
+    <li>
+      <strong>Who opened it.</strong> The link is the key, so if it was forwarded or seen by someone else first, they
+      got the one view and you would not be told.
+    </li>
+    <li>
+      <strong>Whether it was only opened once.</strong> We say the link opens once; if two people press the button at
+      almost the same moment, we cannot promise that only one of them gets the photo.
+    </li>
+    <li>
+      <strong>Whether it was saved or screenshotted.</strong> See
+      <a href="/guides/can-someone-save-a-view-once-photo/">can someone save a view-once photo</a>.
+    </li>
+  </ul>
+
+  <p>Ready? <a href="/view-once-image/">Make a view-once link</a>, or <a href="/send-view-once-photo-by-email/">send one by email</a>.</p>
+
+  <h2>Sources</h2>
+  <ul>
+    <li>
+      <a href="https://faq.whatsapp.com/1077018839582332/" rel="noopener">WhatsApp Help Center: About view once</a> (WhatsApp, undated, read 4 December 2026)
+    </li>
+  </ul>
+</GuideLayout>

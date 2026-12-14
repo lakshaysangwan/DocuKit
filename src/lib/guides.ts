@@ -28,6 +28,26 @@ export const GUIDES: GuideDef[] = [
     dateModified: '2026-12-04',
   },
   {
+    slug: 'can-someone-save-a-view-once-photo',
+    name: 'Can someone save a view-once photo?',
+    title: 'Can Someone Save a View-Once Photo? What Cannot Be Stopped | Docukit',
+    description:
+      'A view-once or self-destructing photo can still be saved by screenshot, screen recording or a second camera. What a one-open link does stop, and what helps.',
+    h1: 'Can someone save a view-once photo? What no tool can stop',
+    datePublished: '2026-12-15',
+    dateModified: '2026-12-15',
+  },
+  {
+    slug: 'how-to-tell-if-a-view-once-photo-was-opened',
+    name: 'How to tell if a view-once photo was opened',
+    title: 'How to Tell if a View-Once Photo Was Opened | Docukit',
+    description:
+      'Can you tell if someone opened your view-once photo? What WhatsApp shows, what a one-open link cannot show, and how to find out without wasting the view.',
+    h1: 'How to tell if a view-once photo was opened',
+    datePublished: '2026-12-15',
+    dateModified: '2026-12-15',
+  },
+  {
     slug: 'jpg-vs-png',
     name: 'JPG vs PNG',
     title: "JPG vs PNG: What's the Difference and Which Should You Use? | Docukit",

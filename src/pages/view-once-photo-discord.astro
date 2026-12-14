@@ -8,4 +8,7 @@ const tool = getLandingBySlug('view-once-photo-discord')!;
 
 <ToolPageLayout {tool}>
   <ViewOnceImageTool client:idle initialTtl={86400} />
+  <p class="mt-4 text-sm text-[var(--color-text-secondary)]" data-testid="guide-link">
+    Want to know if it was opened? <a class="underline" href="/guides/how-to-tell-if-a-view-once-photo-was-opened/">How to tell if a view-once photo was opened</a>
+  </p>
 </ToolPageLayout>

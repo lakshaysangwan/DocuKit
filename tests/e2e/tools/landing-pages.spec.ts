@@ -187,6 +187,9 @@ test.describe('Landing pages — View-Once presets', () => {
     { slug: 'self-destructing-screenshot-link', ttl: 21600, label: '6 hours' },
     { slug: 'view-once-photo-discord', ttl: 86400, label: '24 hours' },
     { slug: 'unsee-alternative', ttl: 3600, label: '1 hour' },
+    { slug: 'send-view-once-photo-by-email', ttl: 86400, label: '24 hours' },
+    { slug: 'view-once-photo-on-computer', ttl: 21600, label: '6 hours' },
+    { slug: 'photo-link-deletes-after-one-hour', ttl: 3600, label: '1 hour' },
   ] as const;
   for (const preset of VIEW_ONCE_PRESETS) {
     test(`${preset.slug} starts on ${preset.label} and sends that expiry without touching the picker`, async ({ page }) => {
@@ -224,6 +227,9 @@ test.describe('Landing pages — View-Once presets', () => {
       ['Self-Destructing Link for a Screenshot', '/self-destructing-screenshot-link/'],
       ['Send a View-Once Photo on Discord', '/view-once-photo-discord/'],
       ['An Alternative to unsee.cc for Photo Links', '/unsee-alternative/'],
+      ['Send a View-Once Photo by Email', '/send-view-once-photo-by-email/'],
+      ['Send or Open a View-Once Photo on a Laptop or PC', '/view-once-photo-on-computer/'],
+      ['Photo Link That Deletes After 1 Hour', '/photo-link-deletes-after-one-hour/'],
     ] as const) {
       await expect(tasks.getByRole('link', { name })).toHaveAttribute('href', href);
       await expect(page.locator('footer').getByRole('link', { name }).first()).toHaveAttribute('href', href);

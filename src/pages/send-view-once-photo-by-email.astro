@@ -1,0 +1,14 @@
+---
+import ToolPageLayout from '@/components/tool-page/ToolPageLayout.astro';
+import ViewOnceImageTool from '@/components/islands/view-once/ViewOnceImageTool';
+import { getLandingBySlug } from '@/lib/landing-pages';
+
+const tool = getLandingBySlug('send-view-once-photo-by-email')!;
+---
+
+<ToolPageLayout {tool}>
+  <ViewOnceImageTool client:idle initialTtl={86400} />
+  <p class="mt-4 text-sm text-[var(--color-text-secondary)]" data-testid="guide-link">
+    Wondering whether the recipient has opened it? <a class="underline" href="/guides/how-to-tell-if-a-view-once-photo-was-opened/">Can you tell if a view-once photo was opened?</a>
+  </p>
+</ToolPageLayout>

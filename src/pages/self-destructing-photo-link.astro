@@ -8,4 +8,7 @@ const tool = getLandingBySlug('self-destructing-photo-link')!;
 
 <ToolPageLayout {tool}>
   <ViewOnceImageTool client:idle initialTtl={3600} />
+  <p class="mt-4 text-sm text-[var(--color-text-secondary)]" data-testid="guide-link">
+    Does "self-destruct" mean the photo cannot be saved? <a class="underline" href="/guides/can-someone-save-a-view-once-photo/">What a self-destructing photo link can and cannot stop</a>
+  </p>
 </ToolPageLayout>

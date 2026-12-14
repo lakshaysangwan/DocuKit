@@ -1,0 +1,77 @@
+---
+import GuideLayout from '@/components/layout/GuideLayout.astro';
+---
+
+<GuideLayout slug="can-someone-save-a-view-once-photo">
+  <p data-testid="direct-answer">
+    <strong>Yes. Whoever opens a view-once or self-destructing photo can usually keep a copy.</strong> A one-open link
+    controls how many times the photo can be fetched, not what the person does with it while it is on their screen.
+    This guide says which ways of saving it no tool can stop, what a one-open link does stop, and what you can do.
+  </p>
+
+  <h2>What no tool can stop</h2>
+  <ul>
+    <li>
+      <strong>A photo of the screen.</strong> A second phone or camera pointed at the screen records what is shown, and
+      nothing on the sending side can detect or block it.
+    </li>
+    <li>
+      <strong>Screenshots and screen recording.</strong> A web page cannot block a screenshot or a screen recorder.
+      Some chat apps block screenshots inside their own app; a link opened in a browser has no such control.
+    </li>
+    <li>
+      <strong>Copying it by hand,</strong> for example writing down a number or retyping a short text from the
+      picture.
+    </li>
+    <li>
+      <strong>A recipient who passes the link on before opening it.</strong> Whoever opens the link first gets the
+      one view.
+    </li>
+  </ul>
+
+  <h2>What a Docukit view-once link does</h2>
+  <p>
+    The <a href="/view-once-image/">View-Once Image</a> page encrypts the picture in your browser and uploads only the
+    encrypted copy. The server deletes that copy the first time the link is opened, or when the expiry passes if
+    nobody opens it. The recipient sees the picture on their screen, and every image on the page has a Save button, so
+    saving it is something the page itself offers. That is on purpose: &ldquo;once&rdquo; means the link opens once, not
+    that the picture cannot be kept.
+  </p>
+
+  <h2>What the other apps say</h2>
+  <p>
+    As of December 2026, WhatsApp's help page about View Once says the recipient cannot take a screenshot of the
+    media, and that it is not saved to their gallery. The same page says someone can still photograph or film the
+    screen with another device, and that there are other ways the media can be saved or recorded. It advises sending
+    View Once only to people you trust. Our
+    <a href="/guides/whatsapp-view-once-vs-view-once-link/">WhatsApp View Once comparison</a> goes through it with
+    sources.
+  </p>
+
+  <h2>What you can do</h2>
+  <ul>
+    <li>Send it only to someone you would trust with a copy.</li>
+    <li>
+      Leave out what the recipient does not need. <a href="/black-out-image/">Cover a name, a number or a face</a>
+      before you make the link, and <a href="/remove-photo-location/">remove the location</a> from the photo.
+    </li>
+    <li>
+      Add a password and send it by a different route, so the link alone does not open the picture. See
+      <a href="/send-photo-view-once/">sending a photo with a password</a>.
+    </li>
+    <li>
+      Pick the shortest expiry that works, for example <a href="/photo-link-deletes-after-one-hour/">1 hour</a>, so the
+      encrypted copy is not sitting on the server longer than it needs to.
+    </li>
+    <li>If a photo would hurt you if it were kept, do not send it at all.</li>
+  </ul>
+
+  <p>Ready? <a href="/view-once-image/">Make a view-once link</a>.</p>
+
+  <h2>Sources</h2>
+  <ul>
+    <li>
+      <a href="https://faq.whatsapp.com/1077018839582332/" rel="noopener">WhatsApp Help Center: About view once</a> (WhatsApp, undated, read 4 December 2026)
+    </li>
+  </ul>
+</GuideLayout>

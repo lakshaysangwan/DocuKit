@@ -8,4 +8,7 @@ const tool = getLandingBySlug('one-time-photo-link')!;
 
 <ToolPageLayout {tool}>
   <ViewOnceImageTool client:idle initialTtl={86400} />
+  <p class="mt-4 text-sm text-[var(--color-text-secondary)]" data-testid="guide-link">
+    Wondering what the recipient can still do with it? <a class="underline" href="/guides/can-someone-save-a-view-once-photo/">Can someone save a view-once photo?</a>
+  </p>
 </ToolPageLayout>

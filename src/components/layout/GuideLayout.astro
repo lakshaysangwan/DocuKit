@@ -9,6 +9,12 @@ interface Props {
 }
 const guide = getGuideBySlug(Astro.props.slug)!;
 const url = `https://docukit.uk/guides/${guide.slug}/`;
+const updated = new Date(`${guide.dateModified}T00:00:00Z`).toLocaleDateString('en-GB', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
 
 const articleSchema = JSON.stringify({
   '@context': 'https://schema.org',
@@ -53,7 +59,7 @@ const breadcrumbSchema = JSON.stringify({
       </nav>
       <h1 class="mt-4 text-3xl font-bold tracking-tight text-[var(--color-text-primary)] sm:text-4xl">{guide.h1}</h1>
       <p class="mt-2 text-sm text-[var(--color-text-muted)]">
-        Updated <time datetime={guide.dateModified}>4 December 2026</time>
+        Updated <time datetime={guide.dateModified}>{updated}</time>
       </p>
       <div class="guide-prose mt-8">
         <slot />

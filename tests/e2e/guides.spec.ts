@@ -3,6 +3,8 @@ import { GUIDES } from '../../src/lib/guides';
 import { collectHeadingSkips } from './helpers/harness';
 
 const TOOL_LINKS: Record<string, string[]> = {
+  'can-someone-save-a-view-once-photo': ['/view-once-image/', '/black-out-image/'],
+  'how-to-tell-if-a-view-once-photo-was-opened': ['/view-once-image/', '/send-view-once-photo-by-email/'],
   'whatsapp-view-once-vs-view-once-link': ['/view-once-image/'],
   'permanently-redact-pdf': ['/redact-pdf/', '/black-out-image/', '/remove-pdf-metadata/'],
   'jpg-vs-png': ['/convert-image/', '/png-to-jpg/', '/jpg-to-png/', '/compress-image/'],
@@ -39,6 +41,8 @@ for (const guide of GUIDES) {
 
     test('the related tool pages and the footer link to the guide', async ({ page }) => {
       const GUIDE_PAGES: Record<string, string[]> = {
+        'can-someone-save-a-view-once-photo': ['/one-time-photo-link/', '/self-destructing-photo-link/'],
+        'how-to-tell-if-a-view-once-photo-was-opened': ['/send-photo-opens-once-chat/', '/view-once-photo-discord/', '/send-view-once-photo-by-email/'],
         'jpg-vs-png': ['/convert-image/', '/png-to-jpg/', '/jpg-to-png/'],
         'permanently-redact-pdf': ['/redact-pdf/'],
       };
