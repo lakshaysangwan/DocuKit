@@ -8,6 +8,7 @@ import {
   expectSameRect,
   goToPage,
   makeP12,
+  makeEcP12,
   openDigitalSignature,
   openOptions,
   readByteRange,
@@ -251,6 +252,20 @@ test.describe('Digital Signature PDF', () => {
     expect(v.signatureValid && v.contentDigestMatches).toBe(true);
     expect(v.signerCN).toBe('Katherine Johnson');
     await expect(page.getByTestId('download-p12')).toHaveCount(0);
+  });
+
+  test('an uploaded .p12 with an elliptic-curve key says only RSA signs', async ({ page }) => {
+    const p12 = await makeEcP12('Grace Hopper', 'cobol-1959');
+    await openDigitalSignature(page, FIXTURE.pdf1page);
+    await openOptions(page);
+    await page.getByTestId('cert-upload').click();
+    const zone = page.getByTestId('pfx-upload');
+    await expect(zone.locator('[data-testid="dropzone"][data-hydrated="true"]')).toBeVisible();
+    await zone.locator('input[type="file"]').setInputFiles({ name: 'gh.p12', mimeType: 'application/x-pkcs12', buffer: p12 });
+    await page.getByTestId('pfx-password').fill('cobol-1959');
+    await page.getByTestId('pfx-load').click();
+    await expect(page.getByTestId('pfx-error')).toHaveText('This certificate uses an elliptic-curve (EC) key. Only RSA certificates can sign here for now.');
+    await expect(page.getByTestId('tool-action')).toBeDisabled();
   });
 
   test('a change drops the result: Make changes, then the next file has the change; another file drops it at once', async ({ page }) => {

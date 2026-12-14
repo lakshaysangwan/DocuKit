@@ -56,6 +56,23 @@ test.describe('PDF to Image', () => {
     expect(name).toMatch(/-page-1\.png$/);
   });
 
+  test('a 3000 pt page at 600 DPI is capped with a plain note, and converts to an image inside the canvas limit', async ({ page }) => {
+    await page.goto('/pdf-to-image');
+    await loadPdf(page, FIXTURE.pdfHuge);
+    await page.getByRole('button', { name: /^600 DPI/ }).click();
+    await expect(page.getByTestId('p2i-output-capped')).toContainText('Too large at 600 DPI');
+    await expect(page.getByTestId('p2i-capped-summary')).toBeVisible();
+    await page.getByTestId('tool-action').click();
+    await expect(page.getByTestId('download-button')).toBeVisible({ timeout: 90_000 });
+    const { bytes } = await expectDownload(page, () => page.getByTestId('download-button').click());
+    assertImage(bytes, 'png');
+    const width = bytes.readUInt32BE(16);
+    const height = bytes.readUInt32BE(20);
+    expect(Math.max(width, height)).toBeLessThanOrEqual(16_384);
+    expect(Math.max(width, height)).toBeGreaterThan(4000);
+    await expect(page.getByText(/out of memory|getImageData/i)).toHaveCount(0);
+  });
+
   test('AVIF format exports a valid AVIF image (jSquash encoder)', async ({ page }) => {
     await page.goto('/pdf-to-image');
     await loadPdf(page, FIXTURE.pdf3page);

@@ -71,6 +71,15 @@ test.describe('Image to PDF', () => {
     expect(countPdfPages(bytes)).toBe(1);
   });
 
+  test('Fit Image with a 40 x 30 px image warns that its page is tiny; A4 does not', async ({ page }) => {
+    await page.goto('/image-to-pdf');
+    await addFilesAndWait(page, FIXTURE.pngTiny, 1);
+    await page.getByRole('button', { name: 'Fit Image' }).click();
+    await expect(page.getByTestId('i2p-tiny-note')).toContainText('very small');
+    await page.getByRole('button', { name: 'A4' }).first().click();
+    await expect(page.getByTestId('i2p-tiny-note')).toHaveCount(0);
+  });
+
   test('Letter page size with cover placement still produces a valid PDF', async ({ page }) => {
     await page.goto('/image-to-pdf');
     await addFilesAndWait(page, [FIXTURE.jpg, FIXTURE.jpg2], 2);

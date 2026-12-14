@@ -325,6 +325,16 @@ test.describe('Redact PDF — the area removed is the area shown, on every page 
 });
 
 test.describe('Redact PDF — find and mark', () => {
+  test('on a page with no text at all, Find says it is a scan and to draw marks', async ({ page }) => {
+    await openRedact(page, FIXTURE.pdfNoText);
+    await openOptions(page);
+    await page.getByTestId('redact-search').fill('SCANNED');
+    await page.getByTestId('redact-find').click();
+    await expect(page.getByTestId('search-note')).toHaveText(
+      'These pages are pictures (a scan), so there is no text to search. Draw marks over what you want to remove.',
+    );
+  });
+
   test('every match is marked on the page it is on, removed, and reported gone', async ({ page }) => {
     await openRedact(page, FIXTURE.pdf3page);
     await openOptions(page);

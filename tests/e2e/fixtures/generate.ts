@@ -10,6 +10,7 @@ import fontkit from '@pdf-lib/fontkit';
 import { chromium } from '@playwright/test';
 import { mkdir, writeFile, access, readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { deflateSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { makeMaskedImagesPdf, makeOnlyMaskedPdf, makeSoftMaskedPdf } from './masked-images';
 import { makeDuplicateImagesPdf } from './duplicate-images';
@@ -109,6 +110,11 @@ export const FIXTURE = {
   pdfMixedPages: path.join(FIXTURES_DIR, 'doc-mixed-pages.pdf'),
   // A two-page PDF with a (structural) digital signature, for the signature warning.
   pdfSigned: path.join(FIXTURES_DIR, 'doc-signed.pdf'),
+  // QA2 fixes: one 3000 x 3000 pt page (too big for 600 DPI), a page with no text at all (a scan),
+  // and a 40 x 30 px PNG (a Fit Image page under 1 inch).
+  pdfHuge: path.join(FIXTURES_DIR, 'doc-huge-page.pdf'),
+  pdfNoText: path.join(FIXTURES_DIR, 'doc-no-text.pdf'),
+  pngTiny: path.join(FIXTURES_DIR, 'tiny-40x30.png'),
   // A four-coloured image: shows where a stamp landed and which way up.
   signMarker: path.join(FIXTURES_DIR, 'sign-marker.png'),
   // A phone photo of a blue-ink signature on yellowish, unevenly lit paper,
@@ -137,6 +143,63 @@ async function makePdf(pages: number, landscape = false): Promise<Uint8Array> {
   return doc.save();
 }
 
+async function makeHugePdf(): Promise<Uint8Array> {
+  const doc = await PDFDocument.create();
+  const page = doc.addPage([3000, 3000]);
+  page.drawRectangle({ x: 100, y: 100, width: 2800, height: 2800, borderColor: rgb(0.4, 0.4, 0.9), borderWidth: 20 });
+  return doc.save();
+}
+
+/** A page that draws shapes but holds no text at all: to the tool it is a scan. */
+async function makeNoTextPdf(): Promise<Uint8Array> {
+  const doc = await PDFDocument.create();
+  const page = doc.addPage([612, 792]);
+  page.drawRectangle({ x: 60, y: 400, width: 400, height: 200, color: rgb(0.8, 0.8, 0.8) });
+  return doc.save();
+}
+
+/** A plain RGB PNG built in code (fixed colours, so it is the same every time). */
+function makeTinyPng(width: number, height: number): Buffer {
+  const crcTable = Array.from({ length: 256 }, (_, n) => {
+    let v = n;
+    for (let k = 0; k < 8; k++) v = v & 1 ? 0xedb88320 ^ (v >>> 1) : v >>> 1;
+    return v >>> 0;
+  });
+  const crc = (buf: Buffer) => {
+    let v = 0xffffffff;
+    for (const byte of buf) v = crcTable[(v ^ byte) & 0xff] ^ (v >>> 8);
+    return (v ^ 0xffffffff) >>> 0;
+  };
+  const chunk = (type: string, data: Buffer) => {
+    const body = Buffer.concat([Buffer.from(type, 'latin1'), data]);
+    const out = Buffer.alloc(body.length + 8);
+    out.writeUInt32BE(data.length, 0);
+    body.copy(out, 4);
+    out.writeUInt32BE(crc(body), body.length + 4);
+    return out;
+  };
+  const raw = Buffer.alloc((width * 3 + 1) * height);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const o = y * (width * 3 + 1) + 1 + x * 3;
+      raw[o] = (x * 6) & 0xff;
+      raw[o + 1] = (y * 8) & 0xff;
+      raw[o + 2] = 160;
+    }
+  }
+  const head = Buffer.alloc(13);
+  head.writeUInt32BE(width, 0);
+  head.writeUInt32BE(height, 4);
+  head[8] = 8;
+  head[9] = 2;
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk('IHDR', head),
+    chunk('IDAT', deflateSync(raw)),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
+}
+
 async function exists(p: string): Promise<boolean> {
   try { await access(p); return true; } catch { return false; }
 }
@@ -152,6 +215,9 @@ export async function generateFixtures(): Promise<void> {
   await writeFile(FIXTURE.pdf120page, await makePdf(120));
   await writeFile(FIXTURE.pdfWide, await makePdf(2, true));
   await writeFile(FIXTURE.pdfSigned, await makeSignedPdf());
+  await writeFile(FIXTURE.pdfHuge, await makeHugePdf());
+  await writeFile(FIXTURE.pdfNoText, await makeNoTextPdf());
+  await writeFile(FIXTURE.pngTiny, makeTinyPng(40, 30));
 
   // ── Images (browser canvas) ───────────────────────────────────────────────
   const browser = await chromium.launch();
