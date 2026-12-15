@@ -10,7 +10,7 @@
 
 /** What our tools add to a name: "-redacted", "-part2", "-1200x1600". */
 const TOOL_SUFFIX =
-  /[-_](?:signed|merged|organi[sz]ed|edited|redacted|numbered|compressed|protected|clean|cropped|watermarked|unlocked|locked|covered|resized|split|images|part\d+|\d{1,5}x\d{1,5})$/i;
+  /[-_](?:signed|merged|organi[sz]ed|edited|redacted|numbered|compressed|protected|clean|cropped|watermarked|converted|signature|unlocked|locked|covered|resized|split|images|part\d+|\d{1,5}x\d{1,5})$/i;
 
 /** The name without its extension (only a real extension: ".png" alone has none). */
 function withoutExtension(name: string): string {
@@ -30,7 +30,10 @@ export function baseNameOf(fileName: string, fallback = 'document'): string {
 
 /** `contract-redacted.pdf` + "compressed" + "pdf" → `contract-compressed.pdf`. */
 export function suffixedName(inputName: string, suffix: string, ext: string, fallback = 'document'): string {
-  return `${baseNameOf(inputName, fallback)}-${suffix}.${ext}`;
+  const base = baseNameOf(inputName, fallback);
+  // Already named for this step ("signature.png", "locked.jpg"): do not say it twice.
+  if (base.toLowerCase() === suffix.toLowerCase()) return `${base}.${ext}`;
+  return `${base}-${suffix}.${ext}`;
 }
 
 /** The name with a new extension and no suffix: `IMG_5530-clean.jpg` → `IMG_5530.pdf`. */

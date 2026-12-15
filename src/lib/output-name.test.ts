@@ -41,6 +41,16 @@ describe('baseNameOf / renamedWithExtension', () => {
   });
 });
 
+describe('a name that already says the step is not stacked', () => {
+  it('signature.png and locked.jpg', () => {
+    expect(suffixedName('signature.png', 'signature', 'png', 'signature')).toBe('signature.png');
+    expect(suffixedName('Signature.PNG', 'signature', 'png', 'signature')).toBe('Signature.png');
+    expect(suffixedName('maria-signature.jpg', 'signature', 'png', 'signature')).toBe('maria-signature.png');
+    expect(suffixedName('locked.jpg', 'locked', 'html', 'image')).toBe('locked.html');
+    expect(suffixedName('photo.jpg', 'signature', 'png', 'signature')).toBe('photo-signature.png');
+  });
+});
+
 describe('the tools use the rule', () => {
   it('names image and split outputs without stacking', async () => {
     const { outputFileName } = await import('./compress-image');

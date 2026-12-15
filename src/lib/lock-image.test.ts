@@ -60,6 +60,17 @@ describe('lockedFileName', () => {
     expect(lockedFileName('holiday.jpg')).toBe('holiday-locked.html');
     expect(lockedFileName('a.b.png')).toBe('a.b-locked.html');
     expect(lockedFileName('noext')).toBe('noext-locked.html');
+    expect(lockedFileName('locked.jpg')).toBe('locked.html');
+  });
+
+  it('the unlocked picture is named after the file, never just "locked"', async () => {
+    const html = buildLockedHtml(await lockImage(IMAGE, 'image/jpeg', 'pw', 1000));
+    const from = html.indexOf('function stem()');
+    const src = html.slice(from, html.indexOf('\n', from));
+    const stemFor = (file: string) => new Function('location', `${src}return stem();`)({ pathname: '/d/' + file }) as string;
+    expect(stemFor('holiday-locked.html')).toBe('holiday');
+    expect(stemFor('locked.html')).toBe('image');
+    expect(stemFor('Locked.htm')).toBe('image');
   });
 });
 

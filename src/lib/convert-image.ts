@@ -7,6 +7,7 @@
  * conversion fills in from the bytes it returns, so each sentence is true of
  * the file that downloads. Pure, so it is unit-tested.
  */
+import { renamedWithExtension, suffixedName } from './output-name';
 import { extForMime, formatName, savedPercent } from './compress-image';
 import { formatBytes } from './utils';
 import type { CompressImageFormat, ConvertImageStats } from '../types/worker-messages';
@@ -37,8 +38,11 @@ export const keepsAlpha = (format: ConvertFormat) => format !== 'jpeg';
 
 /** "holiday.png" + JPEG bytes → "holiday.jpg". The extension always follows the bytes. */
 export function convertedFileName(inputName: string, mime: string): string {
-  const base = inputName.replace(/\.[^./\\]+$/, '') || 'image';
-  return `${base}.${extForMime(mime)}`;
+  const ext = extForMime(mime);
+  const inputExt = /\.([^./\\]+)$/.exec(inputName)?.[1].toLowerCase();
+  // JPG to JPG (or PNG to PNG) is a new file, not the original: say so in the name.
+  const sameFormat = inputExt === ext || (ext === 'jpg' && (inputExt === 'jpeg' || inputExt === 'jpe'));
+  return sameFormat ? suffixedName(inputName, 'converted', ext, 'image') : renamedWithExtension(inputName, ext, 'image');
 }
 
 export interface ConvertFact {

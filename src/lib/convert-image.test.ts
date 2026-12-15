@@ -23,6 +23,14 @@ describe('convertedFileName', () => {
     expect(convertedFileName('noext', 'image/webp')).toBe('noext.webp');
     expect(convertedFileName('.png', 'image/jpeg')).toBe('image.jpg');
   });
+
+  it('never gives a converted file the same name as its input (JPG to JPG, PNG to PNG)', () => {
+    expect(convertedFileName('holiday.jpg', 'image/jpeg')).toBe('holiday-converted.jpg');
+    expect(convertedFileName('holiday.JPEG', 'image/jpeg')).toBe('holiday-converted.jpg');
+    expect(convertedFileName('a.png', 'image/png')).toBe('a-converted.png');
+    expect(convertedFileName('holiday-converted.jpg', 'image/jpeg')).toBe('holiday-converted.jpg');
+    expect(convertedFileName('holiday-compressed.jpg', 'image/png')).toBe('holiday.png');
+  });
 });
 
 describe('formats', () => {

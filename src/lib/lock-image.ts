@@ -186,7 +186,7 @@ var H=JSON.parse(document.getElementById('docukit-lock').textContent);
 var D=document.getElementById('docukit-data').textContent;
 var form=document.getElementById('form'),pw=document.getElementById('pw'),go=document.getElementById('go'),err=document.getElementById('err');
 function bytes(s){var t=atob(s.replace(/\\s+/g,'')),u=new Uint8Array(t.length);for(var i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u;}
-function stem(){try{var n=decodeURIComponent(location.pathname.split('/').pop()||'');n=n.replace(/\\.html?$/i,'').replace(/-locked$/i,'');return n||'image';}catch(e){return 'image';}}
+function stem(){try{var n=decodeURIComponent(location.pathname.split('/').pop()||'');n=n.replace(/\\.html?$/i,'').replace(/-locked$/i,'');return n&&!/^locked$/i.test(n)?n:'image';}catch(e){return 'image';}}
 form.addEventListener('submit',function(e){e.preventDefault();unlock();});
 async function unlock(){
   err.textContent='';

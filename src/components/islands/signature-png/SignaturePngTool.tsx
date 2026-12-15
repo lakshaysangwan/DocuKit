@@ -7,6 +7,7 @@ import WorkspaceFileBar from '@/components/islands/workspace/WorkspaceFileBar';
 import ImageStage from '@/components/islands/workspace/ImageStage';
 import { useToolRun } from '@/components/islands/workspace/use-tool-run';
 import { loadImage, type LoadedImage } from '@/components/islands/workspace/load-image';
+import { suffixedName } from '@/lib/output-name';
 import { CHECKERBOARD, useInkExtraction } from '@/components/islands/signature-photo/use-ink-extraction';
 import { InkExtractor, readSignaturePhoto, type SignaturePhoto } from '@/components/islands/sign-pdf/signature-image';
 import { useMediaQuery } from '@/hooks/use-media-query';
@@ -36,7 +37,7 @@ interface Result {
   height: number;
 }
 
-const outputName = (fileName: string) => `${fileName.replace(/\.[^./\\]+$/, '') || 'signature'}-signature.png`;
+const outputName = (fileName: string) => suffixedName(fileName, 'signature', 'png', 'signature');
 
 export default function SignaturePngTool() {
   const [file, setFile] = useState<File | null>(null);
