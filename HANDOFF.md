@@ -252,12 +252,12 @@ Dropped: workspace step 1c (splitting `pdf-worker.ts`) — it only served parall
 
 ### Now (updated 2026-12-15)
 
-**2026-12-15 (sixth session):** WF1, F2, F3, S7, F1, S8, F4, L3, F3b, F5, F6, F6b, Q5, P1 and O1 are **live** (`3b8a7c0`, `598863b`, `7dab04b`, `e9696ec`, then `9c09884`; see WORKLOG "2026-12-15 — sixth coordinator session"). CI green on main.
+**2026-12-15 (sixth session):** WF1, F2, F3, S7, F1, S8, F4, L3, F3b, F5, F6, F6b, Q5, P1, O1 and P2 are **live** (`3b8a7c0`, `598863b`, `7dab04b`, `e9696ec`, `9c09884`, then `0943745`; see WORKLOG "2026-12-15 — sixth coordinator session"). CI green on main.
 
 | Task | State |
 |---|---|
 | QA rounds | All four 2026-12-05 QA reports are fixed and live apart from the owner decisions below |
-| Next | Re-run the 250-page PDF to Image at 4x slowdown once (QA2, never reproduced alone); offline proxy helper is http-only, so offline specs cannot run against live |
+| Next | Queue empty apart from Lakshay's decisions below. Notes: the offline proxy helper is http-only, so offline specs cannot run against live; PNG zips are ~38% bigger now that images are stored, not deflated |
 | Waiting on Lakshay | (a) Watermark text beyond Latin-1: recommended lazy-loading a Devanagari/₹ font only when the text needs it; (b) keep Title/Author in Split and Crop (recommended yes; Merge drops them today, Image to PDF has none); (c) leftover worktrees `verify` (junction inside: rmdir first), `verify3`, `verify4` |
 | Decisions taken by default (Lakshay may overrule) | Crop refuses margins that leave nothing; Merge always keeps bookmarks; Convert default JPG → PNG, others → JPG; PNG with a size target saves JPEG; L3 has no separate permissions-password field (the original encryption is copied); Remove Metadata and Digital Signature still say "unlock first" |
 
