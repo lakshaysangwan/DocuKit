@@ -14,7 +14,7 @@ import { usePdfDocument } from '@/hooks/use-pdf-document';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { PHONE_QUERY } from '@/lib/viewport';
 import { PDF_IMAGE_ACCEPT, prepareOverlayImage, type EmbedMime } from '@/lib/image-for-pdf';
-import { parsePageRange } from '@/lib/pdf-page-range';
+import { checkPages } from '@/lib/split-plan';
 import { notifyPdfLoadError } from '@/lib/notify';
 import { downloadBlob } from '@/lib/download';
 import { suffixedName } from '@/lib/output-name';
@@ -326,10 +326,13 @@ export default function WatermarkPdfTool({
 
   /* ── What gets watermarked ───────────────────────────────────────────── */
 
-  const range = useMemo(
-    () => (applyTo === 'range' && pageCount > 0 ? parsePageRange(pageRangeText, pageCount) : []),
+  // Read strictly, like Split: a page that does not exist is an error, never dropped.
+  const typedRange = useMemo(
+    () => (applyTo === 'range' && pageCount > 0 ? checkPages(pageRangeText, pageCount) : null),
     [applyTo, pageRangeText, pageCount],
   );
+  const rangeError = typedRange && !typedRange.ok ? typedRange.error : null;
+  const range = useMemo(() => (typedRange && typedRange.ok ? typedRange.pages : []), [typedRange]);
   const targets = useMemo(() => watermarkedPages(applyTo, pageCount, range), [applyTo, pageCount, range]);
   const targetSet = useMemo(() => new Set(targets), [targets]);
   const onThisPage = targetSet.has(index);
@@ -444,7 +447,8 @@ export default function WatermarkPdfTool({
   else if (badChars.length > 0)
     disabledReason = `${badChars.slice(0, 3).join(' ')} cannot be written with the standard PDF fonts. Use Latin letters, numbers and punctuation.`;
   else if (type === 'image' && !image) disabledReason = 'Choose an image for the watermark';
-  else if (targets.length === 0) disabledReason = 'Enter which pages to watermark, e.g. "1-3, 5"';
+  else if (rangeError) disabledReason = rangeError;
+  else if (targets.length === 0) disabledReason = 'Type the pages to watermark, such as 1-3, 5, odd or last.';
 
   const apply = useCallback(() => {
     if (!file || !doc || disabledReason) return;
@@ -1019,9 +1023,21 @@ export default function WatermarkPdfTool({
               type="text"
               value={pageRangeText}
               onChange={(e) => change(setPageRangeText)(e.target.value)}
-              placeholder="e.g. 1-3, 5, last"
+              placeholder="1-5, 8, odd, last"
+              aria-invalid={rangeError ? true : undefined}
+              aria-describedby={rangeError ? 'wm-range-error wm-range-help' : 'wm-range-help'}
+              autoComplete="off"
+              spellCheck={false}
               className="w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm outline-none focus:border-[var(--color-primary)]"
             />
+            {rangeError && (
+              <p id="wm-range-error" data-testid="wm-range-error" className="mt-1 text-xs font-medium text-[var(--color-error)]">
+                {rangeError}
+              </p>
+            )}
+            <p id="wm-range-help" className="mt-1 text-xs text-[var(--color-text-secondary)]">
+              Type pages: <code>1-5</code>, <code>8</code>, <code>odd</code>, <code>even</code>, <code>last</code>. Separate them with commas.
+            </p>
           </div>
         )}
       </section>

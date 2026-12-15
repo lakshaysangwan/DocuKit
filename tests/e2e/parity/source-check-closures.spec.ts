@@ -62,8 +62,25 @@ test.describe('Source-check closures — watermark', () => {
     // A silent no-op was the failure mode worth guarding against here. In the
     // workspace the action cannot be pressed, and says why next to it.
     await expect(page.getByTestId('tool-action')).toBeDisabled();
-    await expect(page.getByTestId('action-hint')).toHaveText(/Enter which pages to watermark/i);
+    await expect(page.getByTestId('action-hint')).toHaveText(/There is no page 99. This PDF has 3 pages/i);
+    await expect(page.getByTestId('wm-range-error')).toHaveText(/There is no page 99/i);
     await expect(page.getByTestId('download-button')).toHaveCount(0);
+  });
+
+  test('a range that cannot be read says what is wrong and what to type', async ({ page }) => {
+    await page.goto('/watermark-pdf');
+    await addSingleFileAndWait(page, FIXTURE.pdf3page);
+
+    await page.getByTestId('wm-apply-range').click();
+    await expect(page.locator('#wm-range-help')).toContainText('1-5');
+    await page.getByTestId('wm-page-range').fill('abc');
+    await expect(page.getByTestId('wm-range-error')).toHaveText(/"abc" is not a page or a range/);
+    await page.getByTestId('wm-page-range').fill('3-1');
+    await expect(page.getByTestId('wm-range-error')).toHaveText(/runs backwards/);
+    await expect(page.getByTestId('tool-action')).toBeDisabled();
+    await page.getByTestId('wm-page-range').fill('2-3');
+    await expect(page.getByTestId('wm-range-error')).toHaveCount(0);
+    await expect(page.getByTestId('tool-action')).toBeEnabled();
   });
 
   test('layer control really changes z-order, not just the options object', async ({ page }) => {
