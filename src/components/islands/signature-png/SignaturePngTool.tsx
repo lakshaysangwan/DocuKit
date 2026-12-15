@@ -9,7 +9,7 @@ import { useToolRun } from '@/components/islands/workspace/use-tool-run';
 import { loadImage, type LoadedImage } from '@/components/islands/workspace/load-image';
 import { suffixedName } from '@/lib/output-name';
 import { CHECKERBOARD, useInkExtraction } from '@/components/islands/signature-photo/use-ink-extraction';
-import { DARK_PHOTO_BELOW } from '@/lib/sign/signature-extract';
+import { TOO_DARK_HINT, isTooDark } from '@/lib/sign/signature-extract';
 import { InkExtractor, readSignaturePhoto, type SignaturePhoto } from '@/components/islands/sign-pdf/signature-image';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { PHONE_QUERY } from '@/lib/viewport';
@@ -222,8 +222,8 @@ export default function SignaturePngTool() {
         </div>
         {noInk && (
           <p role="status" className="text-xs font-medium text-[var(--color-error)]" data-testid="no-ink">
-            {paperBrightness < DARK_PHOTO_BELOW
-              ? 'This photo is too dark: there is no light paper to tell the ink from. Take it again in brighter light, or sign on white paper.'
+            {isTooDark(paperBrightness)
+              ? TOO_DARK_HINT
               : 'No signature found. Move Sensitivity to the right, or try a clearer photo of dark ink on light paper.'}
           </p>
         )}

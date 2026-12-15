@@ -52,6 +52,15 @@ export interface PreparedSignature {
 /** Below this paper brightness (0–255) the photo is too dark to tell paper from ink. */
 export const DARK_PHOTO_BELOW = 90;
 
+/** What to tell someone whose photo is too dark to find any ink in. One text for every tool that cuts out a signature. */
+export const TOO_DARK_HINT =
+  'This photo is too dark: there is no light paper to tell the ink from. Take it again in brighter light, or sign on white paper.';
+
+/** True when the paper in a photo is too dark to tell from ink. */
+export function isTooDark(paperBrightness: number): boolean {
+  return paperBrightness < DARK_PHOTO_BELOW;
+}
+
 export interface ExtractOptions {
   /** 0–100, default 50. Higher picks up fainter ink (and more marks). */
   sensitivity?: number;

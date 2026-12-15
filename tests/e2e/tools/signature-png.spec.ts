@@ -114,14 +114,30 @@ test.describe('Signature to Transparent PNG', () => {
     const hist = new Array<number>(256).fill(0);
     for (let i = 3; i < img.data.length; i += 4) hist[img.data[i]]++;
     const total = img.width * img.height;
-    const between = hist.slice(1, 255).reduce((s, n) => s + n, 0);
     const distinct = hist.slice(1, 255).filter((n) => n > 0).length;
     const solid = hist[255];
     // Mostly background, a solid core, and a real ramp between them: many levels, and a good share of the ink's pixels.
     expect(hist[0], 'background pixels').toBeGreaterThan(total * 0.6);
     expect(solid, 'opaque pixels').toBeGreaterThan(500);
     expect(distinct, `distinct in-between alpha levels (${distinct})`).toBeGreaterThan(60);
-    expect(between / (between + solid), `in-between share of the ink's pixels: ${between} of ${between + solid}`).toBeGreaterThan(0.085);
+    // The edge zone: ink pixels within 2 px of a clear pixel. A hard cut leaves few of them half-clear; a ramp leaves many.
+    // (Measured on the fixture photo in Node: the old hard-ish ramp gave 0.102, this one 0.186; the cut-off sits between.)
+    const alphaAt = (x: number, y: number) => (x < 0 || y < 0 || x >= img.width || y >= img.height ? 0 : img.data[(y * img.width + x) * 4 + 3]);
+    let edge = 0;
+    let half = 0;
+    for (let y = 0; y < img.height; y++) {
+      for (let x = 0; x < img.width; x++) {
+        const a = alphaAt(x, y);
+        if (!a) continue;
+        let near = false;
+        for (let dy = -2; dy <= 2 && !near; dy++) for (let dx = -2; dx <= 2; dx++) if (alphaAt(x + dx, y + dy) === 0) { near = true; break; }
+        if (!near) continue;
+        edge++;
+        if (a >= 32 && a <= 223) half++;
+      }
+    }
+    expect(edge).toBeGreaterThan(2000);
+    expect(half / edge, `half-clear share of edge pixels: ${half} of ${edge}`).toBeGreaterThan(0.14);
     // No grey halo: a half-clear pixel is still the ink's blue.
     let halo = 0;
     let mid = 0;

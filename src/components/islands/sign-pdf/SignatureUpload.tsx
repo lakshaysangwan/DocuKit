@@ -3,6 +3,7 @@ import DropZone from '@/components/islands/shared/DropZone';
 import { cn } from '@/lib/utils';
 import { CHECKERBOARD, useInkExtraction } from '@/components/islands/signature-photo/use-ink-extraction';
 import { PDF_IMAGE_ACCEPT } from '@/lib/image-for-pdf';
+import { TOO_DARK_HINT, isTooDark } from '@/lib/sign/signature-extract';
 import {
   InkExtractor,
   readSignaturePhoto,
@@ -54,6 +55,7 @@ const SignatureUpload = forwardRef<SignatureUploadHandle, SignatureUploadProps>(
   const [cleaned, setCleaned] = useState(true);
   const [sensitivity, setSensitivity] = useState(50);
   const [black, setBlack] = useState(false);
+  const [paperBrightness, setPaperBrightness] = useState(255);
   const extractor = useRef<InkExtractor | null>(null);
   const { ink, inkFor, working, setInk, setWorking } = useInkExtraction(extractor, photo, cleaned, { sensitivity, black });
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -73,7 +75,7 @@ const SignatureUpload = forwardRef<SignatureUploadHandle, SignatureUploadProps>(
     try {
       const next = await readSignaturePhoto(file);
       extractor.current ??= new InkExtractor();
-      await extractor.current.prepare(next.pixels);
+      setPaperBrightness(await extractor.current.prepare(next.pixels));
       setSensitivity(50);
       setBlack(false);
       // A picture that is already cut out has no paper to remove.
@@ -111,6 +113,7 @@ const SignatureUpload = forwardRef<SignatureUploadHandle, SignatureUploadProps>(
   }, [photo, cleaned, ink]);
 
   const noInk = !!photo && cleaned && !working && !ink;
+  const tooDark = noInk && isTooDark(paperBrightness);
   const reason = reading
     ? 'Reading the picture…'
     : !photo
@@ -118,7 +121,9 @@ const SignatureUpload = forwardRef<SignatureUploadHandle, SignatureUploadProps>(
       : cleaned && working
         ? 'Taking out the paper…'
         : noInk
-          ? 'No signature found: move Sensitivity to the right, or choose Original'
+          ? tooDark
+            ? TOO_DARK_HINT
+            : 'No signature found: move Sensitivity to the right, or choose Original'
           : null;
 
   useEffect(() => {
@@ -204,6 +209,11 @@ const SignatureUpload = forwardRef<SignatureUploadHandle, SignatureUploadProps>(
         />
         {noInk && <p className="text-xs text-neutral-700">No ink found at this sensitivity.</p>}
       </div>
+      {tooDark && (
+        <p role="status" className="text-xs font-medium text-[var(--color-error)]" data-testid="signature-upload-too-dark">
+          {TOO_DARK_HINT}
+        </p>
+      )}
 
       <div className="flex flex-col gap-1">
         <label className="flex items-center gap-3 text-sm text-[var(--color-text-primary)]">

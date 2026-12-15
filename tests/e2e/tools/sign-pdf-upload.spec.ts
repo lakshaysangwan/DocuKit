@@ -1,7 +1,7 @@
 import { test, expect, type Page, type Request } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { FIXTURE } from '../fixtures/generate';
-import { SIGNATURE_PHOTO, signaturePhotoInkBox } from '../fixtures/sign-fixtures';
+import { SIGNATURE_PHOTO, makeFlatPng, signaturePhotoInkBox } from '../fixtures/sign-fixtures';
 import { renderPage } from '../helpers/redact-pdf';
 import { dropFile } from '../helpers/harness';
 import { expectHeicPhotoOnPage } from '../helpers/heic-photo';
@@ -269,6 +269,20 @@ test.describe('Sign PDF — signature from a photo', () => {
 
     const pdf = await signAndDownload(page);
     await expectHeicPhotoOnPage(pdf, 0);
+  });
+
+  test('a photo taken in the dark says it is too dark, and what to do', async ({ page }) => {
+    test.setTimeout(90_000);
+    await openSign(page, FIXTURE.pdf1page);
+    await page.getByTestId('signature-mode-upload').click();
+    const zone = page.getByTestId('signature-upload');
+    await expect(zone.locator('[data-testid="dropzone"][data-hydrated="true"]')).toBeVisible();
+    await zone.locator('input[type="file"]').setInputFiles({ name: 'dark.png', mimeType: 'image/png', buffer: makeFlatPng(400, 300, [28, 28, 30]) });
+    await expect(page.getByTestId('signature-upload-preview')).toHaveAttribute('data-state', 'empty', { timeout: 30_000 });
+    const hint = page.getByTestId('signature-upload-too-dark');
+    await expect(hint).toContainText('too dark');
+    await expect(hint).toContainText('brighter light');
+    await expect(hint).not.toContainText('Sensitivity');
   });
 
   test('a file that is not a picture says which formats are taken, and the list is the real one', async ({ page }) => {
