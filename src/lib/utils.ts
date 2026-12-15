@@ -5,6 +5,19 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+/**
+ * "Reduced by 42%" for a file that got smaller, never "0%" or "100%" unless the
+ * file really is unchanged or gone: a sliver reads "less than 1%" and a nearly
+ * empty result "more than 99%". Empty when the file did not get smaller.
+ */
+export function reducedByText(before: number, after: number): string {
+  if (!(before > 0) || after >= before) return '';
+  const pct = ((before - after) / before) * 100;
+  if (pct < 1) return 'Reduced by less than 1%';
+  if (pct > 99 && after > 0) return 'Reduced by more than 99%';
+  return `Reduced by ${Math.round(pct)}%`;
+}
+
 export function formatBytes(bytes: number, decimals = 1): string {
   if (bytes === 0) return '0 B';
   const k = 1024;

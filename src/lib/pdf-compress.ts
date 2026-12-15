@@ -80,18 +80,15 @@ export async function compressPdf(
 export const TARGET_LADDER: CompressPdfOptions[] = [
   { level: 'low' },
   // Quality first: lowering JPEG quality costs less visibly than discarding pixels.
-  { level: 'custom', jpegQuality: 85, imageScale: 1 },
-  { level: 'custom', jpegQuality: 75, imageScale: 1 },
-  { level: 'custom', jpegQuality: 65, imageScale: 1 },
-  { level: 'custom', jpegQuality: 55, imageScale: 1 },
+  // Small steps, so the step that is picked sits close under the target.
+  ...[88, 82, 76, 70, 64, 58, 52].map((jpegQuality): CompressPdfOptions => ({ level: 'custom', jpegQuality, imageScale: 1 })),
   // Then resolution as well.
-  { level: 'custom', jpegQuality: 60, imageScale: 0.75 },
-  { level: 'custom', jpegQuality: 50, imageScale: 0.75 },
-  { level: 'custom', jpegQuality: 50, imageScale: 0.6 },
-  { level: 'custom', jpegQuality: 40, imageScale: 0.5 },
-  { level: 'custom', jpegQuality: 35, imageScale: 0.4 },
-  { level: 'custom', jpegQuality: 30, imageScale: 0.33 },
-  { level: 'custom', jpegQuality: 25, imageScale: 0.25 },
+  ...(
+    [
+      [60, 0.85], [56, 0.75], [52, 0.7], [50, 0.62], [46, 0.55], [42, 0.5],
+      [38, 0.45], [35, 0.4], [32, 0.35], [30, 0.3], [27, 0.27], [25, 0.25],
+    ] as const
+  ).map(([jpegQuality, imageScale]): CompressPdfOptions => ({ level: 'custom', jpegQuality, imageScale })),
 ];
 
 /**
@@ -101,7 +98,7 @@ export const TARGET_LADDER: CompressPdfOptions[] = [
  * A whole pass costs seconds on a large file, so the ladder is not walked in
  * order. The lossless step is tried first (often enough by itself), then the
  * harshest step to learn whether the target is reachable at all, and only then
- * is the range between them bisected — at most six passes for twelve steps.
+ * is the range between them bisected — at most seven passes for twenty steps.
  *
  * Only images can be traded for size. When even the harshest step is too big —
  * a document that is mostly text or vector graphics — the smallest result is

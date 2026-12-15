@@ -306,8 +306,8 @@ describe('compressPdf', () => {
 
     // Out of reach: the harshest step is tried and the smaller of it and the lossless step returned.
     const target = await compressPdf(toArrayBuffer(input), { level: 'custom', targetBytes: 1024, report: true }, noProgress);
-    expect(target.applied.ladderSteps).toBe(12);
-    expect([0, 11]).toContain(target.applied.ladderStep);
+    expect(target.applied.ladderSteps).toBe(20);
+    expect([0, 19]).toContain(target.applied.ladderStep);
     expect(target.applied.targetBytes).toBe(1024);
   });
 

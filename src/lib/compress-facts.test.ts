@@ -164,6 +164,15 @@ describe('buildFacts', () => {
       expect(facts.targetApplied).toMatch(/^To come as close as possible to 100 KB/);
     });
 
+    it('does not talk about image settings when no image was re-encoded', () => {
+      const none = buildFacts({ phase: 'result', pageIndex: 0, applied: { ...HIGH, ladderSteps: 21, ladderStep: 5, jpegQuality: 50 }, images: [], targetLabel: '100 KB' });
+      expect(none.targetApplied).toBe('This PDF has no images, so only its structure was tightened.');
+      expect(none.qualityWarning).toBeUndefined();
+      const kept = buildFacts({ phase: 'result', pageIndex: 0, applied: { ...HIGH, ladderSteps: 21, ladderStep: 5, jpegQuality: 50 }, images: [image({ action: 'kept', reason: 'unsupported' })], targetLabel: '100 KB' });
+      expect(kept.targetApplied).toMatch(/could be re-encoded/);
+      expect(kept.targetApplied).not.toMatch(/JPEG quality/);
+    });
+
     it('the lossless step: nothing to report about images', () => {
       const facts = target({ ladderStep: 0, lossless: true, imageScale: 1 });
       expect(facts.targetApplied).toBeUndefined();

@@ -22,7 +22,7 @@ import type { PdfDocHandle } from '@/lib/pdf/doc-handle';
 import { downloadBlob } from '@/lib/download';
 import { suffixedName } from '@/lib/output-name';
 import { notifyPdfLoadError } from '@/lib/notify';
-import { formatBytes, cn } from '@/lib/utils';
+import { formatBytes, cn, reducedByText } from '@/lib/utils';
 import { supportsOffscreenCanvas } from '@/lib/canvas-2d';
 import type { ProcessingStats } from '@/types/worker-messages';
 
@@ -624,7 +624,7 @@ export default function CompressPdfTool({ initialTargetKb }: CompressPdfToolProp
   /* ── Result ───────────────────────────────────────────────────────────── */
 
   const missedTarget = !!result && result.settings.level === 'target' && result.file.size > result.settings.targetBytes;
-  const savedPct = file && result ? Math.round(((file.size - result.file.size) / file.size) * 100) : 0;
+  const reducedText = file && result ? reducedByText(file.size, result.file.size) : '';
   const checkedPages = checked ? [...checked.keys()].sort((a, b) => a - b) : [];
 
   const resultPanel =
@@ -632,7 +632,7 @@ export default function CompressPdfTool({ initialTargetKb }: CompressPdfToolProp
       <div className="flex flex-col gap-4 p-3 sm:p-4" data-testid="result-panel">
         <div className="rounded-lg border border-[var(--color-success)]/30 bg-[var(--color-success)]/5 p-3">
           <p className="text-sm font-medium text-[var(--color-success)]">
-            {savedPct > 0 ? `Reduced by ${savedPct}%` : 'No smaller than your original'}
+            {reducedText || 'No smaller than your original'}
           </p>
           <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--color-text-secondary)]">
             <span>Before: {formatBytes(file.size)}</span>

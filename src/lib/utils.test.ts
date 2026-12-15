@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatBytes, isLargeFile, LARGE_FILE_BYTES } from './utils';
+import { formatBytes, reducedByText, isLargeFile, LARGE_FILE_BYTES } from './utils';
 
 describe('formatBytes', () => {
   it('formats zero bytes', () => {
@@ -24,5 +24,15 @@ describe('isLargeFile', () => {
   it('is true at or above the threshold', () => {
     expect(isLargeFile(LARGE_FILE_BYTES)).toBe(true);
     expect(isLargeFile(LARGE_FILE_BYTES + 1)).toBe(true);
+  });
+});
+
+describe('reducedByText', () => {
+  it('rounds honestly at both ends', () => {
+    expect(reducedByText(1000, 500)).toBe('Reduced by 50%');
+    expect(reducedByText(100000, 99600)).toBe('Reduced by less than 1%');
+    expect(reducedByText(100000, 300)).toBe('Reduced by more than 99%');
+    expect(reducedByText(1000, 1000)).toBe('');
+    expect(reducedByText(1000, 1200)).toBe('');
   });
 });

@@ -158,6 +158,12 @@ export function buildFacts(input: FactsInput): Facts {
   if (phase === 'result' && applied.ladderStep !== undefined && input.targetLabel) {
     if (applied.lossless) {
       lines.unshift(`To fit under ${input.targetLabel}, no image had to be re-encoded.`);
+    } else if (input.images && !input.images.some((image) => image.action === 'recompressed')) {
+      // Nothing was re-encoded, so do not claim image settings: say what really happened.
+      facts.targetApplied =
+        input.images.length === 0
+          ? 'This PDF has no images, so only its structure was tightened.'
+          : 'None of the images in this PDF could be re-encoded (they are in a form this tool leaves alone), so only its structure was tightened.';
     } else {
       const size = applied.imageScale < 1 ? `at ${scalePercent(applied.imageScale)} of their width and height` : 'at their full width and height';
       facts.targetApplied = `To ${input.targetMissed ? 'come as close as possible to' : 'fit under'} ${input.targetLabel}, images were set to JPEG quality ${applied.jpegQuality} ${size}.`;

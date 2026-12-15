@@ -168,4 +168,12 @@ test.describe('Compress PDF — target size', () => {
     expect(bytes.length).toBeLessThanOrEqual(orig);
     await expect(page.getByTestId('target-missed')).toHaveCount(0);
   });
+
+  test('the result sits close under the target, not far below it', async ({ page }) => {
+    for (const kb of [20, 35]) {
+      const { bytes } = await runTarget(page, kb);
+      expect(bytes.length).toBeLessThanOrEqual(kb * 1024);
+      expect(bytes.length, `${kb} KB target`).toBeGreaterThan(kb * 1024 * 0.7);
+    }
+  });
 });
