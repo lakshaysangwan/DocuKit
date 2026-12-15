@@ -7,6 +7,7 @@ import {
   assertPdf,
   countPdfPages,
   readPdfContentStreams,
+  extractPdfText,
 } from '../helpers/harness';
 
 /**
@@ -69,6 +70,16 @@ test.describe('Image to PDF', () => {
     const { bytes } = await expectDownload(page, () => page.getByTestId('download-button').click());
     assertPdf(bytes);
     expect(countPdfPages(bytes)).toBe(1);
+  });
+
+  test('says the pages are pictures, and the file really has no text', async ({ page }) => {
+    await page.goto('/image-to-pdf');
+    await addFilesAndWait(page, FIXTURE.jpg, 1);
+    await expect(page.getByTestId('i2p-text-note')).toContainText('cannot be selected or searched');
+    await page.getByTestId('tool-action').click();
+    await expect(page.getByTestId('download-button')).toBeVisible({ timeout: 45_000 });
+    const { bytes } = await expectDownload(page, () => page.getByTestId('download-button').click());
+    expect((await extractPdfText(bytes, 0)).trim()).toBe('');
   });
 
   test('Fit Image with a 40 x 30 px image warns that its page is tiny; A4 does not', async ({ page }) => {

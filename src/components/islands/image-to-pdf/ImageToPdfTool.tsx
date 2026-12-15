@@ -468,7 +468,9 @@ export default function ImageToPdfTool() {
           compactLabel="Add images"
           showAccepted={justAdded}
         />
-        <p className={note}>Each image becomes one page. JPEG, PNG, WebP, GIF, BMP, AVIF or HEIC.</p>
+        <p className={note} data-testid="i2p-text-note">
+          Each image becomes one page. JPEG, PNG, WebP, GIF, BMP, AVIF or HEIC. The pages are pictures, so any text in the images cannot be selected or searched.
+        </p>
       </section>
 
       <section className="flex flex-col gap-2" aria-labelledby="i2p-size">
