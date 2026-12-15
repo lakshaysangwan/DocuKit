@@ -92,16 +92,25 @@ export async function peekBlobSize(blob: Blob): Promise<{ width: number; height:
   return peekImageSize(new Uint8Array(await blob.slice(0, SIZE_PEEK_BYTES).arrayBuffer()));
 }
 
+/**
+ * MozJPEG without the progressive scan search. The quantisation (so every
+ * pixel the viewer sees at a given quality) is the same as the default; only
+ * the entropy coding is laid out as one baseline scan instead of ten tried
+ * progressive ones, which is several times faster for a few percent more bytes.
+ */
+export const FAST_JPEG_OPTIONS = { progressive: false } as const;
+
 /** Encode raw pixels to the target format. `quality` is 0–100 (ignored for PNG). */
 export async function encodeImageData(
   data: ImageData,
   format: ImageFormat,
   quality = 75,
+  opts: { fastJpeg?: boolean } = {},
 ): Promise<ArrayBuffer> {
   switch (format) {
     case 'jpeg': {
       const { encode } = await import('@jsquash/jpeg');
-      return encode(data, { quality });
+      return encode(data, opts.fastJpeg ? { quality, ...FAST_JPEG_OPTIONS } : { quality });
     }
     case 'webp': {
       const { encode } = await import('@jsquash/webp');

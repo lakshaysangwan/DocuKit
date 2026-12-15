@@ -18,6 +18,8 @@ import { usePdfDocument } from '@/hooks/use-pdf-document';
 import type { PdfDocHandle } from '@/lib/pdf/doc-handle';
 import type { ImageFormat } from '@/lib/image-codec';
 import { notifyPdfLoadError } from '@/lib/notify';
+import { formatMime } from '@/lib/image-codec';
+import { PageEncoder } from '@/lib/page-encoder';
 import { pageFileName, stripPdfExtension } from '@/lib/multi-download';
 import { formatPageRange } from '@/lib/pdf-page-range';
 import { loadPdfDocument } from '@/lib/pdfjs';
@@ -25,7 +27,7 @@ import { checkPages, describePages, plural } from '@/lib/split-plan';
 import { cn, formatBytes } from '@/lib/utils';
 import ExportPreview from './ExportPreview';
 import { etaLabel, lowerDpi, shouldSuggestLowerDpi, SLOW_PAGE_MS } from './convert-eta';
-import { cappedNote, effectiveDpi, exportPixelSize, renderAsExported, type ExportDpi, type PageSizePt } from './export-render';
+import { cappedNote, effectiveDpi, exportPixelSize, renderPixels, type ExportDpi, type PageSizePt } from './export-render';
 
 type OutputFormat = ImageFormat;
 
@@ -275,22 +277,39 @@ export default function PdfToImageTool({ initialFormat = 'png' }: { initialForma
       const pdf = await getExportDoc();
       const files: MultiFile[] = [];
       const startedAt = performance.now();
-      for (let k = 0; k < plan.length; k++) {
-        if (controller.signal.aborted) return null;
-        const p = plan[k];
-        const eta = etaLabel(k, plan.length, performance.now() - startedAt);
-        setProgressLabel(`Converting page ${p.index + 1}: ${k} of ${plan.length} done${eta ? `, ${eta}` : ''}…`);
-        const pageStart = performance.now();
-        const image = await renderAsExported(pdf, p.index, p.size, p.dpi, settings.format, settings.quality, controller.signal).catch(
-          (err: unknown) => {
+      // The next page is drawn while the last one is being encoded in a worker (one at a time, so at
+      // most two pages of pixels are held); the page stays responsive while a big image is compressed.
+      const encoder = new PageEncoder();
+      let encoding: Promise<void> | null = null;
+      try {
+        for (let k = 0; k < plan.length; k++) {
+          if (controller.signal.aborted) return null;
+          const p = plan[k];
+          const eta = etaLabel(k, plan.length, performance.now() - startedAt);
+          setProgressLabel(`Converting page ${p.index + 1}: ${k} of ${plan.length} done${eta ? `, ${eta}` : ''}…`);
+          const pageStart = performance.now();
+          const pixels = await renderPixels(pdf, p.index, p.size, p.dpi, controller.signal).catch((err: unknown) => {
             if (controller.signal.aborted) return null;
             throw err;
-          },
-        );
-        if (!image) return null;
-        files.push({ name: p.name, blob: image.blob, label: `Page ${p.index + 1}`, width: image.width, height: image.height });
-        setProgress(Math.round(((k + 1) / plan.length) * 100));
-        if (k === 0) setSlowPageMs(performance.now() - pageStart);
+          });
+          if (!pixels) return null;
+          await encoding;
+          if (controller.signal.aborted) return null;
+          const { width, height } = pixels;
+          encoding = encoder.encode(pixels, settings.format, settings.quality).then((bytes) => {
+            files.push({ name: p.name, blob: new Blob([bytes], { type: formatMime(settings.format) }), label: `Page ${p.index + 1}`, width, height });
+            setProgress(Math.round(((k + 1) / plan.length) * 100));
+            if (k === 0) setSlowPageMs(performance.now() - pageStart);
+          });
+          // Attach a handler now so a failure while drawing the next page is not reported as unhandled.
+          encoding.catch(() => {});
+        }
+        await encoding;
+      } catch (err) {
+        if (controller.signal.aborted) return null;
+        throw err;
+      } finally {
+        encoder.close();
       }
       return { files, pages: plan.map((p) => p.index) };
     });

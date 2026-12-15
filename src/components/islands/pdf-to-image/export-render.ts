@@ -126,9 +126,26 @@ export async function renderAsExported(
   quality: number,
   signal?: AbortSignal,
 ): Promise<ExportedImage> {
+  const data = await renderPixels(doc, pageIndex, size, dpi, signal);
+  // Encoded with jSquash, so AVIF (and better JPEG/WebP) work in every browser.
+  const encoded = await encodeImageData(data, format, quality, { fastJpeg: true });
+  return { blob: new Blob([encoded], { type: formatMime(format) }), width: data.width, height: data.height };
+}
+
+/**
+ * Draw page `pageIndex` at `dpi` and read its pixels without encoding them:
+ * the caller encodes, on or off the main thread. `size` as in `renderAsExported`.
+ */
+export async function renderPixels(
+  doc: PDFDocumentProxy,
+  pageIndex: number,
+  size: PageSizePt,
+  dpi: number,
+  signal?: AbortSignal,
+): Promise<ImageData> {
   const page = await doc.getPage(pageIndex + 1);
   try {
-    return await drawPage(page, size, dpi, format, quality, signal);
+    return await drawPage(page, size, dpi, signal);
   } catch (err) {
     if (err instanceof DOMException && err.name === 'AbortError') throw err;
     if (isOutOfMemoryError(err)) {
@@ -144,10 +161,8 @@ async function drawPage(
   page: Awaited<ReturnType<PDFDocumentProxy['getPage']>>,
   size: PageSizePt,
   dpi: number,
-  format: ImageFormat,
-  quality: number,
   signal?: AbortSignal,
-): Promise<ExportedImage> {
+): Promise<ImageData> {
   const canvas = document.createElement('canvas');
   try {
     if (signal?.aborted) throw new DOMException('Cancelled', 'AbortError');
@@ -166,15 +181,10 @@ async function drawPage(
       signal?.removeEventListener('abort', stop);
     }
     if (signal?.aborted) throw new DOMException('Cancelled', 'AbortError');
-    const data = ctx.getImageData(0, 0, width, height);
-    // Let the browser drop the canvas memory before the encoder takes its own.
-    canvas.width = 0;
-    canvas.height = 0;
-    // Encoded with jSquash, so AVIF (and better JPEG/WebP) work in every browser.
-    const encoded = await encodeImageData(data, format, quality);
-    return { blob: new Blob([encoded], { type: formatMime(format) }), width, height };
+    return ctx.getImageData(0, 0, width, height);
   } finally {
-    // Also when drawing or reading the pixels failed: never leave a big canvas behind.
+    // Let the browser drop the canvas memory before the encoder takes its own,
+    // and never leave a big canvas behind when drawing failed.
     canvas.width = 0;
     canvas.height = 0;
   }

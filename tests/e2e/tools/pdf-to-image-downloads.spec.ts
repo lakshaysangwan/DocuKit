@@ -157,6 +157,29 @@ test.describe('PDF to Image — several images', () => {
     for (const e of entries) assertImage(e.bytes, 'png');
   });
 
+  test('a JPEG ZIP holds whole, readable JPEG files (stored, not deflated again)', async ({ page }) => {
+    await page.goto('/pdf-to-image');
+    await addSingleFileAndWait(page, FIXTURE.pdf3page);
+    await expect(page.getByTestId('tool-action')).toBeEnabled({ timeout: 20_000 });
+    await page.getByRole('button', { name: /^JPEG$/i }).click();
+    await page.getByTestId('tool-action').click();
+    await expect(page.getByTestId('download-button')).toBeVisible({ timeout: 45_000 });
+
+    const { bytes } = await expectDownload(page, () => page.getByTestId('download-zip').click());
+    assertZip(bytes);
+    const entries = await readZipEntries(bytes);
+    expect(entries).toHaveLength(3);
+    for (const e of entries) {
+      expect(e.name).toMatch(/.jpe?g$/);
+      assertImage(e.bytes, 'jpeg');
+      expect(e.bytes.subarray(-2).toString('hex'), 'JPEG end marker').toBe('ffd9');
+    }
+    // Stored entries: the zip is the files plus a little bookkeeping, nothing deflated.
+    const total = entries.reduce((n, e) => n + e.bytes.length, 0);
+    expect(bytes.length).toBeGreaterThanOrEqual(total);
+    expect(bytes.length).toBeLessThan(total + 1024);
+  });
+
   test('a non-contiguous selection is named by source page, in the cards, the downloads and the ZIP', async ({ page }) => {
     await convert(page, { file: FIXTURE.pdf5page, range: '1, 3, 5' });
     const expected = [1, 3, 5].map((n) => `doc-5page-page-${n}.png`);

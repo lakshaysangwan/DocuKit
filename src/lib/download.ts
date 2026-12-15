@@ -1,3 +1,4 @@
+import { zipCompressionFor } from './zip-compression';
 export function triggerDownload(buffer: ArrayBuffer, filename: string, mimeType = 'application/octet-stream'): void {
   const blob = new Blob([buffer], { type: mimeType });
   const url = URL.createObjectURL(blob);
@@ -18,7 +19,7 @@ export async function createZipAndDownload(
   const { default: JSZip } = await import('jszip');
   const zip = new JSZip();
   for (const file of files) {
-    zip.file(file.name, file.buffer);
+    zip.file(file.name, file.buffer, { compression: zipCompressionFor(file.name) });
   }
   const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
   const url = URL.createObjectURL(blob);
