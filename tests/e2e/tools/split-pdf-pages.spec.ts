@@ -310,6 +310,19 @@ test.describe('Split PDF — handing over the files', () => {
     ]);
   });
 
+  test('"make changes" in the ready sentence is a button that does the same as the bar button', async ({ page }) => {
+    await openSplit(page, FIXTURE.pdf5page, 5);
+    await page.getByTestId('page-select-0').click();
+    await run(page);
+
+    const prompt = page.getByTestId('step-prompt');
+    await expect(prompt).toHaveText(/Download it, or make changes./);
+    await prompt.getByRole('button', { name: 'make changes' }).click();
+    await expect(page.getByTestId('download-button')).toHaveCount(0);
+    await expect(page.getByTestId('prompt-edit-again')).toHaveCount(0);
+    await expect(page.getByTestId('tool-action')).toHaveText('Extract 1 page');
+  });
+
   test('any change after a split invalidates the result', async ({ page }) => {
     await openSplit(page, FIXTURE.pdf5page, 5);
     await page.getByTestId('page-select-0').click();

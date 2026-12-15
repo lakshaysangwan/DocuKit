@@ -109,6 +109,17 @@ export default function ActionBar({
   // A failure that is really the connection: the workspace prompt says it in the same words, not "Try again".
   const connectionFailure = phase === 'error' && error === OFFLINE_PART_MESSAGE;
   const setConnectionFailure = workspace?.setConnectionFailure;
+
+  // The ready sentence names "make changes": hand the workspace the same button to draw there.
+  const editAgainRef = useRef(onEditAgain);
+  editAgainRef.current = onEditAgain;
+  const setEditAgain = workspace?.setEditAgain;
+  const canEditAgain = phase === 'done' && !!onEditAgain;
+  useEffect(() => {
+    if (!canEditAgain) return;
+    setEditAgain?.({ label: editAgainLabel, run: () => editAgainRef.current?.() });
+    return () => setEditAgain?.(null);
+  }, [canEditAgain, editAgainLabel, setEditAgain]);
   useEffect(() => {
     setConnectionFailure?.(connectionFailure);
     return () => setConnectionFailure?.(false);

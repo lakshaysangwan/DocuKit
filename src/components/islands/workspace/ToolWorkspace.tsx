@@ -58,6 +58,8 @@ interface WorkspaceContextValue {
   noticeEl: HTMLElement | null;
   /** The action bar reports a failure caused by the connection, so the prompt can say so once. */
   setConnectionFailure: (failed: boolean) => void;
+  /** The action bar's "Make changes", so the ready sentence can offer the same button. Null clears it. */
+  setEditAgain: (action: { label: string; run: () => void } | null) => void;
 }
 
 const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
@@ -216,8 +218,9 @@ export default function ToolWorkspace({
   }, [active]);
 
   const [connectionFailure, setConnectionFailure] = useState(false);
+  const [editAgain, setEditAgain] = useState<{ label: string; run: () => void } | null>(null);
   const context = useMemo<WorkspaceContextValue>(
-    () => ({ optionsOpen: open, setOptionsOpen: setOpen, optionsId, toolId, continueEl, noticeEl, setConnectionFailure }),
+    () => ({ optionsOpen: open, setOptionsOpen: setOpen, optionsId, toolId, continueEl, noticeEl, setConnectionFailure, setEditAgain }),
     [open, setOpen, optionsId, toolId, continueEl, noticeEl],
   );
 
@@ -280,6 +283,7 @@ export default function ToolWorkspace({
           <StepPrompt
             text={connectionFailure ? OFFLINE_PART_MESSAGE : prompt}
             tone={connectionFailure ? 'error' : promptTone}
+            action={connectionFailure ? undefined : editAgain ?? undefined}
           />
           {/* Drawn into by WorkspaceFileBar: a warning about the open file. */}
           <div ref={setNoticeEl} data-testid="ws-notice-slot" />
