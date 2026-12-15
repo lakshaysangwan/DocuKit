@@ -126,7 +126,8 @@ test.describe('Landing pages — the preset is applied', () => {
   test('Delete PDF Pages opens in Remove mode: listed pages are dropped, the rest kept', async ({ page }) => {
     await page.goto('/delete-pdf-pages/');
     await addSingleFileAndWait(page, FIXTURE.pdf5page);
-    await expect(page.getByTestId('split-modes').getByRole('button', { name: /^Remove Pages/ })).toHaveAttribute('aria-pressed', 'true');
+    // This page does one thing: the five Split modes are not offered.
+    await expect(page.getByTestId('split-modes')).toHaveCount(0);
     await page.getByRole('textbox').fill('2, 4');
     // The grid shows the pages that will go.
     await expect(page.locator('[data-testid="split-page"][data-mark="Removed"]')).toHaveCount(2);
@@ -135,7 +136,7 @@ test.describe('Landing pages — the preset is applied', () => {
     await expect(page.getByTestId('download-button')).toBeVisible({ timeout: 45_000 });
     const { bytes, name } = await expectDownload(page, () => page.getByTestId('download-button').click());
     assertPdf(bytes);
-    expect(name).toBe('doc-5page-split.pdf');
+    expect(name).toBe('doc-5page-removed.pdf');
     expect(countPdfPages(bytes)).toBe(3);
   });
 
@@ -145,7 +146,7 @@ test.describe('Landing pages — the preset is applied', () => {
     // so a click aimed before that could land beside the card it measured
     // (seen on WebKit and Firefox in CI).
     await openSplit(page, FIXTURE.pdf5page, 5, '/extract-pdf-pages/');
-    await expect(page.getByTestId('split-modes').getByRole('button', { name: /^Extract Pages/ })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('split-modes')).toHaveCount(0);
     // Each click is seen to land before the next, so a miss names the page it missed.
     await page.getByTestId('page-select-1').click();
     await expect(page.getByTestId('page-select-1')).toHaveAttribute('aria-pressed', 'true');
@@ -158,7 +159,7 @@ test.describe('Landing pages — the preset is applied', () => {
     await expect(page.getByTestId('download-button')).toBeVisible({ timeout: 45_000 });
     const { bytes, name } = await expectDownload(page, () => page.getByTestId('download-button').click());
     assertPdf(bytes);
-    expect(name).toBe('doc-5page-split.pdf');
+    expect(name).toBe('doc-5page-extracted.pdf');
     expect(countPdfPages(bytes)).toBe(2);
   });
 

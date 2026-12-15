@@ -106,7 +106,6 @@ export const LANDING_PAGES: LandingDef[] = [
       'Every page shown, marked with what will happen to it',
       'Text syntax: "1-5, 8, odd, even, last"',
       'Range input with live page count',
-      '5 split modes',
     ],
   }),
   landing({
@@ -127,7 +126,7 @@ export const LANDING_PAGES: LandingDef[] = [
       { q: 'How do I choose the pages to extract?', a: 'Click them: every page is shown, and the pages you click are highlighted while the rest are dimmed. Or type them in the page field: single pages ("3"), ranges ("5-8"), or a mix ("1, 4-6, 10"). "odd", "even" and "last" work too.' },
       { q: 'Do the extracted pages end up in one file?', a: 'Yes — "Extract Pages" produces a single PDF containing just the pages you chose.' },
       { q: 'Can I save every page as a separate PDF?', a: 'Yes — switch the mode to "Extract Each Page" and each page becomes its own PDF. Up to 10 download as separate files with "Download all", each with its own Download button and a ZIP as an option; with more, the main download is one ZIP.' },
-      { q: 'Can I split the PDF into several parts instead?', a: 'Yes — "Split by Range" turns each range you list into its own PDF, and "Split Every N" cuts the document into equal chunks.' },
+      { q: 'Can I split the PDF into several parts instead?', a: 'Yes, in Split PDF: "Split by Range" turns each range you list into its own PDF, and "Split Every N" cuts the document into equal chunks. This page makes one PDF of the pages you pick.' },
       { q: 'Is the quality of the extracted pages affected?', a: 'No. Pages are copied into the new file as they are; nothing is re-compressed.' },
     ],
     howToSteps: [
@@ -136,7 +135,6 @@ export const LANDING_PAGES: LandingDef[] = [
       { title: 'Download the new PDF', description: 'Press the Extract button, which says how many pages it takes (such as "Extract 3 pages"), then "Download PDF" to save a PDF containing only those pages.' },
     ],
     features: [
-      '5 split modes',
       'Every page shown, marked with what will happen to it',
       'Text syntax: "1-5, 8, odd, even, last"',
       'Range input with live page count',

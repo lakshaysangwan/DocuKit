@@ -46,11 +46,11 @@ describe('checkEveryN', () => {
 describe('planSplit', () => {
   const base = { total: 5, baseName: 'doc' };
   it('Extract: one file of the chosen pages', () => {
-    expect(planSplit({ ...base, mode: 'extract', pages: [0, 2] })).toEqual([{ name: 'doc-split.pdf', pages: [0, 2] }]);
+    expect(planSplit({ ...base, mode: 'extract', pages: [0, 2] })).toEqual([{ name: 'doc-extracted.pdf', pages: [0, 2] }]);
     expect(planSplit({ ...base, mode: 'extract', pages: [] })).toEqual([]);
   });
   it('Remove: one file of the other pages', () => {
-    expect(planSplit({ ...base, mode: 'remove', pages: [1, 3] })).toEqual([{ name: 'doc-split.pdf', pages: [0, 2, 4] }]);
+    expect(planSplit({ ...base, mode: 'remove', pages: [1, 3] })).toEqual([{ name: 'doc-removed.pdf', pages: [0, 2, 4] }]);
     expect(planSplit({ ...base, mode: 'remove', pages: [0, 1, 2, 3, 4] })).toEqual([]);
   });
   it('Split by Range: a part per range', () => {

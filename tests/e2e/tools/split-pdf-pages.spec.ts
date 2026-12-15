@@ -58,7 +58,7 @@ test.describe('Split PDF — the pages and the outcome, per mode', () => {
     await expect(page.getByTestId('page-select-1')).toHaveAttribute('aria-pressed', 'true');
     expect(await gridMarks(page)).toEqual(['Not included', 'Selected', 'Not included', 'Selected', 'Not included']);
     await expect(page.getByTestId('step-prompt')).toContainText("You'll get 1 PDF with 2 pages");
-    expect(await outputList(page)).toEqual([{ name: 'doc-5page-split.pdf', pages: 'Pages 2, 4 · 2 pages' }]);
+    expect(await outputList(page)).toEqual([{ name: 'doc-5page-extracted.pdf', pages: 'Pages 2, 4 · 2 pages' }]);
     await expect(page.getByTestId('tool-action')).toHaveText('Extract 2 pages');
 
     // Clicking a chosen page again takes it out.
@@ -71,7 +71,7 @@ test.describe('Split PDF — the pages and the outcome, per mode', () => {
     // One file: the button downloads it directly.
     await expect(page.getByTestId('download-button')).toHaveText('Download PDF');
     await expect(page.getByTestId('result-download')).toHaveCount(0);
-    await downloadAllAndMatch(page, [{ name: 'doc-5page-split.pdf', pages: [2, 3] }]);
+    await downloadAllAndMatch(page, [{ name: 'doc-5page-extracted.pdf', pages: [2, 3] }]);
   });
 
   test('Remove: chosen pages are marked Removed and the download keeps the others', async ({ page }) => {
@@ -80,11 +80,11 @@ test.describe('Split PDF — the pages and the outcome, per mode', () => {
     await field(page).fill('1, last');
     expect(await gridMarks(page)).toEqual(['Removed', 'Kept', 'Kept', 'Kept', 'Removed']);
     await expect(page.locator('[data-testid="split-page"][data-mark-state="removed"]')).toHaveCount(2);
-    expect(await outputList(page)).toEqual([{ name: 'doc-5page-split.pdf', pages: 'Pages 2–4 · 3 pages' }]);
+    expect(await outputList(page)).toEqual([{ name: 'doc-5page-removed.pdf', pages: 'Pages 2–4 · 3 pages' }]);
     await expect(page.getByTestId('tool-action')).toHaveText('Remove 2 pages');
 
     await run(page);
-    await downloadAllAndMatch(page, [{ name: 'doc-5page-split.pdf', pages: [2, 3, 4] }]);
+    await downloadAllAndMatch(page, [{ name: 'doc-5page-removed.pdf', pages: [2, 3, 4] }]);
   });
 
   test('Remove: marking every page is refused with a reason', async ({ page }) => {
@@ -206,7 +206,7 @@ test.describe('Split PDF — the page field stays the source of truth', () => {
 
     await field(page).fill('odd');
     await run(page);
-    await downloadAllAndMatch(page, [{ name: 'doc-5page-split.pdf', pages: [1, 3, 5] }]);
+    await downloadAllAndMatch(page, [{ name: 'doc-5page-extracted.pdf', pages: [1, 3, 5] }]);
   });
 
   test('a field that cannot be read is flagged, announced and changes nothing', async ({ page }) => {
@@ -233,7 +233,7 @@ test.describe('Split PDF — the page field stays the source of truth', () => {
     await field(page).fill('1-3');
     await expect(field(page)).not.toHaveAttribute('aria-invalid', 'true');
     await expect(page.getByTestId('split-range-error')).toHaveCount(0);
-    expect(await outputList(page)).toEqual([{ name: 'doc-5page-split.pdf', pages: 'Pages 1–3 · 3 pages' }]);
+    expect(await outputList(page)).toEqual([{ name: 'doc-5page-extracted.pdf', pages: 'Pages 1–3 · 3 pages' }]);
   });
 });
 
@@ -313,6 +313,6 @@ test.describe('Split PDF — handing over the files', () => {
     await chooseSplitMode(page, 'Remove Pages');
     await expect(page.getByTestId('tool-action')).toHaveText('Remove 1 page');
     await run(page);
-    await downloadAllAndMatch(page, [{ name: 'doc-5page-split.pdf', pages: [1, 2, 4, 5] }]);
+    await downloadAllAndMatch(page, [{ name: 'doc-5page-removed.pdf', pages: [1, 2, 4, 5] }]);
   });
 });

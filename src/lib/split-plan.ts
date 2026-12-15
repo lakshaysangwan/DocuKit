@@ -102,7 +102,7 @@ export function baseNameOf(fileName: string): string {
 
 /**
  * The files a split produces. Extract and Remove give one file,
- * `<name>-split.pdf`; the other modes give `<name>-part1.pdf`, `-part2`…
+ * `<name>-extracted.pdf` or `<name>-removed.pdf`; the other modes give `<name>-part1.pdf`, `-part2`…
  *
  * `pages` is the selection (Extract, Remove) and `ranges` the ranges (Split by
  * Range); each is used only by its own mode.
@@ -116,17 +116,17 @@ export function planSplit(args: {
   n?: number;
 }): SplitOutput[] {
   const { mode, total, baseName } = args;
-  const single = (pages: number[]) => (pages.length ? [{ name: `${baseName}-split.pdf`, pages }] : []);
+  const single = (pages: number[], suffix: string) => (pages.length ? [{ name: `${baseName}-${suffix}.pdf`, pages }] : []);
   const parts = (groups: number[][]) => groups.map((pages, i) => ({ name: `${baseName}-part${i + 1}.pdf`, pages }));
   const all = Array.from({ length: total }, (_, i) => i);
 
   switch (mode) {
     case 'extract':
-      return single(args.pages ?? []);
+      return single(args.pages ?? [], 'extracted');
     case 'remove': {
       const removed = new Set(args.pages ?? []);
       if (removed.size === 0) return [];
-      return single(all.filter((i) => !removed.has(i)));
+      return single(all.filter((i) => !removed.has(i)), 'removed');
     }
     case 'ranges':
       return parts(args.ranges ?? []);

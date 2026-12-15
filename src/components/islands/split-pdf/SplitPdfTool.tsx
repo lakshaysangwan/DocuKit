@@ -95,9 +95,9 @@ function Swatch({ colour }: { colour?: string }) {
   );
 }
 
-export default function SplitPdfTool({ initialMode = 'extract' }: { initialMode?: SplitMode }) {
+export default function SplitPdfTool({ initialMode = 'extract', onlyMode }: { initialMode?: SplitMode; onlyMode?: SplitMode }) {
   const [file, setFile] = useState<File | null>(null);
-  const [mode, setMode] = useState<SplitMode>(initialMode);
+  const [mode, setMode] = useState<SplitMode>(onlyMode ?? initialMode);
   // The page field, as typed, and the last text that could be read. The grid,
   // the output list and the job all follow the last readable text, so a typo
   // is flagged and changes nothing.
@@ -482,6 +482,7 @@ export default function SplitPdfTool({ initialMode = 'extract' }: { initialMode?
 
   const controls = (
     <div className="flex flex-col gap-5 p-3 sm:p-4">
+      {!onlyMode && (
       <section className="flex flex-col gap-2" aria-labelledby="split-mode-title">
         <h3 id="split-mode-title" className={heading}>
           Split mode
@@ -507,6 +508,7 @@ export default function SplitPdfTool({ initialMode = 'extract' }: { initialMode?
           ))}
         </div>
       </section>
+      )}
 
       {usesText && (
         <section className="flex flex-col gap-1.5">
