@@ -29,17 +29,25 @@ export const MARKER_SIZE = { width: 240, height: 80 } as const;
 /** An opaque PNG whose quadrants are the four `MARKER_COLOURS`. */
 export function makeMarkerPng(): Buffer {
   const { width, height } = MARKER_SIZE;
+  return encodeRgbPng(width, height, (x, y) => {
+    const top = y < height / 2;
+    const left = x < width / 2;
+    return top
+      ? left ? MARKER_COLOURS.topLeft : MARKER_COLOURS.topRight
+      : left ? MARKER_COLOURS.bottomLeft : MARKER_COLOURS.bottomRight;
+  });
+}
+
+/** An opaque PNG that is one flat colour all over (for example a photo taken in the dark). */
+export function makeFlatPng(width: number, height: number, colour: Rgb): Buffer {
+  return encodeRgbPng(width, height, () => colour);
+}
+
+function encodeRgbPng(width: number, height: number, colourAt: (x: number, y: number) => Rgb): Buffer {
   const row = width * 3 + 1;
   const raw = Buffer.alloc(row * height);
   for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const top = y < height / 2;
-      const left = x < width / 2;
-      const colour = top
-        ? left ? MARKER_COLOURS.topLeft : MARKER_COLOURS.topRight
-        : left ? MARKER_COLOURS.bottomLeft : MARKER_COLOURS.bottomRight;
-      raw.set(colour, y * row + 1 + x * 3);
-    }
+    for (let x = 0; x < width; x++) raw.set(colourAt(x, y), y * row + 1 + x * 3);
   }
   const chunk = (type: string, data: Buffer) => {
     const body = Buffer.concat([Buffer.from(type, 'latin1'), data]);

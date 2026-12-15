@@ -1,6 +1,6 @@
 import { test, expect, type Request } from '@playwright/test';
 import { FIXTURE } from '../fixtures/generate';
-import { SIGNATURE_PHOTO, signaturePhotoInkBox } from '../fixtures/sign-fixtures';
+import { SIGNATURE_PHOTO, makeFlatPng, signaturePhotoInkBox } from '../fixtures/sign-fixtures';
 import { PageDiagnostics, assertImage, pngSize, uploadFiles } from '../helpers/harness';
 import { decodePng, makeAndDownload, openSignaturePng, pngChunks, waitForInk } from '../helpers/signature-png';
 
@@ -91,7 +91,7 @@ test.describe('Signature to Transparent PNG', () => {
       expect(0.299 * p.r + 0.587 * p.g + 0.114 * p.b, `ink at ${x},${y} is dark: ${p.r},${p.g},${p.b}`).toBeLessThan(110);
       expect(p.b, `ink at ${x},${y} is blue`).toBeGreaterThan(p.r + 30);
     }
-    // Soft edges.
+    // Soft edges (see the next test for how soft).
     let soft = 0;
     for (let i = 3; i < img.data.length; i += 4) if (img.data[i] > 0 && img.data[i] < 255) soft++;
     expect(soft).toBeGreaterThan(100);
@@ -104,6 +104,46 @@ test.describe('Signature to Transparent PNG', () => {
       const url = new URL(r.url());
       if (url.protocol === 'http:' || url.protocol === 'https:') expect(url.origin, r.url()).toBe(origin);
     }
+  });
+
+  test('stroke edges have in-between alpha, not only 0 and 255, and the paper stays transparent', async ({ page }) => {
+    test.setTimeout(120_000);
+    await openSignaturePng(page, FIXTURE.signPhoto);
+    const { bytes } = await makeAndDownload(page);
+    const img = await decodePng(page, bytes);
+    const hist = new Array<number>(256).fill(0);
+    for (let i = 3; i < img.data.length; i += 4) hist[img.data[i]]++;
+    const total = img.width * img.height;
+    const between = hist.slice(1, 255).reduce((s, n) => s + n, 0);
+    const distinct = hist.slice(1, 255).filter((n) => n > 0).length;
+    const solid = hist[255];
+    // Mostly background, a solid core, and a real ramp between them: many levels, and a good share of the ink's pixels.
+    expect(hist[0], 'background pixels').toBeGreaterThan(total * 0.6);
+    expect(solid, 'opaque pixels').toBeGreaterThan(500);
+    expect(distinct, `distinct in-between alpha levels (${distinct})`).toBeGreaterThan(60);
+    expect(between / (between + solid), `in-between share of the ink's pixels: ${between} of ${between + solid}`).toBeGreaterThan(0.085);
+    // No grey halo: a half-clear pixel is still the ink's blue.
+    let halo = 0;
+    let mid = 0;
+    for (let i = 0; i < img.data.length; i += 4) {
+      const a = img.data[i + 3];
+      if (a < 90 || a > 200) continue;
+      mid++;
+      if (img.data[i + 2] < img.data[i] + 20) halo++;
+    }
+    expect(mid).toBeGreaterThan(50);
+    expect(halo / mid, `${halo} of ${mid} half-clear pixels are not blue`).toBeLessThan(0.1);
+  });
+
+  test('a photo taken in the dark says it is too dark, and what to do', async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.goto('/signature-to-transparent-png');
+    await uploadFiles(page, { name: 'dark.png', mimeType: 'image/png', buffer: makeFlatPng(400, 300, [28, 28, 30]) });
+    await waitForInk(page);
+    await expect(page.getByTestId('signature-preview')).toHaveAttribute('data-state', 'empty');
+    await expect(page.getByTestId('no-ink')).toContainText('too dark');
+    await expect(page.getByTestId('no-ink')).toContainText('brighter light');
+    await expect(page.getByTestId('no-ink')).not.toContainText('Sensitivity');
   });
 
   test('"Make ink black" gives black ink, and the result shows before and after', async ({ page }) => {

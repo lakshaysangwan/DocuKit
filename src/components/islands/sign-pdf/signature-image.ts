@@ -238,7 +238,8 @@ export class InkExtractor {
     });
   }
 
-  async prepare(pixels: ImageData): Promise<void> {
+  /** Prepares the photo; returns how bright its paper is (0–255). */
+  async prepare(pixels: ImageData): Promise<number> {
     this.pixels = pixels;
     this.inline = null;
     if (this.worker) {
@@ -246,12 +247,13 @@ export class InkExtractor {
       try {
         const r = await this.send({ id: this.nextId++, type: 'prepare', width: pixels.width, height: pixels.height, buffer }, [buffer]);
         if (!r.ok) throw new Error(r.error);
-        return;
+        return r.paperBrightness ?? 255;
       } catch {
         this.fallBack();
       }
     }
     this.inline = prepareSignature(pixels);
+    return this.inline.paperBrightness;
   }
 
   async extract(options: ExtractOptions): Promise<RgbaImage | null> {

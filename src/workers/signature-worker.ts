@@ -18,7 +18,7 @@ export type SignatureWorkerRequest =
   | { id: number; type: 'extract'; options: ExtractOptions };
 
 export type SignatureWorkerResponse =
-  | { id: number; ok: true; ink: { width: number; height: number; buffer: ArrayBuffer; box: { x: number; y: number; width: number; height: number } } | null }
+  | { id: number; ok: true; paperBrightness?: number; ink: { width: number; height: number; buffer: ArrayBuffer; box: { x: number; y: number; width: number; height: number } } | null }
   | { id: number; ok: false; error: string };
 
 let prepared: PreparedSignature | null = null;
@@ -28,7 +28,7 @@ self.onmessage = (e: MessageEvent<SignatureWorkerRequest>) => {
   try {
     if (msg.type === 'prepare') {
       prepared = prepareSignature({ data: new Uint8ClampedArray(msg.buffer), width: msg.width, height: msg.height });
-      self.postMessage({ id: msg.id, ok: true, ink: null } satisfies SignatureWorkerResponse);
+      self.postMessage({ id: msg.id, ok: true, paperBrightness: prepared.paperBrightness, ink: null } satisfies SignatureWorkerResponse);
       return;
     }
     if (!prepared) throw new Error('No picture has been prepared.');

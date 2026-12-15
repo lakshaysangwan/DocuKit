@@ -42,7 +42,15 @@ export interface PreparedSignature {
   dark: Uint8Array;
   /** The automatic threshold on `dark`, before sensitivity. */
   threshold: number;
+  /**
+   * How bright the paper is in the photo, 0–255 (the middle of the paper
+   * estimate, measured before it is divided out). Low means a dark photo.
+   */
+  paperBrightness: number;
 }
+
+/** Below this paper brightness (0–255) the photo is too dark to tell paper from ink. */
+export const DARK_PHOTO_BELOW = 90;
 
 export interface ExtractOptions {
   /** 0–100, default 50. Higher picks up fainter ink (and more marks). */
@@ -129,6 +137,8 @@ export function prepareSignature(img: RgbaImage): PreparedSignature {
   // take the brightest neighbour, then smooth, so it borrows the paper around it.
   for (let c = 0; c < 3; c++) grid[c] = blurGrid(maxGrid(grid[c], gw, gh), gw, gh);
 
+  const paperBrightness = medianLuma(grid, gw * gh);
+
   // Divide the paper out, interpolating the grid between cell centres.
   const rgb = new Uint8ClampedArray(n * 3);
   const dark = new Uint8Array(n);
@@ -164,7 +174,15 @@ export function prepareSignature(img: RgbaImage): PreparedSignature {
     }
   }
 
-  return { width: w, height: h, rgb, dark, threshold: autoThreshold(dark) };
+  return { width: w, height: h, rgb, dark, threshold: autoThreshold(dark), paperBrightness };
+}
+
+/** The middle brightness of the paper estimate over the grid cells. */
+function medianLuma(grid: Float32Array[], cells: number): number {
+  const luma = new Float32Array(cells);
+  for (let i = 0; i < cells; i++) luma[i] = 0.299 * grid[0][i] + 0.587 * grid[1][i] + 0.114 * grid[2][i];
+  luma.sort();
+  return Math.round(luma[cells >> 1]);
 }
 
 function maxGrid(g: Float32Array, gw: number, gh: number): Float32Array<ArrayBuffer> {
@@ -353,8 +371,7 @@ export function extractInk(prep: PreparedSignature, options: ExtractOptions = {}
   // the faint halo of a speck that was dropped does not come back.
   const near = dilate(kept, w, h, 2);
   const inkDark = coreSum / coreCount;
-  const lo = t * 0.6;
-  const hi = Math.max(t + 1, Math.min(inkDark, t + Math.max(8, t * 0.5)));
+  const { lo, hi } = alphaRamp(t, inkDark);
   // Faint ink (pencil, a light pen, an over-exposed photo) is darkened so it reads.
   const gain = Math.min(4, Math.max(1, 150 / inkDark));
 
@@ -369,9 +386,7 @@ export function extractInk(prep: PreparedSignature, options: ExtractOptions = {}
       if (!near[p]) continue;
       const d = dark[p];
       if (d <= lo) continue;
-      let a = Math.min(1, (d - lo) / (hi - lo));
-      a = a * a * (3 - 2 * a);
-      const v = Math.round(a * 255);
+      const v = inkAlpha(d, lo, hi);
       if (!v) continue;
       alpha[p] = v;
       if (x < minX) minX = x;
@@ -405,6 +420,27 @@ export function extractInk(prep: PreparedSignature, options: ExtractOptions = {}
     }
   }
   return { image: { data: out, width: bw, height: bh }, box: { x: bx, y: by, width: bw, height: bh }, threshold: t };
+}
+
+/**
+ * The alpha ramp, in "how dark" units: at or below `lo` a pixel is paper
+ * (alpha 0), at or above `hi` it is ink (alpha 255), and between them alpha
+ * rises in step with the darkness. `lo` sits at half the threshold, clear of the
+ * paper's own noise; `hi` is where a full pen stroke sits, so an edge pixel
+ * that is half ink is half opaque instead of snapping to fully opaque. The
+ * threshold `t` is inside the band (it still decides which pieces are ink).
+ */
+export function alphaRamp(t: number, inkDark: number): { lo: number; hi: number } {
+  const lo = t * 0.5;
+  const hi = Math.max(t + 8, Math.min(inkDark * 0.9, t * 3));
+  return { lo, hi };
+}
+
+/** Alpha, 0–255, for a pixel `d` darker than the paper. Never decreases as `d` rises. */
+export function inkAlpha(d: number, lo: number, hi: number): number {
+  if (d <= lo) return 0;
+  if (d >= hi) return 255;
+  return Math.round(((d - lo) / (hi - lo)) * 255);
 }
 
 /** Square dilation by `r` pixels, done as two one-dimensional passes. */

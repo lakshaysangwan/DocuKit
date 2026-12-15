@@ -9,6 +9,7 @@ import { useToolRun } from '@/components/islands/workspace/use-tool-run';
 import { loadImage, type LoadedImage } from '@/components/islands/workspace/load-image';
 import { suffixedName } from '@/lib/output-name';
 import { CHECKERBOARD, useInkExtraction } from '@/components/islands/signature-photo/use-ink-extraction';
+import { DARK_PHOTO_BELOW } from '@/lib/sign/signature-extract';
 import { InkExtractor, readSignaturePhoto, type SignaturePhoto } from '@/components/islands/sign-pdf/signature-image';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { PHONE_QUERY } from '@/lib/viewport';
@@ -46,6 +47,7 @@ export default function SignaturePngTool() {
   const [problem, setProblem] = useState<string | null>(null);
   const [sensitivity, setSensitivity] = useState(50);
   const [black, setBlack] = useState(false);
+  const [paperBrightness, setPaperBrightness] = useState(255);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const wide = useMediaQuery('(min-width: 1024px)');
   const phone = useMediaQuery(PHONE_QUERY);
@@ -92,7 +94,8 @@ export default function SignaturePngTool() {
         const [shown, read] = await Promise.all([loadImage(next), readSignaturePhoto(next)]);
         infoUrl.current = shown.url;
         extractor.current ??= new InkExtractor();
-        await extractor.current.prepare(read.pixels);
+        const brightness = await extractor.current.prepare(read.pixels);
+        setPaperBrightness(brightness);
         setWorking(true);
         setInfo(shown);
         setPhoto(read);
@@ -219,7 +222,9 @@ export default function SignaturePngTool() {
         </div>
         {noInk && (
           <p role="status" className="text-xs font-medium text-[var(--color-error)]" data-testid="no-ink">
-            No signature found. Move Sensitivity to the right, or try a clearer photo of dark ink on light paper.
+            {paperBrightness < DARK_PHOTO_BELOW
+              ? 'This photo is too dark: there is no light paper to tell the ink from. Take it again in brighter light, or sign on white paper.'
+              : 'No signature found. Move Sensitivity to the right, or try a clearer photo of dark ink on light paper.'}
           </p>
         )}
       </section>

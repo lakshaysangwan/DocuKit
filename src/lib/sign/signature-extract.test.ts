@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { extractInk, prepareSignature, thresholdFor, workingScale, type RgbaImage } from './signature-extract';
+import { DARK_PHOTO_BELOW, alphaRamp, extractInk, inkAlpha, prepareSignature, thresholdFor, workingScale, type RgbaImage } from './signature-extract';
 
 /** A seeded random source, so every run draws the same "photo". */
 function rng(seed: number) {
@@ -155,6 +155,31 @@ describe('signature extraction', () => {
     expect(levels.size).toBeGreaterThan(20);
   });
 
+  it('keeps most of an edge soft: a good share of the ink pixels are neither clear nor opaque', () => {
+    let between = 0;
+    let solid = 0;
+    for (let i = 3; i < out.image.data.length; i += 4) {
+      const a = out.image.data[i];
+      if (a === 255) solid++;
+      else if (a > 0) between++;
+    }
+    expect(between).toBeGreaterThan(solid * 0.1);
+  });
+
+  it('gives half-covered edge pixels the ink colour, not a grey or light halo', () => {
+    let checked = 0;
+    for (let i = 0; i < out.image.data.length; i += 4) {
+      const a = out.image.data[i + 3];
+      if (a < 60 || a > 200) continue;
+      checked++;
+      const [r, g, b] = [out.image.data[i], out.image.data[i + 1], out.image.data[i + 2]];
+      expect(b, `blue at alpha ${a}`).toBeGreaterThan(r + 40);
+      expect(b, `blue at alpha ${a}`).toBeGreaterThan(g + 25);
+      expect(0.299 * r + 0.587 * g + 0.114 * b, `not light at alpha ${a}`).toBeLessThan(140);
+    }
+    expect(checked).toBeGreaterThan(20);
+  });
+
   it('"Make ink black" draws every ink pixel black, with the same alpha', () => {
     const black = extractInk(prep, { black: true })!;
     expect(black.box).toEqual(out.box);
@@ -214,5 +239,58 @@ describe('signature extraction', () => {
   it('caps the working size at 2000 px on the long edge, never enlarging', () => {
     expect(workingScale(4000, 3000)).toBe(0.5);
     expect(workingScale(800, 600)).toBe(1);
+  });
+});
+
+describe('alpha ramp', () => {
+  const { lo, hi } = alphaRamp(50, 200);
+
+  it('gives paper alpha 0 and ink alpha 255', () => {
+    expect(inkAlpha(0, lo, hi)).toBe(0);
+    expect(inkAlpha(lo, lo, hi)).toBe(0);
+    expect(inkAlpha(hi, lo, hi)).toBe(255);
+    expect(inkAlpha(255, lo, hi)).toBe(255);
+  });
+
+  it('rises with darkness and never falls', () => {
+    let last = -1;
+    let rising = 0;
+    for (let d = 0; d <= 255; d++) {
+      const a = inkAlpha(d, lo, hi);
+      expect(a).toBeGreaterThanOrEqual(last);
+      if (a > last) rising++;
+      last = a;
+    }
+    expect(rising).toBeGreaterThan(40);
+  });
+
+  it('puts the threshold inside the band, and keeps the band narrow but real', () => {
+    for (const [t, ink] of [[20, 120], [50, 200], [90, 230], [140, 255], [40, 60]]) {
+      const r = alphaRamp(t, ink);
+      expect(r.lo).toBeLessThan(t);
+      expect(r.hi).toBeGreaterThan(t);
+      expect(r.hi - r.lo).toBeGreaterThanOrEqual(8);
+    }
+  });
+
+  it('moves with sensitivity: the band shifts down when it is raised', () => {
+    const base = 50;
+    const low = alphaRamp(thresholdFor(base, 80), 200);
+    const high = alphaRamp(thresholdFor(base, 20), 200);
+    expect(low.lo).toBeLessThan(high.lo);
+  });
+});
+
+describe('dark photos', () => {
+  const flat = (v: number): RgbaImage => {
+    const data = new Uint8ClampedArray(200 * 150 * 4).fill(v);
+    for (let i = 3; i < data.length; i += 4) data[i] = 255;
+    return { data, width: 200, height: 150 };
+  };
+
+  it('measures how bright the paper is', () => {
+    expect(prepareSignature(flat(30)).paperBrightness).toBeLessThan(DARK_PHOTO_BELOW);
+    expect(prepareSignature(flat(235)).paperBrightness).toBeGreaterThan(200);
+    expect(prepareSignature(photo().img).paperBrightness).toBeGreaterThan(DARK_PHOTO_BELOW);
   });
 });
