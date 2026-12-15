@@ -118,8 +118,11 @@ test.describe('Copy-drift closures — merge', () => {
     );
     assertPdf(bytes);
     expect(await countPdfPagesStrict(bytes)).toBe(6);
+    // Merge relocks the output with the locked input's password (intended), so it opens only with it.
+    expect(bytes.toString('latin1')).toContain('/Encrypt');
+    await expect(extractPdfText(bytes)).rejects.toThrow(/password/i);
     // Real decryption, not a pass-through of scrambled bytes.
-    expect(await extractPdfText(bytes)).toContain('Test Document');
+    expect(await extractPdfText(bytes, undefined, 'correct horse')).toContain('Test Document');
   });
 
   test('says which file needs a password instead of merging garbage', async ({ page }) => {

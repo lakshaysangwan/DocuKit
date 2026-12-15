@@ -311,12 +311,13 @@ export async function verifyPdfSignature(
  * to prove true redaction: the redacted string is gone from the text layer while
  * other text survives — and that a text layer exists at all (not rasterized).
  */
-export async function extractPdfText(bytes: Buffer, pageIndex?: number): Promise<string> {
+export async function extractPdfText(bytes: Buffer, pageIndex?: number, password?: string): Promise<string> {
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
   const doc = await pdfjs.getDocument({
     data: new Uint8Array(bytes),
     isEvalSupported: false,
     useSystemFonts: false,
+    password,
   }).promise;
   const from = pageIndex === undefined ? 1 : pageIndex + 1;
   const to = pageIndex === undefined ? doc.numPages : pageIndex + 1;

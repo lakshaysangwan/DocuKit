@@ -15,19 +15,28 @@ import { cn } from '@/lib/utils';
  */
 export default function PdfPasswordPrompt({ intake }: { intake: LockedIntake }) {
   const waiting = intake.waiting;
+  if (!waiting) return null;
+  // A new question, or a wrong answer, remounts the form: an empty field with focus in it. (Clearing it from an
+  // effect instead could run after the visitor had already typed, and wipe what they typed.)
+  return <PasswordForm key={`${waiting.file.name}:${waiting.attempt}`} intake={intake} waiting={waiting} />;
+}
+
+function PasswordForm({
+  intake,
+  waiting,
+}: {
+  intake: LockedIntake;
+  waiting: NonNullable<LockedIntake['waiting']>;
+}) {
   const uid = useId();
   const input = useRef<HTMLInputElement>(null);
   const [typed, setTyped] = useState('');
-  const attempt = waiting?.attempt ?? -1;
 
-  // A new question (or a wrong answer) starts from an empty field with focus in it.
+  // Focus the empty field when the form appears (it is remounted for each question and each wrong answer).
   useEffect(() => {
-    if (attempt < 0) return;
-    setTyped('');
     input.current?.focus();
-  }, [attempt]);
+  }, []);
 
-  if (!waiting) return null;
   const { file, error, busy } = waiting;
 
   return (
