@@ -252,15 +252,14 @@ Dropped: workspace step 1c (splitting `pdf-worker.ts`) — it only served parall
 
 ### Now (updated 2026-12-15)
 
-**2026-12-15 (sixth session):** WF1, F2, F3, S7, F1 and S8 are **live** (`3b8a7c0`, then `598863b`; see WORKLOG "2026-12-15 — sixth coordinator session"). Branches stack: F4 sits on `598863b`, L3 on F4.
+**2026-12-15 (sixth session):** WF1, F2, F3, S7, F1, S8, F4, L3, F3b, F5, F6, F6b are **live** (`3b8a7c0`, `598863b`, then `7dab04b`; see WORKLOG "2026-12-15 — sixth coordinator session"). CI green on main.
 
 | Task | State |
 |---|---|
-| F4 image-tool fixes | **Built, waiting for its gate** (task/f4-image-fixes, tip `43cc0cb`): size targets also shrink pixels and say so (tick box, on by default on the 100/50 KB pages); Blur/Pixelate/Black Out in the worker (12 MP at 4x throttle: 57/40/44 s → 1–5 s; browser JPEG q90); Compress keeps each image's format; Convert defaults to PNG for JPG and JPG for everything else (coordinator's choice, Lakshay may change it); Lock Image 8+ chars or a tick; unsupported-file message lists formats; 44 px targets, 2-line hint, phone landscape layout; GPS note when Compress returns the original |
-| L3 Locked PDFs in every tool | **Building** (task/l3-locked-pdfs, on F4): inline password, unlock in memory, re-lock with the same password and /P bits, link to Unlock PDF via the handoff |
-| F3b AVIF offline on WebKit | **Queued**: F3 only shows the plain message; find the real failure first, then decide whether to hide AVIF offline |
-| Decisions taken by default (Lakshay may overrule) | Crop refuses margins that leave nothing (spec said clamp); Merge always keeps bookmarks (switch removed); Convert default as above; PNG with a size target saves JPEG |
-| Cleanup waiting on Lakshay | Worktrees `D:/Project/docukit-wt/verify` (junction still inside: rmdir it first) and `verify3` (junction gone, Windows refused the delete): their agents were blocked; Lakshay was given the commands |
+| Q5 QA leftovers | **Built, testing** (task/q5-leftovers, tip `614772d`, on `7dab04b`): Page Numbers start 0; Watermark "Specific pages" uses Split's checker with the exact error; "make changes" in the ready sentence is a real button (shared ActionBar/StepPrompt, needs the visual folder); names: JPG→JPG `-converted`, no "signature-signature", Lock/Unlock Image names |
+| QA polish left | Signature edge smoothing + all-dark hint (QA3 p4); ~17 MB offline download (QA3 p3, only if cheap); re-run 250-page PDF to Image at 4x slowdown once (QA2, never reproduced alone) |
+| Waiting on Lakshay | (a) Watermark text beyond Latin-1: recommended lazy-loading a Devanagari/₹ font only when the text needs it; (b) keep Title/Author in Split and Crop (recommended yes; Merge drops them today, Image to PDF has none); (c) leftover worktrees `verify` (junction inside: rmdir first), `verify3`, `verify4` |
+| Decisions taken by default (Lakshay may overrule) | Crop refuses margins that leave nothing; Merge always keeps bookmarks; Convert default JPG → PNG, others → JPG; PNG with a size target saves JPEG; L3 has no separate permissions-password field (the original encryption is copied); Remove Metadata and Digital Signature still say "unlock first" |
 
 **Everything built this session is live** (see WORKLOG from "2026-12-04 — fifth coordinator session"): N5, N2, the CI audit fix, M1 phone scrolling, L1 Lock Image, M3a offline honesty, the big batch (M2, N6, N7, D1, View-Once pages + preview card + sender tip, Persian page, three guides, phone photo-to-PDF pages, Signature to Transparent PNG, brand JSON-LD, Discord + unsee.cc pages, early-typing fix), M3b and V7. CI is green on main; only the main worktree remains; shared `node_modules` synced (`npm ci`, cross-spawn 7.1.2).
 
