@@ -16,6 +16,7 @@ import { makeMaskedImagesPdf, makeOnlyMaskedPdf, makeSoftMaskedPdf } from './mas
 import { makeLinkedFormPdf } from './linked-form';
 import { makeDuplicateImagesPdf } from './duplicate-images';
 import { makeMarkerAvif } from './image-fixtures';
+import { makeBigOverlayPng } from './big-overlay';
 import { exifTiff, FIXTURE_XMP, jpegWith, pngWith, webpWith } from './photo-metadata';
 import { makeMetadataPdf } from './pdf-metadata';
 import { makeCropOffsetPdf, makeMarkerPng, makeMixedPagesPdf, makeRotatedPdf, makeUnbalancedPdf, signaturePhotoScript } from './sign-fixtures';
@@ -143,6 +144,8 @@ export const FIXTURE = {
   pngTiny: path.join(FIXTURES_DIR, 'tiny-40x30.png'),
   // A four-coloured image: shows where a stamp landed and which way up.
   signMarker: path.join(FIXTURES_DIR, 'sign-marker.png'),
+  // A 2200 x 2200 grainy PNG: far more pixels than a watermark needs.
+  bigOverlay: path.join(FIXTURES_DIR, 'big-overlay.png'),
   // A phone photo of a blue-ink signature on yellowish, unevenly lit paper,
   // with specks: what Sign PDF's Upload tab has to pick the ink out of.
   signPhoto: path.join(FIXTURES_DIR, 'signature-photo.jpg'),
@@ -378,6 +381,7 @@ export async function generateFixtures(): Promise<void> {
   await writeFile(FIXTURE.pdfUnbalanced, await makeUnbalancedPdf());
   await writeFile(FIXTURE.pdfMixedPages, await makeMixedPagesPdf());
   await writeFile(FIXTURE.signMarker, makeMarkerPng());
+  await writeFile(FIXTURE.bigOverlay, makeBigOverlayPng());
   await writeFile(FIXTURE.avif, await makeMarkerAvif());
 
   // ── P7 corpus ──────────────────────────────────────────────────────────────

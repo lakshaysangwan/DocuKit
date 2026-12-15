@@ -385,3 +385,28 @@ async function prepareBytes(file: Blob, head: Uint8Array, type: SniffedType): Pr
     decoded.release();
   }
 }
+
+/**
+ * Most pixels an overlay image (a watermark) keeps. A watermark never needs
+ * more than a page's worth: about 150 dots per inch across an A4 sheet.
+ */
+export const OVERLAY_MAX_PIXELS = 2_500_000;
+
+/**
+ * `prepareImageForPdf` for an image that is drawn on top of pages: anything
+ * larger than `maxPixels` is shrunk first, so a huge picture does not add its
+ * full size to every output file. `shrunk` says it was.
+ */
+export async function prepareOverlayImage(
+  file: Blob,
+  maxPixels: number = OVERLAY_MAX_PIXELS,
+): Promise<PreparedImage & { shrunk: boolean }> {
+  let prepared: PreparedImage | null = null;
+  try {
+    prepared = await prepareImageForPdf(file);
+  } catch (err) {
+    if (!(err instanceof ImageTooLargeError)) throw err;
+  }
+  if (prepared && prepared.width * prepared.height <= maxPixels) return { ...prepared, shrunk: false };
+  return { ...(await prepareImageForPdf(file, { shrinkTo: maxPixels })), shrunk: true };
+}

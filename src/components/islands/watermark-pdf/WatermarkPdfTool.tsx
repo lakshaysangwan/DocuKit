@@ -13,7 +13,7 @@ import WatermarkPreview from './WatermarkPreview';
 import { usePdfDocument } from '@/hooks/use-pdf-document';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { PHONE_QUERY } from '@/lib/viewport';
-import { PDF_IMAGE_ACCEPT, prepareImageForPdf, type EmbedMime } from '@/lib/image-for-pdf';
+import { PDF_IMAGE_ACCEPT, prepareOverlayImage, type EmbedMime } from '@/lib/image-for-pdf';
 import { parsePageRange } from '@/lib/pdf-page-range';
 import { notifyPdfLoadError } from '@/lib/notify';
 import { downloadBlob } from '@/lib/download';
@@ -82,6 +82,8 @@ interface WatermarkImage {
   width: number;
   height: number;
   reencoded: boolean;
+  /** Shrunk because it was larger than a watermark needs. */
+  shrunk: boolean;
 }
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -300,7 +302,7 @@ export default function WatermarkPdfTool({
       // A HEIC photo can take a few seconds to decode; say so meanwhile.
       setImageReading(true);
       try {
-        const prepared = await prepareImageForPdf(chosen);
+        const prepared = await prepareOverlayImage(chosen);
         const bytes = await prepared.blob.arrayBuffer();
         setImage({
           name: chosen.name,
@@ -310,6 +312,7 @@ export default function WatermarkPdfTool({
           width: prepared.width,
           height: prepared.height,
           reencoded: prepared.reencoded,
+          shrunk: prepared.shrunk,
         });
         invalidate();
       } catch (err) {
@@ -793,7 +796,9 @@ export default function WatermarkPdfTool({
               <p className="text-xs text-[var(--color-text-secondary)]">
                 {imageReading
                   ? 'Reading the image…'
-                  : image?.reencoded
+                  : image?.shrunk
+                    ? `Reduced to ${image.width} × ${image.height} px, enough for a watermark.`
+                    : image?.reencoded
                     ? `Converted to ${image.mime === 'image/png' ? 'PNG' : 'JPEG'} for the PDF.`
                     : 'JPEG, PNG, WebP, GIF, BMP, AVIF or HEIC. Transparency is kept.'}
               </p>

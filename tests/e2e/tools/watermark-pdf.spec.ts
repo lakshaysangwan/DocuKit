@@ -1,6 +1,8 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { PDFDocument, PDFName, PDFDict, PDFRawStream } from 'pdf-lib';
+import { readFile } from 'node:fs/promises';
 import { FIXTURE } from '../fixtures/generate';
+import { BIG_OVERLAY_SIZE } from '../fixtures/big-overlay';
 import { makeMarkerGif } from '../fixtures/image-fixtures';
 import { MARKER_COLOURS } from '../fixtures/sign-fixtures';
 import { expectHeicPhotoOnPage } from '../helpers/heic-photo';
@@ -138,5 +140,26 @@ test.describe('Watermark PDF — image types that are converted first', () => {
     near(at(0.75, 0.25), MARKER_COLOURS.topRight, 'top right');
     near(at(0.25, 0.75), MARKER_COLOURS.bottomLeft, 'bottom left');
     near(at(0.75, 0.75), [255, 255, 255], 'transparent bottom right shows the page');
+  });
+
+  test('an oversized image is shrunk to what a watermark needs, not embedded at full size', async ({ page }) => {
+    await openWatermark(page, FIXTURE.pdf1page);
+    await chooseWatermarkImage(page, FIXTURE.bigOverlay, 'big-overlay.png');
+    await expect(page.getByTestId('wm-image-name').locator('xpath=..')).toContainText('Reduced to');
+
+    const bytes = await watermarkAndDownload(page);
+    const doc = await PDFDocument.load(bytes, { updateMetadata: false });
+    const xobjects = doc.getPages()[0].node.Resources()!.lookup(PDFName.of('XObject'), PDFDict);
+    const images = xobjects
+      .keys()
+      .map((key) => xobjects.lookup(key))
+      .filter((x): x is PDFRawStream => x instanceof PDFRawStream && x.dict.get(PDFName.of('Subtype')) === PDFName.of('Image'));
+    expect(images).toHaveLength(1);
+    const width = Number(images[0].dict.get(PDFName.of('Width')));
+    const height = Number(images[0].dict.get(PDFName.of('Height')));
+    expect(width * height, 'pixels embedded').toBeLessThanOrEqual(2_500_000);
+    expect(width / height, 'same shape as the original').toBeCloseTo(BIG_OVERLAY_SIZE.width / BIG_OVERLAY_SIZE.height, 1);
+    const original = (await readFile(FIXTURE.bigOverlay)).length;
+    expect(bytes.length, 'the PDF does not carry the full-size image').toBeLessThan(original);
   });
 });
