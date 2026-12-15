@@ -252,12 +252,12 @@ Dropped: workspace step 1c (splitting `pdf-worker.ts`) — it only served parall
 
 ### Now (updated 2026-12-15)
 
-**2026-12-15 (sixth session):** WF1, F2, F3, S7, F1, S8, F4, L3, F3b, F5, F6, F6b are **live** (`3b8a7c0`, `598863b`, then `7dab04b`; see WORKLOG "2026-12-15 — sixth coordinator session"). CI green on main.
+**2026-12-15 (sixth session):** WF1, F2, F3, S7, F1, S8, F4, L3, F3b, F5, F6, F6b, Q5, P1 and O1 are **live** (`3b8a7c0`, `598863b`, `7dab04b`, `e9696ec`, then `9c09884`; see WORKLOG "2026-12-15 — sixth coordinator session"). CI green on main.
 
 | Task | State |
 |---|---|
-| Q5 QA leftovers | **Built, testing** (task/q5-leftovers, tip `614772d`, on `7dab04b`): Page Numbers start 0; Watermark "Specific pages" uses Split's checker with the exact error; "make changes" in the ready sentence is a real button (shared ActionBar/StepPrompt, needs the visual folder); names: JPG→JPG `-converted`, no "signature-signature", Lock/Unlock Image names |
-| QA polish left | Signature edge smoothing + all-dark hint (QA3 p4); ~17 MB offline download (QA3 p3, only if cheap); re-run 250-page PDF to Image at 4x slowdown once (QA2, never reproduced alone) |
+| QA rounds | All four 2026-12-05 QA reports are fixed and live apart from the owner decisions below |
+| Next | Re-run the 250-page PDF to Image at 4x slowdown once (QA2, never reproduced alone); offline proxy helper is http-only, so offline specs cannot run against live |
 | Waiting on Lakshay | (a) Watermark text beyond Latin-1: recommended lazy-loading a Devanagari/₹ font only when the text needs it; (b) keep Title/Author in Split and Crop (recommended yes; Merge drops them today, Image to PDF has none); (c) leftover worktrees `verify` (junction inside: rmdir first), `verify3`, `verify4` |
 | Decisions taken by default (Lakshay may overrule) | Crop refuses margins that leave nothing; Merge always keeps bookmarks; Convert default JPG → PNG, others → JPG; PNG with a size target saves JPEG; L3 has no separate permissions-password field (the original encryption is copied); Remove Metadata and Digital Signature still say "unlock first" |
 
