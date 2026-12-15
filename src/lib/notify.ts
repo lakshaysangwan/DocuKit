@@ -8,7 +8,7 @@ import { toast } from 'sonner';
  * the same wording and action.
  */
 export function notifyPdfLoadError(): void {
-  toast.error("Couldn't open this PDF. If it's password-protected, unlock it first.", {
+  toast.error("This file could not be read as a PDF. It may be damaged or not a PDF. If it has a password, unlock it first.", {
     action: {
       label: 'Unlock PDF',
       onClick: () => {

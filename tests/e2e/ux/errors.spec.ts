@@ -18,7 +18,7 @@ test.describe('P5.2 — actionable PDF load errors', () => {
     });
 
     const toast = page.locator('[data-sonner-toast]');
-    await expect(toast).toContainText("Couldn't open this PDF");
+    await expect(toast).toContainText('could not be read as a PDF');
     await expect(toast.getByRole('button', { name: 'Unlock PDF' })).toBeVisible();
   });
 });
