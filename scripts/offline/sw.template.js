@@ -17,7 +17,8 @@ const CACHE = 'docukit-' + VERSION;
 const ASSETS = __ASSETS__; // every file a page needs, by index
 const PAGES = __PAGES__; // "/merge-pdf/" -> [asset indexes]
 const ALIASES = __ALIASES__; // same bytes, second name -> the name that is kept
-const SIZES = __SIZES__; // "/merge-pdf/" -> download size in bytes
+const SIZES = __SIZES__; // "/merge-pdf/" -> download size in bytes (Brotli estimate)
+const LAZY = __LAZY__; // codec -> its files. Kept on first use online, not saved with a page.
 const PREF = 'docukit-pref'; // tools the visitor chose to keep offline; survives deploys
 
 const OFFLINE_HTML =
@@ -98,15 +99,46 @@ async function handlePage(event, url) {
   }
 }
 
-async function handleAsset(request) {
+async function handleAsset(event) {
+  const request = event.request;
   const cache = await caches.open(CACHE);
   const path = new URL(request.url).pathname;
   const key = ALIASES[path] || path;
   const hit = await cache.match(key);
   if (hit) return hit;
   const response = await fetch(request);
-  if (storable(response)) await cache.put(key, response.clone());
+  if (storable(response)) {
+    await cache.put(key, response.clone());
+    // The HEIC decoder comes in two copies (page and worker); using one keeps both.
+    if (LAZY.heic && LAZY.heic.includes(key)) event.waitUntil(keepAll(LAZY.heic));
+  }
   return response;
+}
+
+/** Fetch and keep any of these files that are not kept yet. Quiet when offline. */
+async function keepAll(urls) {
+  const cache = await caches.open(CACHE);
+  for (const url of urls) {
+    try {
+      if (await cache.match(url)) continue;
+      const res = await fetch(url);
+      if (storable(res)) await cache.put(url, res);
+    } catch {
+      return;
+    }
+  }
+}
+
+/** Which lazy codecs are kept: AVIF when its encoder is, HEIC when every copy of its decoder is. */
+async function codecStatus() {
+  const cache = await caches.open(CACHE);
+  const kept = async (urls) => {
+    for (const url of urls) if (!(await cache.match(url))) return false;
+    return urls.length > 0;
+  };
+  let avif = false;
+  for (const url of LAZY.avif || []) if (await cache.match(url)) avif = true;
+  return { avif, heic: await kept(LAZY.heic || []) };
 }
 
 self.addEventListener('fetch', (event) => {
@@ -122,7 +154,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(handlePage(event, url));
     return;
   }
-  event.respondWith(handleAsset(request));
+  event.respondWith(handleAsset(event));
 });
 
 /* Opt-in: the page asks, the worker downloads, reports, and can remove. */
@@ -194,7 +226,9 @@ self.addEventListener('message', (event) => {
   if (!data || typeof data.path !== 'string') return;
   const route = routeOf(data.path);
   let job;
-  if (data.type === 'status') {
+  if (data.type === 'codecs') {
+    job = codecStatus().then((c) => port && port.postMessage({ type: 'codecs', ...c }));
+  } else if (data.type === 'status') {
     job = status(route).then((s) => port && port.postMessage({ type: 'status', ...s }));
   } else if (data.type === 'warm') {
     if (!warming.has(route)) {

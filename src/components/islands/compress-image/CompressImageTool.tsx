@@ -8,7 +8,7 @@ import ActionBar from '@/components/islands/workspace/ActionBar';
 import WorkspaceFileBar from '@/components/islands/workspace/WorkspaceFileBar';
 import ImageStage from '@/components/islands/workspace/ImageStage';
 import { useToolRun } from '@/components/islands/workspace/use-tool-run';
-import { AVIF_OFFLINE_REASON, useAvifUnavailable } from '@/hooks/use-avif-unavailable';
+import { useAvifOfflineReason } from '@/hooks/use-avif-unavailable';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { PHONE_QUERY } from '@/lib/viewport';
 import { downloadBlob } from '@/lib/download';
@@ -119,7 +119,7 @@ export default function CompressImageTool({ initialTargetKb, initialFormat }: Co
   const [items, setItems] = useState<Item[]>([]);
   const [selected, setSelected] = useState(0);
   // Null until the visitor picks one: each image then keeps its own format.
-  const avifOff = useAvifUnavailable();
+  const avifOffReason = useAvifOfflineReason();
   const [format, setFormat] = useState<CompressImageFormat | null>(initialFormat ?? null);
   const [shrinkPixels, setShrinkPixels] = useState(!!initialTargetKb);
   const [mode, setMode] = useState<'quality' | 'target-size'>(initialTargetKb ? 'target-size' : 'quality');
@@ -449,7 +449,7 @@ export default function CompressImageTool({ initialTargetKb, initialFormat }: Co
               key={f}
               type="button"
               aria-pressed={effectiveFormat === f}
-              disabled={(f === 'png' && mode === 'target-size') || (f === 'avif' && avifOff)}
+              disabled={(f === 'png' && mode === 'target-size') || (f === 'avif' && !!avifOffReason)}
               data-testid={`format-${f}`}
               onClick={() => change(setFormat)(f)}
               className={choice(effectiveFormat === f)}
@@ -470,9 +470,9 @@ export default function CompressImageTool({ initialTargetKb, initialFormat }: Co
           </p>
         )}
         {effectiveFormat === 'avif' && <p className={note}>AVIF is often the smallest at a given quality, but slow to encode.</p>}
-        {avifOff && (
+        {avifOffReason && (
           <p data-testid="avif-offline-reason" className={note}>
-            {AVIF_OFFLINE_REASON}
+            {avifOffReason}
           </p>
         )}
         {mode === 'target-size' && <p className={note}>PNG has no quality to lower, so it cannot aim at a size.</p>}

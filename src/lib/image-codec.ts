@@ -9,6 +9,7 @@
  * where OffscreenCanvas is missing (older Safari, some WebKit builds).
  */
 import { createCanvas2D } from './canvas-2d';
+import { HEIC_NOT_SAVED_MESSAGE } from './offline-codecs';
 import {
   LARGE_PHOTO_PIXELS,
   classifyPhotoSize,
@@ -121,9 +122,18 @@ export async function encodeImageData(
  * Decode a HEIC/HEIF image with libheif (heic-to), for browsers that cannot.
  * The /csp build is deliberate: the default one evaluates a string as script,
  * which our Content-Security-Policy (no 'unsafe-eval') blocks.
+ *
+ * The decoder is not saved with a tool for offline use; it is kept the first time
+ * it is used online. Offline and not kept, the visitor gets a plain message.
  */
 export async function decodeHeic(blob: Blob): Promise<ImageBitmap> {
-  const { heicTo } = await import('heic-to/csp');
+  let heicTo: typeof import('heic-to/csp').heicTo;
+  try {
+    ({ heicTo } = await import('heic-to/csp'));
+  } catch (err) {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new Error(HEIC_NOT_SAVED_MESSAGE, { cause: err });
+    throw err;
+  }
   return heicTo({ blob, type: 'bitmap' });
 }
 

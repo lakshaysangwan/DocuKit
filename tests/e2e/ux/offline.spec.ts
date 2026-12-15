@@ -1,6 +1,5 @@
-import { createServer, request as httpRequest, type Server } from 'node:http';
-import type { AddressInfo, Socket } from 'node:net';
-import { test, expect, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
+import { startProxy, visitor, makeOffline, goOffline, control, status } from '../helpers/offline-proxy';
 import { FIXTURE } from '../fixtures/generate';
 import { assertImage, countPdfPagesStrict, expectDownload } from '../helpers/harness';
 import { convertAndDownload, openConvert, pickFormat } from '../helpers/convert-image';
@@ -28,103 +27,7 @@ test.use({ serviceWorkers: 'allow' });
 /** The PDF engine, its wasm and the pdf.js files: what a warm-up would pull. */
 const HEAVY = /-worker|\.wasm|\/pdfjs\//;
 
-const SITE =process.env.E2E_BASE_URL ?? 'http://localhost:4321';
-
-interface Proxy {
-  url: string;
-  /** Paths that reached the site through the proxy, in order. */
-  seen: string[];
-  close: () => Promise<void>;
-}
-
-async function startProxy(): Promise<Proxy> {
-  const target = new URL(SITE);
-  const sockets = new Set<Socket>();
-  const seen: string[] = [];
-  const server: Server = createServer((req, res) => {
-    seen.push(req.url ?? '');
-    // The real site has no /api/ here (static build); answer it ourselves so the
-    // test can see exactly when a request reaches the network.
-    if (req.url?.startsWith('/api/')) {
-      res.writeHead(200, { 'Content-Type': 'application/json', 'Cross-Origin-Resource-Policy': 'same-origin' });
-      res.end(JSON.stringify({ n: seen.filter((p) => p.startsWith('/api/')).length }));
-      return;
-    }
-    const upstream = httpRequest(
-      { host: target.hostname, port: target.port, path: req.url, method: req.method, headers: { ...req.headers, host: target.host } },
-      (up) => {
-        res.writeHead(up.statusCode ?? 502, up.headers);
-        up.pipe(res);
-      },
-    );
-    upstream.on('error', () => res.destroy());
-    req.pipe(upstream);
-  });
-  server.on('connection', (s) => {
-    sockets.add(s);
-    s.on('close', () => sockets.delete(s));
-  });
-  await new Promise<void>((resolve) => server.listen(0, 'localhost', resolve));
-  const port = (server.address() as AddressInfo).port;
-  return {
-    url: `http://localhost:${port}`,
-    seen,
-    close: () =>
-      new Promise<void>((resolve) => {
-        for (const s of sockets) s.destroy();
-        server.close(() => resolve());
-      }),
-  };
-}
-
-async function visitor(browser: Browser, baseURL: string): Promise<{ context: BrowserContext; page: Page }> {
-  const context = await browser.newContext({ baseURL, acceptDownloads: true, serviceWorkers: 'allow', reducedMotion: 'reduce' });
-  return { context, page: await context.newPage() };
-}
-
-/** Wait until the worker controls the page and has kept every file this page needs. */
-async function waitUntilSaved(page: Page, route: string) {
-  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
-  await expect
-    .poll(
-      () =>
-        page.evaluate(async (path) => {
-          const src = await (await fetch('/sw.js', { cache: 'no-store' })).text();
-          const pick = (name: string) => JSON.parse(new RegExp(`const ${name} = (.*?);(?: //[^\\r\\n]*)?\\r?\\n`).exec(src)![1]);
-          const assets: string[] = pick('ASSETS');
-          const wanted: number[] = pick('PAGES')[path];
-          const keys = await caches.keys();
-          const siteKey = keys.find((k) => k.startsWith('docukit-') && k !== 'docukit-pref');
-          if (!siteKey) return 'no cache';
-          const cache = await caches.open(siteKey);
-          if (!(await cache.match(path))) return `page ${path} not kept`;
-          for (const i of wanted) if (!(await cache.match(assets[i]))) return `missing ${assets[i]}`;
-          return 'saved';
-        }, route),
-      { timeout: 90_000, intervals: [500, 1000, 2000] },
-    )
-    .toBe('saved');
-}
-
 const PAGE_ONLY = 'The page loads offline. Creating or opening a link needs a connection.';
-
-const control = (page: Page) => page.getByTestId('offline-action');
-const status = (page: Page) => page.getByTestId('offline-status');
-
-/** Click "Make this tool work offline" and wait until it says so and the files are kept. */
-async function makeOffline(page: Page, route: string, label = 'Make this tool work offline', saved = 'Works offline.') {
-  await expect(control(page)).toContainText(label, { timeout: 30_000 });
-  await control(page).click();
-  await expect(status(page)).toHaveText(saved, { timeout: 120_000 });
-  await waitUntilSaved(page, route);
-}
-
-async function goOffline(context: BrowserContext, proxy: Proxy) {
-  await proxy.close();
-  await context.addInitScript(() => {
-    Object.defineProperty(Navigator.prototype, 'onLine', { get: () => false, configurable: true });
-  });
-}
 
 test.describe('Offline — the "Check that nothing is uploaded" step 2 is true', () => {
   const TOOLS_OFFLINE = [
@@ -216,7 +119,7 @@ test.describe('Offline', () => {
       await expect(control(page)).toContainText('Make this tool work offline', { timeout: 30_000 });
       await page.waitForTimeout(4000);
       // The size is on the control, and it is a quiet text button.
-      await expect(control(page)).toContainText(/≈\d+(\.\d)? MB/);
+      await expect(control(page)).toContainText(/(about \d+|under 1) MB/);
       await expect(control(page)).not.toContainText(/\bfree\b/i);
       // No warm-up: the PDF engine, its wasm and the pdf.js files are not fetched
       // until the tool is used.

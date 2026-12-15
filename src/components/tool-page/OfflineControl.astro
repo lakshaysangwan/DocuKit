@@ -39,8 +39,10 @@ const { needsConnection = false } = Astro.props;
     const path = location.pathname;
 
     function mb() {
+      // The real (compressed) download, rounded: "about 4 MB", never a false-precise figure.
       const n = bytes / 1048576;
-      return n >= 10 ? Math.round(n) : n.toFixed(1);
+      if (n < 1) return 'under 1 MB';
+      return 'about ' + (n >= 20 ? Math.round(n / 5) * 5 : Math.round(n)) + ' MB';
     }
     function ask(message, onMessage) {
       return navigator.serviceWorker.ready.then(function (reg) {
@@ -65,7 +67,7 @@ const { needsConnection = false } = Astro.props;
       if (state === 'idle') {
         text.textContent = '';
         btn.textContent =
-          (needsConnection ? 'Make this page load offline (≈' : 'Make this tool work offline (≈') + mb() + ' MB)';
+          (needsConnection ? 'Make this page load offline (' : 'Make this tool work offline (') + mb() + ')';
         btn.onclick = start;
       } else if (state === 'working') {
         text.textContent = 'Saving for offline use' + (extra ? ' \u2014 ' + extra : '') + '.';
