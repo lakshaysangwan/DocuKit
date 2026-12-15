@@ -553,6 +553,15 @@ export default function SplitPdfTool({ initialMode = 'extract', onlyMode }: { in
               <>
                 Click pages, or type them: <code>1-5</code>, <code>8</code>, <code>odd</code>, <code>even</code>,{' '}
                 <code>last</code>. Separate them with commas.
+                {mode === 'extract' && (
+                  <>
+                    {' '}
+                    <span data-testid="extract-order-note">
+                      Pages keep their original order. To reorder them, use{' '}
+                      <a href="/rearrange-pdf-pages" className="underline">Rearrange PDF</a>.
+                    </span>
+                  </>
+                )}
               </>
             )}
           </p>

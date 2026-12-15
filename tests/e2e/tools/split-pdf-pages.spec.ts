@@ -74,6 +74,23 @@ test.describe('Split PDF — the pages and the outcome, per mode', () => {
     await downloadAllAndMatch(page, [{ name: 'doc-5page-extracted.pdf', pages: [2, 3] }]);
   });
 
+  test('Extract: typing 5,2,1 delivers pages 1, 2, 5 in the original order, and the page says so', async ({ page }) => {
+    await openSplit(page, FIXTURE.pdf5page, 5);
+    await field(page).fill('5,2,1');
+    const note = page.getByTestId('extract-order-note');
+    await expect(note).toContainText('Pages keep their original order');
+    await expect(note.getByRole('link', { name: 'Rearrange PDF' })).toHaveAttribute('href', '/rearrange-pdf-pages');
+    await run(page);
+    // A new file must not stamp itself with pdf-lib's name or today's date.
+    const bytes = (await expectDownload(page, () => page.getByTestId('download-button').click())).bytes;
+    expect(await pagesIn(bytes)).toEqual([1, 2, 5]);
+    const { PDFDocument } = await import('pdf-lib');
+    const info = await PDFDocument.load(bytes, { updateMetadata: false });
+    expect(info.getProducer() ?? '').not.toContain('pdf-lib');
+    expect(info.getModificationDate()).toBeUndefined();
+    expect(info.getCreationDate()).toBeUndefined();
+  });
+
   test('Remove: chosen pages are marked Removed and the download keeps the others', async ({ page }) => {
     await openSplit(page, FIXTURE.pdf5page, 5);
     await chooseSplitMode(page, 'Remove Pages');
