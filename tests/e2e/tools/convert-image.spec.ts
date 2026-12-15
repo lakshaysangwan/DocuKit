@@ -107,7 +107,8 @@ test.describe('Convert Image', () => {
       await pickFormat(page, format);
       const { bytes, name } = await convertAndDownload(page);
       assertImage(bytes, format);
-      expect(name).toBe(`cutout.${format}`);
+      // Same format in and out (PNG to PNG) is a new file, so it says so in its name.
+      expect(name).toBe(format === 'png' ? 'cutout-converted.png' : 'cutout.webp');
       const img = await decodeImage(page, bytes, [[20, 80], [200, 80]]);
       expect(isClear(img.at[0]), `left stays transparent: ${img.at[0]}`).toBe(true);
       expect(isRed(img.at[1]), `right: ${img.at[1]}`).toBe(true);
@@ -222,9 +223,9 @@ test.describe('Convert Image', () => {
     for (const e of entries) assertImage(e.bytes, 'webp');
   });
 
-  test('two images that would get the same name are both kept', async ({ page }) => {
+  test('two images called photo are both kept, with different names', async ({ page }) => {
     await page.goto('/convert-image');
-    // photo.jpg and a PNG also called photo: both become photo.jpg.
+    // photo.jpg (JPG to JPG) and a PNG also called photo: they get different names, and both are kept.
     const png = await transparentPng(page);
     await expect(page.locator('[data-testid="dropzone"][data-hydrated="true"]').first()).toBeVisible();
     await page.locator('input[type="file"]').first().setInputFiles([
@@ -237,7 +238,7 @@ test.describe('Convert Image', () => {
     await page.getByTestId('tool-action').click();
     await expect(page.getByTestId('download-button')).toBeVisible({ timeout: 90_000 });
     const files = await expectDownloads(page, () => page.getByTestId('download-button').click(), 2);
-    expect(files.map((f) => f.name).sort()).toEqual(['photo (2).jpg', 'photo.jpg']);
+    expect(files.map((f) => f.name).sort()).toEqual(['photo-converted.jpg', 'photo.jpg']);
     for (const f of files) assertImage(f.bytes, 'jpeg');
   });
 
