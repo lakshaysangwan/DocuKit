@@ -84,8 +84,13 @@ describe('pageNumberText — numbering as the tool has always done it', () => {
     expect(numberedPageCount(3, opts({ skipFirstN: 7 }))).toBe(0);
   });
 
-  it('a start number below 1, or a fractional skip, is read as the tool reads it', () => {
-    expect(pageNumberText(0, 2, opts({ startNumber: 0, format: 'n' }))).toBe('1');
+  it('a start number of 0 numbers the first page 0; a negative one reads as 0; a fractional skip is rounded down', () => {
+    expect(pageNumberText(0, 2, opts({ startNumber: 0, format: 'n' }))).toBe('0');
+    expect(pageNumberText(1, 2, opts({ startNumber: 0, format: 'n' }))).toBe('1');
+    expect(pageNumberText(0, 2, opts({ startNumber: -3, format: 'n' }))).toBe('0');
+    expect(pageNumberText(0, 3, opts({ startNumber: 0, format: 'page-n-of-total' }))).toBe('Page 0 of 2');
+    expect(pageNumberText(0, 2, opts({ startNumber: 0, format: 'roman' }))).toBe('0');
+    expect(pageNumberText(0, 2, opts({ startNumber: 0, format: 'alpha' }))).toBe('0');
     expect(pageNumberText(1, 2, opts({ skipFirstN: 1.5, format: 'n' }))).toBe('1');
   });
 });

@@ -92,6 +92,7 @@ export const DEFAULT_PAGE_NUMBER_OPTIONS: PageNumberLayoutOptions = {
 export const MM_TO_PT = 72 / 25.4;
 
 function roman(num: number): string {
+  if (num < 1) return String(num); // no Roman zero
   const vals = [1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1];
   const syms = ['m', 'cm', 'd', 'cd', 'c', 'xc', 'l', 'xl', 'x', 'ix', 'v', 'iv', 'i'];
   let out = '';
@@ -106,6 +107,7 @@ function roman(num: number): string {
 }
 
 function alpha(num: number): string {
+  if (num < 1) return String(num); // no letter for zero
   let out = '';
   let v = num;
   while (v > 0) {
@@ -131,7 +133,8 @@ export function pageNumberText(
 ): string | null {
   const skip = whole(options.skipFirstN, 0);
   if (pageIndex < skip || pageIndex >= pageCount) return null;
-  const start = whole(options.startNumber, 1);
+  // 0 is allowed: people number a cover page 0. Negative numbers read as 0.
+  const start = whole(options.startNumber, 0);
   const num = pageIndex - skip + start;
   // "of N" is the last number printed, so starting at 3 on 5 pages reads "Page 7 of 7".
   const total = pageCount - skip + start - 1;

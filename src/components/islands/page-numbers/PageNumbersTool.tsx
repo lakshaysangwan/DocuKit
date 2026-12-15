@@ -375,9 +375,9 @@ export default function PageNumbersTool() {
           <input
             id="pn-start"
             type="number"
-            min={1}
+            min={0}
             value={startNumber}
-            onChange={(e) => change(setStartNumber)(Math.max(1, Math.floor(Number(e.target.value)) || 1))}
+            onChange={(e) => change(setStartNumber)(Math.max(0, Math.floor(Number(e.target.value)) || 0))}
             className={input}
           />
         </div>

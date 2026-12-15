@@ -136,6 +136,18 @@ describe('writePageNumbers — content', () => {
     expect(saved).not.toContain('/Helvetica');
   });
 
+  it('a start number of 0 puts "0" on the first numbered page of the saved PDF', async () => {
+    const { doc, geom } = await makePdf(CASES[0], 3);
+    await writePageNumbers(doc, [0, 1, 2].map((pageIndex) => ({ pageIndex, geometry: geom })), {
+      ...OPTIONS,
+      startNumber: 0,
+      format: 'n',
+    });
+    const reloaded = await PDFDocument.load(await doc.save({ useObjectStreams: false }));
+    const texts = [0, 1, 2].map((i) => frames(streamsOf(reloaded, i).join('\n')).map((f) => f.text));
+    expect(texts).toEqual([['0'], ['1'], ['2']]);
+  });
+
   it('after closing the states the page left open, as the last stream', async () => {
     const { doc, geom } = await makePdf(CASES[0], 1, true);
     await writePageNumbers(doc, [{ pageIndex: 0, geometry: geom }], OPTIONS);
