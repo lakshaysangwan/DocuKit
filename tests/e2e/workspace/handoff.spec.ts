@@ -4,6 +4,7 @@ import { countPdfPagesStrict, uploadFiles } from '../helpers/harness';
 import { drawMark, goToPage, openOptions } from '../helpers/redact-pdf';
 import { extractPdfText } from '../helpers/harness';
 import { mergeAndDownload } from '../helpers/merge-pdf';
+import { drawBox, makePicture, openBlackOut } from '../helpers/black-out-image';
 import { chipFor, continueTo, downloadResult, imagesToPdfResult, storedRecords, useCarried } from '../helpers/handoff';
 
 
@@ -153,5 +154,30 @@ test.describe('Continue with this file', () => {
     await expect(page.getByTestId('handoff-question')).toContainText('from Remove Photo Location?');
     await useCarried(page);
     await expect(page.getByTestId('file-info')).toBeVisible();
+  });
+
+  test('a blurred picture carries the "can sometimes be undone" warning to the next tool; a solid one does not', async ({ page }) => {
+    await page.goto('/black-out-image');
+    const plain = await makePicture(page);
+    const file = { name: 'screenshot.png', mimeType: 'image/png', buffer: plain.png };
+    const BOX = { x: 0.2, y: 0.25, width: 0.5, height: 0.4 };
+    await openBlackOut(page, file);
+    await page.getByTestId('mode-blur').click();
+    await drawBox(page, BOX);
+    await page.getByTestId('tool-action').click();
+    await expect(page.getByTestId('download-button')).toBeVisible({ timeout: 90_000 });
+    await continueTo(page, 'resize-image');
+    await expect(page.getByTestId('handoff-card')).toBeVisible();
+    await expect(page.getByTestId('handoff-warning')).toContainText('can sometimes be undone');
+    await useCarried(page);
+    await expect(page.getByTestId('file-info')).toBeVisible();
+
+    await openBlackOut(page, file);
+    await drawBox(page, BOX);
+    await page.getByTestId('tool-action').click();
+    await expect(page.getByTestId('download-button')).toBeVisible({ timeout: 90_000 });
+    await continueTo(page, 'resize-image');
+    await expect(page.getByTestId('handoff-card')).toBeVisible();
+    await expect(page.getByTestId('handoff-warning')).toHaveCount(0);
   });
 });

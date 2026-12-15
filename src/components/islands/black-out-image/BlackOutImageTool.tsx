@@ -652,7 +652,15 @@ export default function BlackOutImageTool({ initialMode = 'solid' }: { initialMo
               ? { label: 'Download', onDownload: () => downloadBlob(result.blob, result.name), ariaLabel: `Download ${result.name}` }
               : { label: 'Download', onDownload: () => {} }
           }
-          handoff={result ? { blob: result.blob, name: result.name } : undefined}
+          handoff={
+            result
+              ? {
+                  blob: result.blob,
+                  name: result.name,
+                  warning: result.boxes.some((b) => b.mode !== 'solid') ? REVERSIBLE_NOTE : undefined,
+                }
+              : undefined
+          }
           summary={result ? `${result.name} · ${formatBytes(result.blob.size)}` : undefined}
           onEditAgain={invalidate}
           error={run.error}

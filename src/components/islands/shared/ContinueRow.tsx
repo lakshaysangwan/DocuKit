@@ -13,6 +13,8 @@ export interface ContinueFile {
   pages?: number;
   /** A line to show under the buttons, e.g. that only the first of several files is carried. */
   note?: string;
+  /** A caution the next tool repeats on its card, so it is not lost along the chain. */
+  warning?: string;
 }
 
 interface ContinueRowProps {
@@ -82,6 +84,7 @@ export default function ContinueRow({ file, fromSlug }: ContinueRowProps) {
       type,
       fromSlug,
       pages: file.pages,
+      warning: file.warning,
     });
     if (!token) {
       setBusy(null);

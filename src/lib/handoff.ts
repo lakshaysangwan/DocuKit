@@ -37,6 +37,8 @@ export interface HandoffMeta {
   fromSlug: string;
   size: number;
   pages?: number;
+  /** A caution the next tool repeats on its confirmation card (e.g. blur can sometimes be undone). */
+  warning?: string;
   createdAt: number;
   chunks: number;
 }
@@ -47,6 +49,7 @@ export interface HandoffInput {
   type: string;
   fromSlug: string;
   pages?: number;
+  warning?: string;
 }
 
 // ── Pure helpers (unit-tested) ────────────────────────────────────────────────
@@ -228,6 +231,7 @@ export async function putHandoff(input: HandoffInput): Promise<string | null> {
       fromSlug: input.fromSlug,
       size: input.buffer.byteLength,
       pages: input.pages,
+      warning: input.warning,
       createdAt: Date.now(),
       chunks: chunks.length,
     };

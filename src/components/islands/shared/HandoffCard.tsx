@@ -51,6 +51,11 @@ export default function HandoffCard({ meta, here, onUse, onDecline, onRedo, busy
         <p className="text-sm text-[var(--color-text-secondary)]">
           {facts}. Kept only in this browser tab. Nothing is uploaded.
         </p>
+        {meta.warning && (
+          <p role="note" data-testid="handoff-warning" className="text-sm text-[var(--color-text-primary)]">
+            {meta.warning}
+          </p>
+        )}
         {doLast && (
           <p data-testid="handoff-do-last" className="text-sm text-[var(--color-text-primary)]">
             {doLast}
