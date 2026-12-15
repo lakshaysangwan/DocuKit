@@ -77,7 +77,7 @@ async function loadPossiblyEncrypted(
     // `plain` carries the bytes forward untouched when nothing needed decrypting,
     // so callers that want the original file (not a pdf-lib re-serialisation of
     // it) can have it.
-    return { doc: await PDFDocument.load(bytes), plain: bytes };
+    return { doc: await PDFDocument.load(bytes, { updateMetadata: false }), plain: bytes };
   } catch (err) {
     if (!isEncryptionError(err)) throw err;
   }
@@ -85,7 +85,7 @@ async function loadPossiblyEncrypted(
   const { qpdfDecrypt } = await import('./qpdf-helper');
   try {
     const decrypted = await qpdfDecrypt(bytes, password ?? '');
-    return { doc: await PDFDocument.load(decrypted), plain: decrypted };
+    return { doc: await PDFDocument.load(decrypted, { updateMetadata: false }), plain: decrypted };
   } catch {
     throw new Error(
       password
@@ -151,7 +151,7 @@ async function merge(
   sendProgress(5, 'Loading documents…');
 
   sendProgress(20, 'Merging pages…');
-  const merged = await PDFDocument.create();
+  const merged = await PDFDocument.create({ updateMetadata: false });
 
   // Copy each file's pages in ONE call, however many runs it is split into, so
   // its fonts and images are copied once rather than once per run.
@@ -199,11 +199,11 @@ async function split(
   const [{ PDFDocument }, { finishPageSubset }] = await Promise.all([import('pdf-lib'), import('../lib/pdf/page-subset')]);
 
   sendProgress(10, 'Loading document…');
-  const src = await PDFDocument.load(toUint8Array(buffer), { ignoreEncryption: true });
+  const src = await PDFDocument.load(toUint8Array(buffer), { ignoreEncryption: true, updateMetadata: false });
   const total = src.getPageCount();
 
   async function extractPages(indices: number[]): Promise<ArrayBuffer> {
-    const out = await PDFDocument.create();
+    const out = await PDFDocument.create({ updateMetadata: false });
     const copied = await out.copyPages(src, indices);
     const placed: PlacedPage[] = copied.map((p, i) => ({ src, srcIndex: indices[i], page: out.addPage(p) }));
     finishPageSubset(out, placed);
@@ -270,7 +270,7 @@ async function reorder(
   const [{ PDFDocument }, { organizePdf }] = await Promise.all([import('pdf-lib'), import('../lib/organize-write')]);
 
   sendProgress(10, 'Loading document…');
-  const src = await PDFDocument.load(toUint8Array(buffer), { ignoreEncryption: true });
+  const src = await PDFDocument.load(toUint8Array(buffer), { ignoreEncryption: true, updateMetadata: false });
 
   sendProgress(40, 'Arranging pages…');
   const out = await organizePdf(src, options, (f) => sendProgress(40 + Math.round(f * 50), 'Arranging pages…'));
@@ -289,7 +289,7 @@ async function signVisual(
     await import('pdf-lib');
 
   sendProgress(10, 'Loading document…');
-  const doc = await PDFDocument.load(toUint8Array(buffer), { ignoreEncryption: true });
+  const doc = await PDFDocument.load(toUint8Array(buffer), { ignoreEncryption: true, updateMetadata: false });
   const helvetica = await doc.embedFont(StandardFonts.Helvetica);
 
   /**
@@ -459,7 +459,7 @@ async function watermark(
   const [{ PDFDocument }, { writeWatermark }] = await Promise.all([import('pdf-lib'), import('../lib/watermark-write')]);
 
   sendProgress(10, 'Loading document…');
-  const doc = await PDFDocument.load(toUint8Array(buffer), { ignoreEncryption: true });
+  const doc = await PDFDocument.load(toUint8Array(buffer), { ignoreEncryption: true, updateMetadata: false });
   const { pages, imageBytes, ...rest } = options;
   await writeWatermark(
     doc,
@@ -481,7 +481,7 @@ async function addPageNumbers(
   const [{ PDFDocument }, { writePageNumbers }] = await Promise.all([import('pdf-lib'), import('../lib/page-number-write')]);
 
   sendProgress(10, 'Loading document…');
-  const doc = await PDFDocument.load(toUint8Array(buffer), { ignoreEncryption: true });
+  const doc = await PDFDocument.load(toUint8Array(buffer), { ignoreEncryption: true, updateMetadata: false });
   const { pages, ...rest } = options;
   await writePageNumbers(doc, pages, rest, (done, total) =>
     sendProgress(10 + Math.round((done / total) * 80), `Numbering page ${done}/${total}…`),
@@ -500,7 +500,7 @@ async function crop(
   const [{ PDFDocument }, { writeCropBoxes }] = await Promise.all([import('pdf-lib'), import('../lib/crop-write')]);
 
   sendProgress(10, 'Loading document…');
-  const doc = await PDFDocument.load(toUint8Array(buffer), { ignoreEncryption: true });
+  const doc = await PDFDocument.load(toUint8Array(buffer), { ignoreEncryption: true, updateMetadata: false });
   // The geometry is the one the crop box was drawn on, so the visual edges the
   // visitor chose are the ones cut — on a rotated scan or an offset crop box too.
   writeCropBoxes(doc, options.pages, options.margins, (done, total) =>
@@ -522,7 +522,7 @@ async function imagesToPdf(
   const { PDFDocument, rgb, pushGraphicsState, popGraphicsState, rectangle, clip: clipPath, endPath } = await import('pdf-lib');
 
   sendProgress(5, 'Creating PDF…');
-  const doc = await PDFDocument.create();
+  const doc = await PDFDocument.create({ updateMetadata: false });
 
   const total = buffers.length;
 

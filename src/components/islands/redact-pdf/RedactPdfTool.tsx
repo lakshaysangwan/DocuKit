@@ -101,7 +101,7 @@ async function rasterizeRedact(
   const { PDFDocument } = await import('pdf-lib');
 
   const pdfDoc = await pdfjsLib.getDocument({ ...PDFJS_DOC_ASSETS, data: new Uint8Array(buffer) }).promise;
-  const outDoc = await PDFDocument.create();
+  const outDoc = await PDFDocument.create({ updateMetadata: false });
 
   const RENDER_SCALE = 3; // ~216 DPI for quality
   const totalPgs = pdfDoc.numPages;

@@ -38,7 +38,7 @@ export async function organizePdf(
   { order, rotations }: OrganizeWriteOptions,
   onProgress?: (fraction: number) => void,
 ): Promise<PDFDocument> {
-  const out = await PDFDocument.create();
+  const out = await PDFDocument.create({ updateMetadata: false });
 
   // Copy each distinct source page once. pdf-lib's copier is per call and
   // caches by object, so asking for one index twice in a call would yield a

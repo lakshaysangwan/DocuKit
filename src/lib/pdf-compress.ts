@@ -153,7 +153,7 @@ async function compressPdfOnce(
   const { PDFDocument, PDFName, PDFRawStream } = pdfLib;
 
   sendProgress(5, 'Loading PDF…');
-  const doc = await PDFDocument.load(buffer, { ignoreEncryption: true });
+  const doc = await PDFDocument.load(buffer, { ignoreEncryption: true, updateMetadata: false });
 
   // The settings, worked out once: the pass and the report read the same values.
   const jpegQuality = (options.jpegQuality ?? 75) / 100;

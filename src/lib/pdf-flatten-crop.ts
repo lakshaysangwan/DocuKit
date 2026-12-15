@@ -43,16 +43,16 @@ export async function flattenCrop(
   const { PDFDocument } = await import('pdf-lib');
 
   const srcBytes = new Uint8Array(buffer);
-  const srcDoc = await PDFDocument.load(srcBytes, { ignoreEncryption: true });
+  const srcDoc = await PDFDocument.load(srcBytes, { ignoreEncryption: true, updateMetadata: false });
 
   // A scratch copy with the crop boxes set: what CropBox mode would write.
-  const scratch = await PDFDocument.load(srcBytes, { ignoreEncryption: true });
+  const scratch = await PDFDocument.load(srcBytes, { ignoreEncryption: true, updateMetadata: false });
   writeCropBoxes(scratch, pages, margins);
   const croppedBytes = await scratch.save({ useObjectStreams: false });
 
   // pdf.js takes ownership of the bytes it is handed, so it gets its own copy.
   const pdfDoc = await pdfjsLib.getDocument({ ...PDFJS_DOC_ASSETS, data: croppedBytes }).promise;
-  const outDoc = await PDFDocument.create();
+  const outDoc = await PDFDocument.create({ updateMetadata: false });
 
   const targets = new Set(pages.map((p) => p.pageIndex));
   const total = srcDoc.getPageCount();

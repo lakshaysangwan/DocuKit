@@ -541,7 +541,7 @@ export default function EditPdfTool() {
       const prepared = toWrite.map((o) =>
         o.kind === 'text' && !isVectorText(o.text) ? rasteriseText(o, geoms.get(o.pageIndex)!) : o,
       );
-      const pdf = await PDFDocument.load(await file.arrayBuffer(), { ignoreEncryption: true });
+      const pdf = await PDFDocument.load(await file.arrayBuffer(), { ignoreEncryption: true, updateMetadata: false });
       await writeEditObjects(pdf, prepared, { mode: saveMode, geometry: (i) => geoms.get(i)! });
       const bytes = await pdf.save();
       return relockOutput(file, new File([bytes as BlobPart], outputName, { type: 'application/pdf' }));

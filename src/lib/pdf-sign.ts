@@ -211,12 +211,12 @@ export async function signPdfWithPkcs7(
 
   let doc;
   try {
-    doc = await PDFDocument.load(new Uint8Array(pdfBuffer));
+    doc = await PDFDocument.load(new Uint8Array(pdfBuffer), { updateMetadata: false });
   } catch (err) {
     if (err instanceof Error && err.message.includes('encrypted')) {
       throw new Error('This PDF is encrypted. Please use the Unlock PDF tool first to remove the password.', { cause: err });
     }
-    doc = await PDFDocument.load(new Uint8Array(pdfBuffer), { ignoreEncryption: true });
+    doc = await PDFDocument.load(new Uint8Array(pdfBuffer), { ignoreEncryption: true, updateMetadata: false });
   }
   const context = doc.context;
   const visible = options.visible;
