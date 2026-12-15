@@ -57,6 +57,8 @@ export const SAVE_QUALITY = 95;
  * not bigger than the photo it came from, which 95 made it.
  */
 export const JPEG_SAVE_QUALITY = 90;
+/** Qualities the browser's own JPEG encoder tries, in order, until the file fits. */
+const NATIVE_JPEG_QUALITIES = [JPEG_SAVE_QUALITY, 85, 80, 75];
 
 /** The image formats this tool takes. */
 export const BLACK_OUT_INPUTS = 'JPEG, PNG, WebP, HEIC, AVIF';
@@ -287,13 +289,20 @@ export function dropJpegMetadata(jpeg: Uint8Array): Uint8Array {
  * make a JPEG (it must say so in the type of what it returns), so the caller can use
  * the WebAssembly encoder instead.
  */
-async function nativeJpeg(pixels: ImageData): Promise<ArrayBuffer | null> {
+async function nativeJpeg(pixels: ImageData, limit: number): Promise<ArrayBuffer | null> {
   try {
     const { canvas, ctx } = createCanvas2D(pixels.width, pixels.height);
     ctx.putImageData(pixels, 0, 0);
-    const blob = await canvasToBlob(canvas, 'image/jpeg', JPEG_SAVE_QUALITY / 100);
-    if (blob.type !== 'image/jpeg') return null;
-    const clean = dropJpegMetadata(new Uint8Array(await blob.arrayBuffer()));
+    // Some browsers' encoders (Firefox's) make a bigger file than the original at 90.
+    // Step the quality down, never below the floor, until the copy is no bigger.
+    let clean: Uint8Array | null = null;
+    for (const quality of NATIVE_JPEG_QUALITIES) {
+      const blob = await canvasToBlob(canvas, 'image/jpeg', quality / 100);
+      if (blob.type !== 'image/jpeg') return null;
+      clean = dropJpegMetadata(new Uint8Array(await blob.arrayBuffer()));
+      if (clean.length <= limit) break;
+    }
+    if (!clean) return null;
     return clean.buffer.slice(clean.byteOffset, clean.byteOffset + clean.byteLength) as ArrayBuffer;
   } catch {
     return null;
@@ -332,7 +341,7 @@ export async function coverBytes(buffer: ArrayBuffer, boxes: CoverBox[], progres
   progress(60, 'Saving…');
   const bytes =
     format === 'jpeg'
-      ? ((await nativeJpeg(pixels)) ?? (await encodeImageData(pixels, 'jpeg', JPEG_SAVE_QUALITY)))
+      ? ((await nativeJpeg(pixels, buffer.byteLength)) ?? (await encodeImageData(pixels, 'jpeg', JPEG_SAVE_QUALITY)))
       : await encodeImageData(pixels, format, SAVE_QUALITY);
   progress(95, 'Finalizing…');
   return { bytes, format, width: pixels.width, height: pixels.height, applied };
